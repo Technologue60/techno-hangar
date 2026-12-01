@@ -119,6 +119,10 @@ window.CATALOGUE = [
   /* ETLV */
   { classe: "premiere-it", onglet: "etlv", sequence: "Séance 5",
     titre: "Quiz Lab · Create your quiz, challenge the class", fichier: "quiz-lab.html", type: "activite", icone: "quiz", en_ligne: true },
+  { classe: "premiere-it", onglet: "etlv", sequence: "Tâche finale · Youth Energy Summit",
+    titre: "Youth Energy Summit · Final task", fichier: "youth-energy-summit.html", type: "activite", icone: "o-etlv", en_ligne: true,
+    titre_consigne: "Final task: present one renewable technology",
+    consigne: "2 min 30 on your own, then questions. Check your topic and your order in Topics." },
 
   /* ---------------- SNT seconde ---------------- */
   { classe: "snt", sequence: "Thème 2 · Le Web",
