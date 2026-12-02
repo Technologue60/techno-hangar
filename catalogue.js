@@ -106,6 +106,12 @@ window.CATALOGUE = [
     consigne: "Regarde l'exemple, puis lance le test (plein écran). Tu peux modifier tes réponses jusqu'à l'envoi de ta copie. Ne quitte pas la page pendant le test." },
 
   /* ---------------- 1ère IT ---------------- */
+  /* Terminale STI2D · Sujets de bac (sujets officiels rendus interactifs) */
+  { classe: "terminale-sti2d", onglet: "bac", sequence: "Sujets 2025",
+    titre: "Bac 2025 · Ferme éolienne (2I2D + ITEC)", fichier: "bac-ferme-eolienne.html", type: "activite", icone: "o-bac", en_ligne: true,
+    titre_consigne: "Sujet de bac 2025 : ferme éolienne",
+    consigne: "Partie commune (2 h 30) puis spécialité ITEC (1 h 30). Respecte le temps conseillé de chaque partie. Rédige les calculs complets sur ta copie." },
+
   { classe: "premiere-it", onglet: "it", sequence: "Projet 1 · Le casque connecté",
     titre: "Séance 1 · Lancement et cahier des charges", fichier: "it-casque-seance1-eleve.html", type: "activite", icone: "casque", en_ligne: true },
   { classe: "premiere-it", onglet: "it", sequence: "Projet 1 · Le casque connecté",

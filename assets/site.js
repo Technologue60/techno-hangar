@@ -16,11 +16,13 @@
         { id: "itec", nom: "ITEC", icone: "spe-itec", couleur: "--c-itec",
           sequences: [ "1 · Force, couple & torseur", "2 · Statique", "3 · RDM" ] },
         { id: "tp", nom: "TP Étude système", icone: "o-tp",
-          sequences: [ "Épreuves pratiques" ] } ],
+          sequences: [ "Épreuves pratiques" ] },
+        { id: "bac", nom: "Sujets de bac", icone: "o-bac", couleur: "--c-bac",
+          sequences: [ "Sujets 2025" ] } ],
       /* Saison (1, 2, 3… dans l'ordre des dates des saisons) de chaque séquence, pour le profil et les badges */
       saisons: { "0 · Révision de 1re": 1, "1 · Force, couple & torseur": 1, "Thème 1 · Gérer la ville du futur": 1,
                  "2 · Statique": 2, "Thème 2 · Comment sécuriser un bâtiment ?": 2,
-                 "3 · RDM": 3, "Thème 3 · Robotique": 3, "Étude de système": 4, "Épreuves pratiques": 2 } },
+                 "3 · RDM": 3, "Thème 3 · Robotique": 3, "Étude de système": 4, "Épreuves pratiques": 2, "Sujets 2025": 2 } },
     { id: "premiere-it", nom: "1ère IT", court: "1ère IT", code: "1RE", det: "Innovation technologique · ETLV", couleur: "--c-it",
       /* Profil : un seul pass sur l'année, rang ; badges = pass + performance (pas de succès par activité) */
       profil: { annuel: true, badges: "pass-perf" },
@@ -51,6 +53,7 @@
   var ICONES = {
     "o-revision": I('<path d="M38 24a14 14 0 1 1-4.1-9.9"/><path d="M35 6v9h-9"/><path d="M24 17v8l5 3"/>'),
     "o-2i2d": I('<path d="M24 6l16 9v18l-16 9-16-9V15z"/><path d="M8 15l16 9 16-9M24 24v18"/>'),
+    "o-bac": I('<path d="M4 18l20-9 20 9-20 9z"/><path d="M12 22v9c0 3 5.5 6 12 6s12-3 12-6v-9"/><path d="M44 18v11"/>'),
     "o-tp": I('<path d="M31 7a9 9 0 0 0-8 12L8 34a3.5 3.5 0 0 0 5 5l15-15a9 9 0 0 0 12-8l-6 6-5-1-1-5z"/>'),
     "o-etlv": I('<path d="M7 9h34v22H23l-9 8v-8H7z"/><text x="24" y="25" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor" stroke="none" font-family="system-ui,sans-serif">EN</text>'),
     defi: I('<path d="M16 8h16v10a8 8 0 0 1-16 0z"/><path d="M16 11h-5a5 5 0 0 0 5 7M32 11h5a5 5 0 0 1-5 7"/><path d="M24 26v6M17 40h14M19 40l1.5-8h7l1.5 8"/>'),

@@ -1,20 +1,24 @@
 /* presence.js · Signale au serveur que l'élève est en ligne, et dans quel état :
    actif (il bouge, tape, fait défiler), inactif (rien depuis quelques minutes), ailleurs (onglet caché).
-   Rien n'est envoyé pour le prof. Le serveur garde seulement le dernier signal. */
+   Rien n'est envoyé pour le prof. Le serveur garde seulement le dernier signal,
+   et seulement pendant les heures de cours de la classe (emploi du temps) : en dehors,
+   il répond « suivi: false » et on ne renvoie qu'une vérification toutes les 5 minutes. */
 (function () {
   var INACTIF_MS = 3 * 60 * 1000, BATTEMENT_MS = 30 * 1000;
-  var derniereAction = Date.now(), etatEnvoye = null, dernierEnvoi = 0, actif = false, page = "";
+  var derniereAction = Date.now(), etatEnvoye = null, dernierEnvoi = 0, actif = false, page = "", pause = 0;
 
   function etat() {
     if (document.hidden) return "ailleurs";
     return Date.now() - derniereAction > INACTIF_MS ? "inactif" : "actif";
   }
   function envoyer(force) {
-    if (!actif) return;
+    if (!actif || Date.now() < pause) return;
     var e = etat();
     if (!force && e === etatEnvoye && Date.now() - dernierEnvoi < BATTEMENT_MS) return;
     etatEnvoye = e; dernierEnvoi = Date.now();
-    TH.rpc("presence_signal", { p_etat: e, p_page: page }).catch(function (err) {
+    TH.rpc("presence_signal", { p_etat: e, p_page: page }).then(function (r) {
+      pause = r && r.suivi === false ? Date.now() + 5 * 60 * 1000 : 0;   // hors heures de cours
+    }).catch(function (err) {
       if (err && (err.status === 404 || err.code === "PGRST202")) actif = false;   // script SQL pas installé
     });
   }
