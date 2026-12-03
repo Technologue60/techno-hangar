@@ -444,6 +444,23 @@
             : el("div", { class: "carte outil off" }, contenu);
         }
         var etat = dispo ? etatRessource(r) : null;
+        /* Carte réduite : activité terminée → une ligne ; commencée → barre d'avancement large */
+        var pr = dispo ? progression[r.classe + "/" + r.fichier] : null;
+        if (pr && pr.termine && !r.defi) {
+          var stF = statutRessource(r), gainF = stF && stF.querySelector(".gagne");
+          var noteF = pr.score != null ? String(pr.score).replace(".", ",") + " / 20" : "Terminé";
+          return el("a", { class: "carte res fini", href: lienRessource(r), "data-c": infos.couleur, title: r.titre }, [
+            el("span", { class: "fini-ok", "aria-hidden": "true", html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>' }),
+            el("span", { class: "fini-titre", texte: r.titre }),
+            el("span", { class: "fini-note", texte: gainF ? noteF + " · " + gainF.textContent.replace("✓ ", "") : noteF }),
+            el("span", { class: "fini-revoir", texte: "Revoir" })
+          ]);
+        }
+        if (pr && !pr.termine && !r.defi) {
+          var a = pr.avancement != null ? Math.round(pr.avancement) : null;
+          etat = el("span", { class: "prog large" }, [el("span", { class: "barre" }, [el("i", { style: "width:" + Math.max(4, a == null ? 8 : a) + "%" })]),
+            el("b", { texte: a == null ? "Commencé" : a + " %" })]);
+        }
         var bas = el("div", { class: "bas" }, [
           etat || el("span", { class: "badge", texte: r.defi ? "Grand défi" : (TYPES[r.type] || r.type) }),
           dispo ? el("span", { class: "btn" + (etat && !etat.classList.contains("ok") ? " primary" : ""),
@@ -463,7 +480,7 @@
             docs.appendChild(el("a", { class: "doc-lien", href: d.url, target: "_blank", rel: "noopener", texte: "📎 " + d.titre }));
           });
         }
-        var cDefi = r.defi ? " defi" : "";
+        var cDefi = (r.defi ? " defi" : "") + (pr && !pr.termine && !r.defi ? " en-cours" : "");
         if (!dispo) return el("div", { class: "carte res off" + cDefi + (docs ? " avec-docs" : "") }, [haut, docs, bas]);
         if (!docs) return el("a", { class: "carte res" + cDefi, href: lienRessource(r), "data-c": infos.couleur }, [haut, bas]);
         // Carte avec documents : liens séparés (pas de lien dans un lien)
@@ -502,9 +519,14 @@
           var d = el("details", { class: "groupe", "data-c": infos.couleur });
           if (ouverts[cle]) d.setAttribute("open", "");
           var sous = reels.length ? (reels.length + " ressource" + (reels.length > 1 ? "s" : "") + (dispo < reels.length ? " · " + dispo + " en ligne" : "")) : "Bientôt disponible";
+          var suivis = reels.filter(function (x) { return x.en_ligne && x.type !== "pdf"; });
+          var faits = suivis.filter(function (x) { var q = progression[x.classe + "/" + x.fichier]; return q && q.termine; }).length;
+          var commences = suivis.filter(function (x) { var q = progression[x.classe + "/" + x.fichier]; return q && !q.termine; }).length;
+          if (faits || commences) sous = faits + " / " + suivis.length + " terminée" + (faits > 1 ? "s" : "") + (commences ? " · " + commences + " en cours" : "");
+          var avanceG = (faits || commences) && suivis.length ? el("span", { class: "g-avance" + (faits === suivis.length ? " complet" : "") }, [el("i", { style: "width:" + Math.round(faits / suivis.length * 100) + "%" })]) : null;
           d.appendChild(el("summary", {}, [
             icone && ICONES[icone] ? el("span", { class: "illu grande", html: ICONES[icone] }) : el("span", { class: "illu grande vide-illu" }),
-            el("span", { class: "g-txt" }, [el("span", { class: "g-titre", texte: r.groupe }), el("span", { class: "g-sous", texte: sous })]),
+            el("span", { class: "g-txt" }, [el("span", { class: "g-titre", texte: r.groupe }), el("span", { class: "g-sous", texte: sous }), avanceG]),
             el("span", { class: "chevron", "aria-hidden": "true", texte: "›" })
           ]));
           var g = el("div", { class: "ressources g-corps" });
