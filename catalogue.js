@@ -35,6 +35,8 @@ window.CATALOGUE = [
     titre: "Spécialité ITEC · Partie 1 · Motorisation & support de caméra", fichier: "edc-securisation-itec.html", type: "activite", en_ligne: true },
   { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 1 · Comment sécuriser un bâtiment ?", partie: "itec",
     titre: "Spécialité ITEC · Partie 2 · Conception d'un support pour GoPro", fichier: "edc-securisation-itec-p2.html", type: "activite", en_ligne: true },
+  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 1 · Comment sécuriser un bâtiment ?", partie: "itec",
+    titre: "ITEC · Partie 3 · Support HuskyLens", fichier: "edc-securisation-itec-p3.html", type: "activite", en_ligne: true },
   { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 1 · Comment sécuriser un bâtiment ?",
     partie: "sin",
     titre: "Spécialité SIN · Vidéosurveillance", fichier: "sin-videosurveillance.html", type: "activite", en_ligne: true },
