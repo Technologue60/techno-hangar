@@ -503,6 +503,7 @@
         var spe = groupes[s].filter(function (r) { return SPECIALITES[r.partie]; });
         groupes[s].forEach(function (r) {
           if (SPECIALITES[r.partie]) return; // les spécialités sont affichées en dessous de la partie commune
+          if (r.apres) return; // affichée sous un bloc de spécialité (champ « apres »)
           if (!r.groupe) {
             if (r.type === "outil") { morceau = null; bloc.appendChild(carteRessource(r)); return; }
             if (!morceau) { morceau = el("div", { class: "ressources" }); bloc.appendChild(morceau); }
@@ -553,6 +554,12 @@
             });
             zs.appendChild(el("div", { class: "spe-bloc", style: "--c: var(" + S.couleur + ")" }, [
               el("span", { class: "spe-puce" }, [el("span", { class: "spe-ico", html: ICONES[S.icone] }), document.createTextNode(S.nom)]), gr]));
+            groupes[s].filter(function (r) { return r.apres === k; }).forEach(function (r) {
+              var cl = carteRessource(Object.assign({}, r, { type: "outil" }));
+              cl.classList.add("apres-spe");
+              if (/^https?:/.test(r.fichier)) { cl.setAttribute("target", "_blank"); cl.setAttribute("rel", "noopener"); }
+              zs.appendChild(cl);
+            });
           });
           bloc.appendChild(zs);
         }
