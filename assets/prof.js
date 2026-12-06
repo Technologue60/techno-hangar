@@ -501,36 +501,135 @@ window.TH_PROF = function (acces) {
     } catch (e) { alert("Erreur : " + message(e)); }
   };
 
-  /* =================== CHIFFRER =================== */
-  var fichiers = [];
+  /* =================== CHIFFRER (un ou plusieurs fichiers) =================== */
+  var lot = [];   // { f: File, etat: "attente"|"encours"|"ok"|"erreur", msg, out: Uint8Array, url, classe }
   var depot = $("c-depot"), entree = $("c-fichiers");
-  function majDepot() {
-    depot.querySelector("span").textContent = fichiers.length
-      ? fichiers.map(function (f) { return f.name; }).join(", ")
-      : "Glisse tes fichiers ici ou clique pour choisir";
+  function ko(n) { return n < 1024 ? n + " o" : Math.max(1, Math.round(n / 1024)).toLocaleString("fr-FR") + " Ko"; }
+  function libere(x) { if (x.url) URL.revokeObjectURL(x.url); x.url = null; x.out = null; }
+  function ajouter(liste) {
+    Array.from(liste || []).forEach(function (f) {
+      var deja = lot.filter(function (x) { return x.f.name === f.name; })[0];
+      if (deja) { libere(deja); deja.f = f; deja.etat = "attente"; deja.msg = ""; }
+      else lot.push({ f: f, etat: "attente", msg: "" });
+    });
+    majLot();
   }
-  entree.addEventListener("change", function () { fichiers = Array.from(entree.files); majDepot(); });
+  function majPour() {
+    var p = $("c-pour"); vider(p);
+    p.appendChild(document.createTextNode("Chiffrement pour : "));
+    p.appendChild(el("b", { texte: nomClasse($("c-classe").value) }));
+  }
+  function majLot() {
+    var ul = $("c-liste"); vider(ul);
+    $("c-lot").hidden = !lot.length;
+    depot.querySelector("span").textContent = lot.length
+      ? "Ajouter d'autres fichiers (glisser ou cliquer)"
+      : "Glisse tes fichiers ici ou clique pour choisir (plusieurs à la fois possible)";
+    var nOk = lot.filter(function (x) { return x.etat === "ok"; }).length;
+    $("c-compte").textContent = lot.length + " fichier" + (lot.length > 1 ? "s" : "") + (nOk ? " · " + nOk + " chiffré" + (nOk > 1 ? "s" : "") : "");
+    lot.forEach(function (x, i) {
+      var statut = x.etat === "ok" ? el("span", { class: "lot-st ok", texte: "chiffré ✓" })
+        : x.etat === "erreur" ? el("span", { class: "lot-st ko", texte: "erreur : " + x.msg })
+        : x.etat === "encours" ? el("span", { class: "lot-st cours", texte: "chiffrement…" })
+        : el("span", { class: "lot-st", texte: "en attente" });
+      var droite = [];
+      if (x.etat === "ok") droite.push(el("a", { class: "btn petit", href: x.url, download: x.f.name + ".enc", texte: "⬇ .enc" }));
+      var retirer = el("button", { class: "lot-x", type: "button", title: "Retirer de la liste", texte: "×" });
+      retirer.onclick = function () { libere(x); lot.splice(i, 1); majLot(); };
+      droite.push(retirer);
+      ul.appendChild(el("li", { class: "lot-ligne " + x.etat }, [
+        el("span", { class: "lot-nom", texte: x.f.name + (x.etat === "ok" ? ".enc" : "") }),
+        el("span", { class: "lot-taille", texte: ko(x.f.size) + (x.out ? " → " + ko(x.out.length) : "") }),
+        statut, el("span", { class: "lot-act" }, droite)
+      ]));
+    });
+    var go = $("c-go");
+    go.textContent = lot.length > 1 ? "Tout chiffrer (" + lot.length + ")" : "Chiffrer";
+    $("c-zip").hidden = nOk < 2;
+    $("c-zip").textContent = "Tout télécharger (.zip, " + nOk + " fichiers)";
+  }
+  entree.addEventListener("change", function () { ajouter(entree.files); entree.value = ""; });
   ["dragenter", "dragover"].forEach(function (t) { depot.addEventListener(t, function (e) { e.preventDefault(); depot.classList.add("survol"); }); });
   ["dragleave", "drop"].forEach(function (t) { depot.addEventListener(t, function (e) { e.preventDefault(); depot.classList.remove("survol"); }); });
-  depot.addEventListener("drop", function (e) { fichiers = Array.from(e.dataTransfer.files); majDepot(); });
+  depot.addEventListener("drop", function (e) { ajouter(e.dataTransfer.files); });
+  $("c-vider").onclick = function () { lot.forEach(libere); lot = []; $("c-etat").textContent = ""; majLot(); };
+  // Changer de classe invalide ce qui a déjà été chiffré : on repasse tout en attente.
+  $("c-classe").addEventListener("change", function () {
+    var avait = lot.some(function (x) { return x.etat === "ok"; });
+    lot.forEach(function (x) { libere(x); x.etat = "attente"; x.msg = ""; });
+    majPour(); majLot();
+    if (avait) $("c-etat").textContent = "Classe changée : clique de nouveau sur Chiffrer.";
+  });
+  majPour();
 
   $("c-go").onclick = async function () {
-    var classe = $("c-classe").value, cle = acces.cles && acces.cles[classe], zone = $("c-liens");
-    if (!fichiers.length) { $("c-etat").textContent = "Choisis d'abord un fichier."; return; }
+    var classe = $("c-classe").value, cle = acces.cles && acces.cles[classe], go = this;
+    if (!lot.length) { $("c-etat").textContent = "Choisis d'abord un fichier."; return; }
     if (!cle) { $("c-etat").textContent = "Clé de classe introuvable : reconnecte-toi."; return; }
-    vider(zone);
-    for (var i = 0; i < fichiers.length; i++) {
-      var f = fichiers[i];
-      $("c-etat").textContent = "Chiffrement de " + f.name + "…";
-      var out = await TH.chiffrer(await f.arrayBuffer(), cle);
-      var a = el("a", { class: "btn", href: URL.createObjectURL(new Blob([out])), download: f.name + ".enc", texte: "⬇ " + f.name + ".enc" });
-      var ko = function (n) { return Math.max(1, Math.round(n / 1024)).toLocaleString("fr-FR") + " Ko"; };
-      zone.appendChild(el("p", {}, [a, el("small", { class: "aide", texte: "  " + ko(f.size) + " → " + ko(out.length) })]));
-      a.click();
+    go.disabled = true;
+    for (var i = 0; i < lot.length; i++) {
+      var x = lot[i];
+      if (x.etat === "ok" && x.classe === classe) continue;
+      libere(x); x.etat = "encours"; x.msg = ""; majLot();
+      $("c-etat").textContent = "Chiffrement de " + x.f.name + "… (" + (i + 1) + "/" + lot.length + ")";
+      try {
+        if (/\.enc$/i.test(x.f.name)) throw new Error("ce fichier est déjà chiffré");
+        if (!x.f.size) throw new Error("fichier vide");
+        x.out = await TH.chiffrer(await x.f.arrayBuffer(), cle);
+        x.url = URL.createObjectURL(new Blob([x.out], { type: "application/octet-stream" }));
+        x.etat = "ok"; x.classe = classe;
+      } catch (e) { x.etat = "erreur"; x.msg = message(e); }
     }
-    $("c-etat").textContent = fichiers.length + " fichier(s) chiffré(s) pour " + nomClasse(classe) + ". Si un téléchargement n'est pas parti, clique sur son lien.";
-    zone.appendChild(el("p", { class: "aide", texte: "Ensuite : dépose ces fichiers dans le dossier « " + classe + " » de ton dépôt GitHub." }));
+    go.disabled = false; majLot();
+    var ok = lot.filter(function (x) { return x.etat === "ok"; }), nKo = lot.length - ok.length;
+    $("c-etat").textContent = ok.length + " fichier" + (ok.length > 1 ? "s" : "") + " chiffré" + (ok.length > 1 ? "s" : "") + " pour " + nomClasse(classe)
+      + (nKo ? " · " + nKo + " en erreur" : "") + ". À déposer dans le dossier « " + classe + " » sur GitHub.";
+    // Un seul fichier : téléchargement direct, comme avant.
+    if (lot.length === 1 && ok.length === 1) { var a = document.createElement("a"); a.href = ok[0].url; a.download = ok[0].f.name + ".enc"; document.body.appendChild(a); a.click(); a.remove(); }
   };
+
+  $("c-zip").onclick = function () {
+    var ok = lot.filter(function (x) { return x.etat === "ok"; });
+    if (!ok.length) return;
+    var classe = ok[0].classe;
+    var blob = zipSimple(ok.map(function (x) { return { nom: x.f.name + ".enc", data: x.out }; }));
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = classe + "-enc.zip";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+  };
+
+  /* Zip minimal (sans compression : un .enc ne se compresse pas), fichiers à plat. */
+  var CRC_T = null;
+  function crc32(u) {
+    if (!CRC_T) { CRC_T = new Uint32Array(256); for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; CRC_T[n] = c >>> 0; } }
+    var crc = 0xFFFFFFFF; for (var i = 0; i < u.length; i++) crc = CRC_T[(crc ^ u[i]) & 255] ^ (crc >>> 8);
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function zipSimple(fichiers) {
+    var d = new Date(), heure = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1),
+        jour = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+    var morceaux = [], central = [], pos = 0, enc = new TextEncoder();
+    fichiers.forEach(function (f) {
+      var nom = enc.encode(f.nom), crc = crc32(f.data), t = f.data.length;
+      var h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+      h.setUint16(10, heure, true); h.setUint16(12, jour, true); h.setUint32(14, crc, true);
+      h.setUint32(18, t, true); h.setUint32(22, t, true); h.setUint16(26, nom.length, true); h.setUint16(28, 0, true);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
+      c.setUint16(10, 0, true); c.setUint16(12, heure, true); c.setUint16(14, jour, true); c.setUint32(16, crc, true);
+      c.setUint32(20, t, true); c.setUint32(24, t, true); c.setUint16(28, nom.length, true);
+      c.setUint32(42, pos, true);
+      morceaux.push(h.buffer, nom, f.data); central.push(c.buffer, nom);
+      pos += 30 + nom.length + t;
+    });
+    var tailleCentral = central.reduce(function (s, b) { return s + b.byteLength; }, 0);
+    var fin = new DataView(new ArrayBuffer(22));
+    fin.setUint32(0, 0x06054b50, true); fin.setUint16(8, fichiers.length, true); fin.setUint16(10, fichiers.length, true);
+    fin.setUint32(12, tailleCentral, true); fin.setUint32(16, pos, true);
+    return new Blob(morceaux.concat(central, [fin.buffer]), { type: "application/zip" });
+  }
+  window.TH_zipSimple = zipSimple;
 
   /* =================== EMPLOI DU TEMPS =================== */
   var edtCharge = false;
