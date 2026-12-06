@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Chakra+Petch:wght@500;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="../assets/style.css?v=16">
-<link rel="stylesheet" href="../assets/prof.css?v=9">
+<link rel="stylesheet" href="../assets/prof.css?v=8">
 <link rel="stylesheet" href="../assets/pass.css?v=10">
 <link rel="stylesheet" href="../assets/effets.css?v=1">
 <link rel="stylesheet" href="../assets/theme.css?v=9">
@@ -131,9 +131,9 @@
   <section class="vue" id="vue-chiffrer" hidden>
     <p class="aide">Les ressources sont stockées <b>chiffrées</b> sur GitHub : sans compte, personne ne peut les lire.</p>
     <ol class="etapes">
-      <li>Choisis la classe, puis glisse un ou plusieurs fichiers (HTML, PDF, images…).</li>
-      <li>Clique sur <b>Tout chiffrer</b> : chaque fichier ressort en <code>nom.html.enc</code>.</li>
-      <li>Télécharge le zip, décompresse-le et dépose les <code>.enc</code> dans le dossier de la classe sur GitHub.</li>
+      <li>Choisis la classe et glisse le ou les fichiers (HTML, PDF, images…).</li>
+      <li>Clique sur <b>Chiffrer</b> et choisis le dossier où enregistrer : chaque fichier ressort avec l'extension <code>.enc</code>.</li>
+      <li>Sur GitHub, dépose les fichiers <code>.enc</code> dans le dossier de la classe.</li>
       <li>Dans <code>catalogue.js</code>, mets le nom du fichier <b>sans</b> <code>.enc</code> et <code>en_ligne: true</code>.</li>
     </ol>
     <div class="ligne-outils">
@@ -141,18 +141,13 @@
     </div>
     <label class="depot" id="c-depot">
       <input type="file" id="c-fichiers" multiple hidden>
-      <span>Glisse tes fichiers ici ou clique pour choisir (plusieurs à la fois possible)</span>
+      <span>Glisse tes fichiers ici ou clique pour choisir</span>
     </label>
-    <div class="lot" id="c-lot" hidden>
-      <div class="lot-tete"><span id="c-compte"></span><button class="btn petit" id="c-vider" type="button">Vider la liste</button></div>
-      <ul class="lot-liste" id="c-liste"></ul>
-    </div>
-    <p class="lot-pour" id="c-pour"></p>
     <div class="ligne-outils">
-      <button class="btn primary" id="c-go" type="button">Tout chiffrer</button>
-      <button class="btn" id="c-zip" type="button" hidden>Tout télécharger (.zip)</button>
+      <button class="btn primary" id="c-go" type="button">Chiffrer</button>
       <span class="aide" id="c-etat"></span>
     </div>
+    <div id="c-liens"></div>
   </section>
 
 
