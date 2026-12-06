@@ -20,6 +20,7 @@
                  portail, camera, doc, web, quiz, pompe, casque, telephone
      titre_consigne, consigne, documents : (facultatif) texte affiché au-dessus de la ressource
                  et liens vers des documents, ex. documents: [ { titre: "Document réponse", url: "https://..." } ]
+     apres     : (2I2D) "itec" ou "sin" : carte simple affichée juste sous ce bloc de spécialité (ex. la leçon)
      en_ligne  : true quand le fichier est bien déposé ; false = affiché « bientôt »
    Les versions prof et les corrigés ne vont PAS ici (dépôt public).
    ========================================================================= */
@@ -37,6 +38,9 @@ window.CATALOGUE = [
     titre: "Spécialité ITEC · Partie 2 · Conception d'un support pour GoPro", fichier: "edc-securisation-itec-p2.html", type: "activite", en_ligne: true },
   { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 1 · Comment sécuriser un bâtiment ?", partie: "itec",
     titre: "ITEC · Partie 3 · Support HuskyLens", fichier: "edc-securisation-itec-p3.html", type: "activite", en_ligne: true },
+  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 1 · Comment sécuriser un bâtiment ?", apres: "itec",
+    titre: "Leçon", note: "Partie commune + ITEC · s'ouvre dans Google Drive", icone: "doc",
+    fichier: "https://drive.google.com/file/d/1PhuA4tm67-BVR79q17u1zyRy--NpE5Zf/view?usp=sharing", type: "pdf", en_ligne: true },
   { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 1 · Comment sécuriser un bâtiment ?",
     partie: "sin",
     titre: "Spécialité SIN · Vidéosurveillance", fichier: "sin-videosurveillance.html", type: "activite", en_ligne: true },
