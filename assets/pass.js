@@ -605,10 +605,12 @@
     }
     var onglet = (location.hash || "").replace("#", "");
     if (onglet === "quiz" || onglet === "collection-badges") onglet = "badges";
+    var collDepart = onglet === "collection-banniere" ? "banniere" : "avatar";
+    if (onglet === "collection-banniere") onglet = "collection";
     var passOff = !window.TH_PASS_ACTIF && moiMeme;
     var onglets = passOff ? ONGLETS.filter(function (o) { return o[0] === "activites"; }) : ONGLETS;
     if (!onglets.some(function (o) { return o[0] === onglet; })) onglet = passOff ? "activites" : "pass";
-    var vueSaison = null, ongletColl = "avatar";
+    var vueSaison = null, ongletColl = collDepart;
     var D = { pass: null, quiz: null, acts: {}, prog: [], profil: null };
     var NOUVEAU = !passOff && ((window.TH_CONFIG && window.TH_CONFIG.passClasses) || []).indexOf(eleve.classe) >= 0;
 
@@ -917,7 +919,7 @@
         ob.appendChild(b);
       });
       corps.appendChild(ob);
-      var aides = { avatar: "ton portrait, visible par toute la classe", titre: "affiché sous ton nom", ornement: "le cadre autour de ton avatar et de ta fiche quand on te survole", banniere: "le fond de ta page de profil et de ta fiche" };
+      var aides = { avatar: "ton portrait, visible par toute la classe", titre: "affiché sous ton nom", ornement: "le cadre autour de ton avatar et de ta fiche quand on te survole", banniere: "le fond de ton espace de travail (sur les côtés de chaque page), de ton profil et de ta fiche" };
       if (moiMeme) corps.appendChild(el("p", { class: "aide", texte: "Clique sur un objet débloqué pour l'équiper : " + aides[ongletColl] + "." }));
       var grille = el("div", { class: "pa-grille" + (ongletColl === "banniere" ? " larges" : "") });
       var ordreR = { commun: 0, rare: 1, epique: 2, legendaire: 3 };
@@ -936,7 +938,8 @@
           ]);
           if (ok && moiMeme) b.onclick = async function () {
             b.disabled = true; b.classList.add("pa-clic");
-            try { await TH.rpc("equiper", { p_type: ongletColl, p_recompense: equipe ? null : r.id }); await recharger(); } catch (e) { b.disabled = false; }
+            try { await TH.rpc("equiper", { p_type: ongletColl, p_recompense: equipe ? null : r.id }); await recharger();
+              if (ongletColl === "banniere" && window.TH_AMB) TH_AMB.rafraichir(); } catch (e) { b.disabled = false; }
           };
           if (!moiMeme) b.disabled = true;
           grille.appendChild(b);
@@ -1374,10 +1377,11 @@
     function apresPremier() {
       if (dejaVu) return; dejaVu = true;
       var h0 = (location.hash || "").replace("#", "");
+      if (h0 === "collection-banniere") { ongletColl = "banniere"; h0 = "collection"; }
       window.TH_PROFIL_OUVRIR = ouvrir;
       var VUES_H = { pass: 1, collection: 1, activites: 1, points: 1, rang: 1, saison: 1, badges: 1, boutique: 1 };
       if (NOUVEAU && VUES_H[h0]) setTimeout(function () { ouvrir(h0); }, h0 === "boutique" ? 500 : 0);
-      if (NOUVEAU) window.addEventListener("hashchange", function () { var h = location.hash.replace("#", ""); if (VUES_H[h]) ouvrir(h); });
+      if (NOUVEAU) window.addEventListener("hashchange", function () { var h = location.hash.replace("#", ""); if (h === "collection-banniere") { ongletColl = "banniere"; h = "collection"; } if (VUES_H[h]) ouvrir(h); });
     }
     try {
       var cD = JSON.parse(sessionStorage.getItem(CLE_D) || "null");

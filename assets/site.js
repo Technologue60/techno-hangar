@@ -12,7 +12,7 @@
       onglets: [
         { id: "revision", nom: "Révision de 1re", icone: "o-revision", sequences: [ "0 · Révision de 1re" ] },
         { id: "2i2d", nom: "2I2D", icone: "o-2i2d", defaut: true,
-          sequences: [ "Thème 1 · Gérer la ville du futur", "Thème 2 · Comment sécuriser un bâtiment ?", "Thème 3 · Robotique", "Étude de système" ] },
+          sequences: [ "Thème 1 · Comment sécuriser un bâtiment ?", "Thème 2 · Platine vinyle", "Thème 3 · Stade connecté", "Thème 4 · Hôpital", "Thème 5 · Robotique", "Étude de système" ] },
         { id: "itec", nom: "ITEC", icone: "spe-itec", couleur: "--c-itec",
           sequences: [ "1 · Force, couple & torseur", "2 · Statique", "3 · RDM" ] },
         { id: "tp", nom: "TP Étude système", icone: "o-tp",
@@ -20,9 +20,9 @@
         { id: "bac", nom: "Sujets de bac", icone: "o-bac", couleur: "--c-bac",
           sequences: [ "Sujets 2025" ] } ],
       /* Saison (1, 2, 3… dans l'ordre des dates des saisons) de chaque séquence, pour le profil et les badges */
-      saisons: { "0 · Révision de 1re": 1, "1 · Force, couple & torseur": 1, "Thème 1 · Gérer la ville du futur": 1,
-                 "2 · Statique": 2, "Thème 2 · Comment sécuriser un bâtiment ?": 2,
-                 "3 · RDM": 3, "Thème 3 · Robotique": 3, "Étude de système": 4, "Épreuves pratiques": 2, "Sujets 2025": 2 } },
+      saisons: { "0 · Révision de 1re": 1, "1 · Force, couple & torseur": 1, "Thème 1 · Comment sécuriser un bâtiment ?": 2,
+                 "2 · Statique": 2, "Thème 2 · Platine vinyle": 3, "Thème 3 · Stade connecté": 4,
+                 "3 · RDM": 3, "Thème 4 · Hôpital": 4, "Thème 5 · Robotique": 5, "Étude de système": 4, "Épreuves pratiques": 2, "Sujets 2025": 2 } },
     { id: "premiere-it", nom: "1ère IT", court: "1ère IT", code: "1RE", det: "Innovation technologique · ETLV", couleur: "--c-it",
       /* Profil : un seul pass sur l'année, rang ; badges = pass + performance (pas de succès par activité) */
       profil: { annuel: true, badges: "pass-perf" },
@@ -263,6 +263,7 @@
     ]);
     body.insertBefore(header, body.firstChild);
     if (acces && window.TH_HUD) window.TH_HUD(header, acces);
+    if (window.TH_AMB) window.TH_AMB.demarrer(acces);
   }
 
   /* Page d'arrivée : sa classe (élève), la 1re classe ouverte (collègue), sinon le suivi */
@@ -505,7 +506,7 @@
           if (!r.groupe) {
             if (r.type === "outil") { morceau = null; bloc.appendChild(carteRessource(r)); return; }
             if (!morceau) { morceau = el("div", { class: "ressources" }); bloc.appendChild(morceau); }
-            morceau.appendChild(carteRessource(r)); return;
+            var c1 = carteRessource(r); if (r.seul) c1.classList.add("seule"); morceau.appendChild(c1); return;
           }
           morceau = null;
           if (vus[r.groupe]) return;
@@ -531,7 +532,7 @@
           ]));
           var g = el("div", { class: "ressources g-corps" });
           if (!reels.length) g.appendChild(el("div", { class: "a-venir", texte: "Bientôt disponible" }));
-          reels.forEach(function (x) { g.appendChild(carteRessource(x)); });
+          reels.forEach(function (x) { var c = carteRessource(x); if (x.seul) c.classList.add("seule"); g.appendChild(c); });
           d.appendChild(g);
           d.addEventListener("toggle", function () { var o = ouvertsLire(); if (d.open) o[cle] = 1; else delete o[cle]; ouvertsEcrire(o); });
           bloc.appendChild(d);

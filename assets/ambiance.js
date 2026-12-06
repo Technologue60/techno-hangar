@@ -1,14 +1,19 @@
 /* =========================================================================
    Techno-Hangar · ambiance : mode clair / sombre + décor d'arrière-plan
-   (façon fond de profil Steam : visible sur les côtés de la page).
-   Préférences gardées sur l'appareil (localStorage).
+   (façon fond de profil Steam : la bannière équipée remplit les côtés de la page).
+   - Élève : le décor = la bannière équipée dans son profil (Collection > Bannières).
+   - Prof : liste de tous les décors pour essayer.
+   Thème et décor gardés sur l'appareil (localStorage) pour s'afficher sans attendre.
    ========================================================================= */
 (function () {
   var H = document.documentElement;
-  function lire(k, d) { try { return localStorage.getItem(k) || d; } catch (e) { return d; } }
+  function lire(k, d) { try { var v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } }
   function ecrire(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  /* Le décor d'un élève est gardé pour la session seulement (effacé à la déconnexion : PC partagés) */
+  function lireS(k) { try { return sessionStorage.getItem(k) || ""; } catch (e) { return ""; } }
+  function ecrireS(k, v) { try { sessionStorage.setItem(k, v); } catch (e) {} }
 
-  /* Thème appliqué tout de suite (avant l'affichage) pour éviter un flash */
+  /* Thème appliqué tout de suite (script chargé dans <head>) : pas de flash */
   H.setAttribute("data-theme", lire("th-theme", "sombre"));
 
   var DECORS = [
@@ -22,12 +27,16 @@
     { id: "circuit", nom: "Circuit" },
     { id: "plan", nom: "Plan" }
   ];
+  var role = null;
 
-  var calque = null;
+  var calque = null, actuel = null;
   function poserDecor(id) {
+    id = id || "";
+    if (id === actuel) return;
+    actuel = id;
     if (calque) { calque.remove(); calque = null; }
     H.classList.toggle("a-decor", !!id);
-    if (!id) return;
+    if (!id || !document.body) return;
     calque = document.createElement("div");
     calque.id = "th-decor";
     calque.setAttribute("aria-hidden", "true");
@@ -57,18 +66,18 @@
     return b;
   }
 
-  function boutonDecor() {
+  /* Prof : menu de tous les décors */
+  function menuProf() {
     var w = document.createElement("div"); w.className = "amb-dc";
     var b = document.createElement("button");
     b.type = "button"; b.className = "amb-btn"; b.innerHTML = ICO_DECOR; b.title = "Décor de l'espace de travail"; b.setAttribute("aria-label", b.title);
     var m = document.createElement("div"); m.className = "amb-menu"; m.hidden = true;
-    m.innerHTML = '<b>Décor (test)</b>';
-    var actuel = lire("th-decor-test", "");
+    m.innerHTML = '<b>Décor</b>';
     DECORS.forEach(function (d) {
-      var o = document.createElement("button"); o.type = "button"; o.className = "amb-opt" + (d.id === actuel ? " on" : "");
+      var o = document.createElement("button"); o.type = "button"; o.className = "amb-opt" + (d.id === (actuel || "") ? " on" : "");
       o.innerHTML = '<span class="amb-ap ' + (d.id ? "bn bn-" + d.id : "amb-vide") + '"></span><span>' + d.nom + "</span>";
       o.onclick = function () {
-        ecrire("th-decor-test", d.id); poserDecor(d.id);
+        ecrire("th-decor-prof", d.id); ecrireS("th-decor", d.id); poserDecor(d.id);
         [].forEach.call(m.querySelectorAll(".amb-opt"), function (x) { x.classList.toggle("on", x === o); });
       };
       m.appendChild(o);
@@ -78,25 +87,55 @@
     w.appendChild(b); w.appendChild(m);
     return w;
   }
+  /* Élève : le bouton mène au choix de la bannière dans le profil */
+  function lienEleve() {
+    var a = document.createElement("a");
+    a.className = "amb-btn"; a.innerHTML = ICO_DECOR; a.title = "Changer mon décor (bannière)"; a.setAttribute("aria-label", a.title);
+    var racine = (document.querySelector('link[href*="assets/style.css"]') || {}).getAttribute ? document.querySelector('link[href*="assets/style.css"]').getAttribute("href").replace(/assets\/style\.css.*$/, "") : "";
+    a.href = racine + "profil/index.html#collection-banniere";
+    return a;
+  }
 
-  function installer() {
+  function installerBoutons() {
     var brand = document.querySelector(".top .brand");
-    if (!brand || brand.parentNode.querySelector(".amb")) return !!brand;
+    if (!brand) return false;
+    if (document.querySelector(".top .amb")) return true;
     var g = document.createElement("div"); g.className = "amb";
     g.appendChild(boutonTheme());
-    if (document.body.getAttribute("data-decor-test") !== null) g.appendChild(boutonDecor());
-    brand.parentNode.insertBefore(g, brand.nextSibling);
+    if (role === "prof") g.appendChild(menuProf());
+    else if (role === "eleve") g.appendChild(lienEleve());
+    var tel = window.matchMedia && matchMedia("(max-width: 560px)").matches, nav = brand.parentNode.querySelector(".nav");
+    if (tel && nav) { g.classList.add("amb-tel"); nav.appendChild(g); }   // téléphone : dans la ligne des onglets, à droite
+    else brand.parentNode.insertBefore(g, brand.nextSibling);
     return true;
   }
 
-  function demarrer() {
-    if (document.body.getAttribute("data-decor-test") !== null) poserDecor(lire("th-decor-test", ""));
-    if (!installer()) {
-      var mo = new MutationObserver(function () { if (installer()) mo.disconnect(); });
+  /* Décor connu d'avance (cache) : affiché dès le chargement, puis vérifié auprès du serveur */
+  function auChargement() {
+    poserDecor(lireS("th-decor"));
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", auChargement); else auChargement();
+
+  /* Appelé par site.js quand on sait qui est connecté */
+  function demarrer(acces) {
+    role = acces && acces.role;
+    if (role === "eleve") {
+      if (window.TH && TH.rpc) TH.rpc("mon_decor").then(function (style) {
+        style = typeof style === "string" ? style : (style && style.style) || "";
+        ecrireS("th-decor", style); poserDecor(style);
+      }).catch(function () {});
+    } else if (role === "prof") {
+      var p = lire("th-decor-prof", ""); ecrireS("th-decor", p); poserDecor(p);
+    } else {
+      poserDecor("");
+    }
+    if (!installerBoutons()) {
+      var mo = new MutationObserver(function () { if (installerBoutons()) mo.disconnect(); });
       mo.observe(document.body, { childList: true, subtree: true });
     }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", demarrer); else demarrer();
+  /* Après un changement de bannière dans le profil */
+  function rafraichir() { if (role === "eleve") demarrer({ role: "eleve" }); }
 
-  window.TH_AMB = { poserDecor: poserDecor, DECORS: DECORS };
+  window.TH_AMB = { demarrer: demarrer, rafraichir: rafraichir, poserDecor: poserDecor, DECORS: DECORS };
 })();

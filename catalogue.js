@@ -28,17 +28,17 @@ window.CATALOGUE = [
 
   /* ---------------- Terminale STI2D ---------------- */
   /* 2I2D */
-  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 2 · Comment sécuriser un bâtiment ?",
+  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 1 · Comment sécuriser un bâtiment ?",
     titre: "Étude de cas · Webcam motorisée (partie commune)", fichier: "edc-securisation-webcam.html", type: "activite", icone: "camera", en_ligne: true },
-  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 2 · Comment sécuriser un bâtiment ?",
+  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 1 · Comment sécuriser un bâtiment ?",
     partie: "itec",
     titre: "Spécialité ITEC · Partie 1 · Motorisation & support de caméra", fichier: "edc-securisation-itec.html", type: "activite", en_ligne: true },
-  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 2 · Comment sécuriser un bâtiment ?", partie: "itec",
+  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 1 · Comment sécuriser un bâtiment ?", partie: "itec",
     titre: "Spécialité ITEC · Partie 2 · Conception d'un support pour GoPro", fichier: "edc-securisation-itec-p2.html", type: "activite", en_ligne: true },
-  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 2 · Comment sécuriser un bâtiment ?",
+  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 1 · Comment sécuriser un bâtiment ?",
     partie: "sin",
     titre: "Spécialité SIN · Vidéosurveillance", fichier: "sin-videosurveillance.html", type: "activite", en_ligne: true },
-  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 2 · Comment sécuriser un bâtiment ?", partie: "sin",
+  { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Thème 1 · Comment sécuriser un bâtiment ?", partie: "sin",
     titre: "Spécialité SIN · TP · Robot de surveillance HuskyLens", fichier: "sin-tp-huskylens.html", type: "activite", en_ligne: true },
 
   { classe: "terminale-sti2d", onglet: "2i2d", sequence: "Étude de système",

@@ -325,3 +325,6 @@ a.lien-eleve:hover { color: var(--accent); }
 .g-avance { display: block; width: 140px; max-width: 100%; height: 3px; border-radius: 3px; background: var(--border); overflow: hidden; margin-top: .35rem; }
 .g-avance i { display: block; height: 100%; background: var(--c, var(--accent)); }
 .g-avance.complet i { background: var(--ok, #2fd39a); }
+
+/* Carte seule sur sa ligne, centrée (champ « seul: true » du catalogue) */
+.ressources > .carte.seule { grid-column: 1 / -1; justify-self: center; width: min(100%, 360px); }

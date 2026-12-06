@@ -86,3 +86,11 @@ html[data-theme="clair"] .amb-ap { border-color: rgba(18,26,34,.12); }
 html[data-theme="clair"] input, html[data-theme="clair"] select, html[data-theme="clair"] textarea { color: var(--text); }
 /* Décor en mode clair : plaque claire */
 html[data-theme="clair"].a-decor main { box-shadow: 0 0 60px rgba(18,26,34,.18); }
+/* Mode clair : barre du haut (HUD) et zones posées sur une bannière (restent sombres et lisibles) */
+html[data-theme="clair"] .hud { background: rgba(255,255,255,.72); }
+html[data-theme="clair"] .hud-pastille { box-shadow: 0 0 0 2px #fff; }
+html[data-theme="clair"] .pr-cover, html[data-theme="clair"] .pa-fiche, html[data-theme="clair"] .fx-rev {
+  --text: #ededf0; --muted: #b3bcc6; --faible: #8a939e; --border: rgba(255,255,255,.10); --border2: rgba(255,255,255,.16);
+  --surface: #14161c; --surface2: #1b1e25; --bg: #0b0d11; color: var(--text); }
+/* Téléphone : seul le bouton clair/sombre reste à côté du logo (le décor se change dans le profil) */
+.amb.amb-tel { margin-left: auto; }
