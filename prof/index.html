@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Chakra+Petch:wght@500;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="../assets/style.css?v=16">
-<link rel="stylesheet" href="../assets/prof.css?v=8">
+<link rel="stylesheet" href="../assets/prof.css?v=9">
 <link rel="stylesheet" href="../assets/pass.css?v=10">
 <link rel="stylesheet" href="../assets/effets.css?v=1">
 <link rel="stylesheet" href="../assets/theme.css?v=9">
@@ -129,6 +129,54 @@
 
   <!-- ============ CHIFFRER ============ -->
   <section class="vue" id="vue-chiffrer" hidden>
+    <div id="p-zone">
+      <h2 class="p-h2">Publier une ressource</h2>
+      <p class="aide">Glisse le HTML : le site le chiffre, le dépose sur GitHub et ajoute sa carte au catalogue, en un seul clic. En ligne 1 à 2 minutes après.</p>
+      <div id="p-github"></div>
+      <label class="depot" id="p-depot">
+        <input type="file" id="p-fichier" accept=".html,.htm" hidden>
+        <span>Glisse ton fichier HTML ici (version serveur) ou clique pour choisir</span>
+      </label>
+      <form id="p-fiche" class="p-fiche" hidden onsubmit="return false">
+        <p class="aide" id="p-source"></p>
+        <p class="p-maj" id="p-maj" hidden></p>
+        <div class="p-grille">
+          <label>Classe <select id="p-classe"></select></label>
+          <label>Onglet <select id="p-onglet"></select></label>
+          <label>Séquence <select id="p-sequence"></select></label>
+          <label>Spécialité <select id="p-partie"><option value="">Partie commune</option><option value="itec">ITEC</option><option value="sin">SIN</option></select></label>
+          <label>Groupe (menu dépliant) <input id="p-groupe" list="p-groupes" placeholder="aucun"><datalist id="p-groupes"></datalist></label>
+          <label class="p-deux">Placer <select id="p-apres"></select></label>
+          <label class="p-large">Titre de la carte <input id="p-titre" required></label>
+          <label>Nom du fichier <input id="p-nom" required></label>
+          <label>Type <select id="p-type"><option value="activite">Activité</option><option value="td">TD</option><option value="outil">Outil</option></select></label>
+          <label>Illustration <select id="p-icone"></select></label>
+        </div>
+        <details id="p-consigne-det" class="p-det"><summary>Consigne au-dessus de la ressource (facultatif)</summary>
+          <div class="p-grille">
+            <label class="p-large">Titre de la consigne <input id="p-tconsigne"></label>
+            <label class="p-large">Consigne <textarea id="p-consigne" rows="3"></textarea></label>
+          </div>
+        </details>
+        <div id="p-bloc-pass" class="p-pass">
+          <label class="p-coche"><input type="checkbox" id="p-pass" checked> Compte pour le pass</label>
+          <span id="p-pass-det" class="p-pass-det">
+            <label>Points <input type="number" id="p-points" min="0" max="10000" class="pp-n"></label>
+            <label>Bonus max <input type="number" id="p-bonus" min="0" max="10000" class="pp-n"></label>
+            <label>Temps min. (min) <input type="number" id="p-tmin" min="0" max="600" class="pp-n"></label>
+            <span class="aide" id="p-pass-info"></span>
+          </span>
+        </div>
+      </form>
+      <div class="ligne-outils" id="p-actions" hidden>
+        <button class="btn primary" id="p-go" type="button">Publier</button>
+        <label class="p-coche"><input type="checkbox" id="p-copie"> Garder aussi le .enc sur mon ordinateur</label>
+      </div>
+      <ol class="p-journal" id="p-journal"></ol>
+    </div>
+
+    <details class="p-ancien">
+      <summary>Chiffrer seulement, sans publier (ancienne méthode)</summary>
     <p class="aide">Les ressources sont stockées <b>chiffrées</b> sur GitHub : sans compte, personne ne peut les lire.</p>
     <ol class="etapes">
       <li>Choisis la classe et glisse le ou les fichiers (HTML, PDF, images…).</li>
@@ -148,6 +196,7 @@
       <span class="aide" id="c-etat"></span>
     </div>
     <div id="c-liens"></div>
+    </details>
   </section>
 
 
@@ -277,7 +326,8 @@
 <script src="../assets/effets.js?v=1"></script>
 <script src="../assets/pass.js?v=24"></script>
 <script src="../assets/prof-pass.js?v=24"></script>
-<script src="../assets/prof.js?v=14"></script>
+<script src="../assets/publier.js?v=1"></script>
+<script src="../assets/prof.js?v=15"></script>
 <script src="../assets/site.js?v=29"></script>
 </body>
 </html>

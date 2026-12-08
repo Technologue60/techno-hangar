@@ -63,3 +63,34 @@ connexion/  prof/  terminale-sti2d/  premiere-it/  snt/  bts-maintenance/
 - `passClasses: ["terminale-sti2d", "snt"]` dans `assets/config.js`.
 - Profil SNT (réglé par `profil: { annuel: true, rang: false, badges: "bientot" }` dans la SNT de `assets/site.js`) : bandeau « Pass de l'année » avec un segment par thème, tuile « Activités de l'année » (un pli par thème), tuile Badges verrouillée : « Les récompenses seront bientôt disponibles ». Pas de rang. Les paliers sans récompense affichent « Récompense bientôt disponible ».
 - Pour les points, activer les activités SNT dans Espace prof → Activités & points.
+
+## Publier une ressource (Espace prof → Ajouter une ressource)
+
+Glisser le HTML (version serveur) → vérifier la fiche → **Publier**. Le site :
+1. chiffre le fichier avec la clé de la classe ;
+2. dépose `classe/fichier.html.enc` **et** la carte dans `catalogue.js` sur GitHub, en un seul commit,
+   en partant toujours du catalogue en ligne (rien n'est écrasé) ;
+3. règle les points du pass (table `activites`).
+
+Une fois : coller une clé GitHub *fine-grained* (dépôt `techno-hangar` seulement, permission
+Contents : Read and write). Elle reste dans le navigateur du prof (`localStorage` `th-gh-jeton`).
+
+**Ne plus déposer `catalogue.js` à la main** : c'est ce qui effaçait des ressources.
+
+### Fiche à mettre dans chaque activité (préremplit le formulaire)
+
+Dans le `<head>` de la version serveur :
+
+```html
+<script type="application/json" id="th-fiche">
+{ "classe": "terminale-sti2d", "onglet": "itec", "sequence": "2 · Statique",
+  "groupe": "Statique analytique", "titre": "TD5 · Potence", "type": "td", "icone": "pfs",
+  "apres": "td-analytique-capot.html", "points": 60, "bonus_max": 90, "temps_min": 10,
+  "titre_consigne": "…", "consigne": "…", "documents": [ { "titre": "Document réponse", "url": "https://…" } ] }
+</script>
+```
+
+Champs comme dans `catalogue.js` (`sequence` doit exister dans `assets/site.js`), plus :
+`apres` (fichier de la carte après laquelle se placer), `points`, `bonus_max`, `temps_min`,
+`pass: false` pour ne pas compter dans le pass. Le nom du fichier = nom du fichier glissé
+(ou `"fichier"` dans la fiche).
