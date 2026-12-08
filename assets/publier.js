@@ -210,8 +210,11 @@
       return c.sequences || [];
     }
     function majSequences(v) {
-      vider(F.sequence); sequencesPossibles().forEach(function (s) { F.sequence.appendChild(opt(s, s)); });
+      vider(F.sequence); var liste = sequencesPossibles();
+      liste.forEach(function (s) { F.sequence.appendChild(opt(s, s)); });
+      if (v && liste.indexOf(v) < 0) F.sequence.appendChild(opt(v, v + " (absente du site : demande à Claude de l'ajouter)"));
       if (v) F.sequence.value = v;
+      $("p-seq-alerte").hidden = !(v && liste.indexOf(v) < 0);
       F.partie.closest("label").hidden = F.onglet.value !== "2i2d";
       majApres();
     }
@@ -338,6 +341,7 @@
       var e = entreeCatalogue();
       if (!e.titre || !e.fichier || !e.sequence) { log("Il manque le titre, le nom du fichier ou la séquence.", "ko"); return; }
       if (!/\.html?$/i.test(e.fichier)) { log("Le nom du fichier doit finir par .html", "ko"); return; }
+      if (sequencesPossibles().indexOf(e.sequence) < 0) { log("La séquence « " + e.sequence + " » n'existe pas encore sur le site : demande à Claude de l'ajouter, puis republie.", "ko"); return; }
       var cleClasse = acces.cles && acces.cles[e.classe];
       if (!cleClasse) { log("Clé de la classe introuvable : reconnecte-toi.", "ko"); return; }
       // Copie locale du .enc : la fenêtre doit s'ouvrir tout de suite après le clic

@@ -31,7 +31,7 @@
           sequences: [ "Séquence 1 · Représentation du réel", "Séquence 2 · Support téléphone",
                        "Projet 1 · Le casque connecté", "Projet 2", "Projet final" ] },
         { id: "etlv", nom: "ETLV · English", icone: "o-etlv", couleur: "--c-etlv",
-          sequences: [ "Séance 1", "Séance 2", "Séance 3", "Séance 4 · Hydropower", "Séance 5" ] } ] },
+          sequences: [ "Séance 1", "Séance 2", "Séance 3", "Séance 4 · Hydropower", "Séance 5", "Tâche finale · Youth Energy Summit" ] } ] },
     { id: "snt", nom: "SNT seconde", court: "SNT", code: "2DE", det: "Sciences numériques", couleur: "--c-snt", onglets: [],
       /* Profil : un seul pass sur l'année (par thème), pas de rang, badges « bientôt disponibles » */
       profil: { annuel: true, rang: false, badges: "bientot" },
@@ -306,40 +306,83 @@
      avec l'avancement de l'élève (Continuer / ✓ Fait) ---------- */
   function aujourdhui() { return new Date().toLocaleDateString("fr-CA", { timeZone: "Europe/Paris" }); }
   function dateFr(d) { return new Date(d + "T12:00:00").toLocaleDateString("fr-FR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, ""); }
+  function joursRestants(fin) { return Math.round((new Date(fin + "T12:00:00") - new Date(aujourdhui() + "T12:00:00")) / 864e5); }
+  function anneau(pct, fini) {
+    var R = 26, L = 2 * Math.PI * R, v = fini ? 100 : Math.max(0, Math.min(100, pct || 0));
+    var svg = '<svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="' + R + '" class="mi-a-fond"/>' +
+      '<circle cx="32" cy="32" r="' + R + '" class="mi-a-val" style="stroke-dasharray:' + L.toFixed(1) + ';--off:' + (L * (1 - v / 100)).toFixed(1) + ';--l:' + L.toFixed(1) + '"/></svg>';
+    return el("span", { class: "mi-anneau" + (fini ? " fini" : ""), html: svg + '<b>' + (fini ? "✓" : Math.round(v) + "<small>%</small>") + "</b>" });
+  }
   async function reprendre(zone, acces, m) {
-    var bloc = el("div", { class: "carte reprendre", style: "--c: var(" + m.couleur + ")", "data-c": m.couleur });
-    zone.appendChild(bloc);
     var res = catalogue.filter(function (r) { return r.classe === m.id && r.fichier && !/^https?:/.test(r.fichier) && r.type !== "lien" && r.type !== "outil"; });
     var trouve = function (id) { return res.filter(function (r) { return r.classe + "/" + r.fichier === id; })[0]; };
     var jour = aujourdhui();
     var r2 = await Promise.all([
       TH.rest("progression?select=ressource,avancement,termine,maj_le&eleve=eq." + TH.session().user.id + "&order=maj_le.desc").catch(function () { return []; }),
-      TH.rest("objectifs?select=type,ressource,message,debut,fin&classe=eq." + m.id + "&debut=lte." + jour + "&fin=gte." + jour + "&order=type.asc,cree_le.desc").catch(function (e) { console.warn("Objectifs non chargés (script 08-objectifs.sql installé ?)", e); return []; })
+      TH.rest("objectifs?select=type,ressource,message,debut,fin&classe=eq." + m.id + "&debut=lte." + jour + "&fin=gte." + jour + "&order=type.asc,cree_le.desc").catch(function (e) { console.warn("Objectifs non chargés (script 08-objectifs.sql installé ?)", e); return []; }),
+      TH.rpc("mes_activites").catch(function () { return {}; })
     ]);
-    var prog = r2[0] || [], objs = (r2[1] || []).filter(function (o) { return trouve(o.ressource); });
+    var prog = r2[0] || [], statuts = r2[2] || {};
+    var objs = (r2[1] || []).filter(function (o) { return trouve(o.ressource); });
+    if (!objs.length) return;   // pas de mission aujourd'hui : rien à afficher
     var progDe = function (id) { return prog.filter(function (p) { return p.ressource === id; })[0]; };
-    function ligne(r, p, etiquette, message) {
-      var fini = p && p.termine, pct = p ? Math.round(Number(p.avancement) || 0) : 0;
-      if (r.defi) etiquette = el("span", {}, [el("span", { class: "defi-badge", texte: "Défi de fin de séquence" }), etiquette]);
-      return el("a", { class: "rep-ligne" + (fini ? " fini" : "") + (r.defi ? " defi" : ""), href: lienRessource(r) }, [
-        r.icone && ICONES[r.icone] ? el("span", { class: "illu", html: ICONES[r.icone] }) : el("span", { class: "illu vide-illu" }),
-        el("span", { class: "rep-txt" }, [etiquette, el("b", { texte: r.titre }), el("small", { texte: message || r.sequence || "" })]),
-        fini ? el("span", { class: "prog ok", texte: "✓ Fait" })
-          : p ? el("span", { class: "prog" }, [el("span", { class: "barre" }, [el("i", { style: "width:" + Math.max(6, pct) + "%" })]), document.createTextNode(p.avancement != null ? pct + " %" : "Commencé")]) : null,
-        el("span", { class: "btn" + (fini ? "" : " primary"), texte: fini ? "Revoir" : (p ? "Continuer" : "C'est parti") })
-      ]);
+    var M = objs.map(function (o) {
+      var r = trouve(o.ressource), p = progDe(o.ressource), st = statuts[o.ressource] || {};
+      return { o: o, r: r, p: p, fini: !!(p && p.termine), pct: p ? Math.round(Number(p.avancement) || 0) : 0,
+               reste: joursRestants(o.fin), pts: st.gagne != null ? null : (st.points || null) };
+    });
+    var faites = M.filter(function (x) { return x.fini; }).length;
+    var principale = M.filter(function (x) { return !x.fini && x.o.type === "jour"; })[0] || M.filter(function (x) { return !x.fini; })[0] || null;
+    function echeance(x) {
+      if (x.o.type === "jour" || x.reste <= 0) return "Aujourd'hui";
+      return x.reste === 1 ? "Demain" : "Jusqu'au " + dateFr(x.o.fin) + " · " + x.reste + " j";
     }
-    if (objs.length) {
-      bloc.classList.add("objectifs");
-      bloc.appendChild(el("div", { class: "rep-titre", texte: objs.length > 1 ? "Tes objectifs" : "Ton objectif" }));
-      objs.forEach(function (o) {
-        var et = el("span", { class: "obj-type " + o.type, texte: o.type === "jour" ? "Objectif du jour" : "Cette semaine · jusqu'au " + dateFr(o.fin) });
-        bloc.appendChild(ligne(trouve(o.ressource), progDe(o.ressource), et, o.message));
-      });
-      return;
+    function illu(r, cls) { return r.icone && ICONES[r.icone] ? el("span", { class: "illu " + cls, html: ICONES[r.icone] }) : el("span", { class: "illu vide-illu " + cls }); }
+
+    var bloc = el("section", { class: "mission" + (principale ? "" : " toutes-faites"), style: "--c: var(" + m.couleur + ")", "data-c": m.couleur });
+    // En-tête : titre + compteur segmenté
+    var segs = el("span", { class: "mi-segs", "aria-hidden": "true" }, M.map(function (x) {
+      return el("i", { class: x.fini ? "ok" : (x.p ? "cours" : ""), style: x.fini || !x.p ? "" : "--p:" + Math.max(8, x.pct) + "%" });
+    }));
+    bloc.appendChild(el("div", { class: "mi-tete" }, [
+      el("h2", { texte: principale ? (M.length > 1 ? "Tes missions" : "Ta mission") : "Missions accomplies" }),
+      el("div", { class: "mi-compte" }, [segs, el("span", { texte: faites + " / " + M.length })])
+    ]));
+    var corps = el("div", { class: "mi-corps" + (M.length > 1 ? "" : " seule") });
+    if (principale) {
+      var x = principale;
+      corps.appendChild(el("a", { class: "mi-principale" + (x.r.defi ? " defi" : "") + (x.reste <= 0 || x.o.type === "jour" ? " urgent" : ""), href: lienRessource(x.r) }, [
+        illu(x.r, "mi-illu"),
+        el("div", { class: "mi-txt" }, [
+          el("span", { class: "mi-quand", texte: echeance(x) }),
+          el("b", { texte: x.r.titre }),
+          el("small", { texte: x.o.message || x.r.sequence || "" }),
+          x.pts && window.TH_PASS_ACTIF ? el("span", { class: "mi-pts", texte: "+" + x.pts + " pts" }) : null
+        ]),
+        anneau(x.pct, false),
+        el("span", { class: "btn primary mi-go", texte: x.p ? "Continuer" : "C'est parti" })
+      ]));
+    } else {
+      corps.appendChild(el("div", { class: "mi-principale bravo" }, [
+        el("span", { class: "mi-bravo-ok", texte: "✓" }),
+        el("div", { class: "mi-txt" }, [el("b", { texte: "Tout est fait." }), el("small", { texte: "Tu peux revoir tes activités ou avancer dans tes cours." })]),
+        el("a", { class: "btn mi-go", href: racine + m.id + "/index.html", texte: "Mes cours" })
+      ]));
     }
-    // Pas d'objectif défini par le professeur aujourd'hui : rien à afficher
-    bloc.remove();
+    var autres = M.filter(function (y) { return y !== principale; });
+    if (autres.length) {
+      corps.appendChild(el("div", { class: "mi-autres" }, autres.map(function (y) {
+        return el("a", { class: "mi-tuile" + (y.fini ? " fini" : "") + (!y.fini && y.reste <= 1 ? " urgent" : ""), href: lienRessource(y.r) }, [
+          illu(y.r, "mi-t-illu"),
+          el("span", { class: "mi-t-txt" }, [el("b", { texte: y.r.titre }),
+            el("small", { texte: y.fini ? "Fait" : echeance(y) })]),
+          y.fini ? el("span", { class: "mi-t-ok", texte: "✓" }) : anneau(y.pct, false)
+        ]);
+      })));
+    }
+    bloc.appendChild(corps);
+    var grille = document.getElementById("grille");
+    grille.parentNode.insertBefore(bloc, grille);
   }
 
   /* ---------- Page de classe ---------- */

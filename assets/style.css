@@ -328,3 +328,70 @@ a.lien-eleve:hover { color: var(--accent); }
 
 /* Carte seule sur sa ligne, centrée (champ « seul: true » du catalogue) */
 .ressources > .carte.seule { grid-column: 1 / -1; justify-self: center; width: min(100%, 360px); }
+
+/* ---------- Missions du jour / de la semaine (accueil élève) ---------- */
+.mission { max-width: 1040px; margin: 0 auto 1.2rem; padding: 1.1rem 1.2rem 1.2rem; border-radius: 18px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--c) 9%, var(--surface)), var(--surface));
+  border: 1px solid color-mix(in srgb, var(--c) 35%, var(--border2)); }
+.mi-tete { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: .9rem; }
+.mi-tete h2 { margin: 0; font-family: var(--titre); font-size: 1.25rem; letter-spacing: -.01em; }
+.mi-compte { display: flex; align-items: center; gap: .6rem; font-family: var(--mono); font-size: .85rem; color: var(--muted); }
+.mi-segs { display: flex; gap: 4px; }
+.mi-segs i { width: 34px; height: 8px; border-radius: 4px; background: var(--surface2); overflow: hidden; position: relative; }
+.mi-segs i.ok { background: var(--ok); }
+.mi-segs i.cours::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--p); background: var(--c); border-radius: 4px; }
+.mi-corps { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: .8rem; }
+.mi-corps.seule { grid-template-columns: 1fr; }
+.mi-principale { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; gap: .6rem 1.1rem;
+  padding: 1.1rem 1.2rem; border-radius: 14px; background: var(--bg); border: 1px solid color-mix(in srgb, var(--c) 55%, transparent);
+  text-decoration: none; color: inherit; position: relative; transition: transform .2s, box-shadow .2s; }
+.mi-principale:hover { transform: translateY(-2px); box-shadow: 0 10px 30px -12px color-mix(in srgb, var(--c) 60%, transparent); }
+.mi-illu { width: 72px; height: 72px; grid-row: 1 / span 2; color: var(--c); }
+.mi-txt { display: flex; flex-direction: column; gap: .2rem; min-width: 0; }
+.mi-quand { align-self: flex-start; font-family: var(--mono); font-size: .72rem; padding: .15rem .55rem; border-radius: 99px;
+  color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.mi-principale.urgent .mi-quand { color: #ffb14a; background: rgba(255, 177, 74, .14); }
+.mi-txt b { font-family: var(--titre); font-size: 1.35rem; font-weight: 600; letter-spacing: -.015em; line-height: 1.2; }
+.mi-txt small { color: var(--muted); font-size: .88rem; }
+.mi-pts { align-self: flex-start; margin-top: .15rem; font-family: var(--mono); font-size: .78rem; color: #f5b74a; }
+.mi-go { grid-column: 2 / span 2; justify-self: start; padding: .6rem 1.3rem; font-size: .95rem; }
+.mi-principale .mi-anneau { grid-row: 1; grid-column: 3; width: 64px; height: 64px; }
+.mi-anneau { position: relative; display: inline-grid; place-items: center; width: 44px; height: 44px; flex: none; }
+.mi-anneau svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.mi-a-fond { fill: none; stroke: var(--surface2); stroke-width: 6; }
+.mi-a-val { fill: none; stroke: var(--c); stroke-width: 6; stroke-linecap: round; stroke-dashoffset: var(--off); animation: mi-rempl 1.1s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes mi-rempl { from { stroke-dashoffset: var(--l); } }
+.mi-anneau b { position: relative; font-family: var(--mono); font-size: .8rem; font-weight: 600; }
+.mi-principale .mi-anneau b { font-size: 1rem; }
+.mi-anneau b small { font-size: .65em; opacity: .7; }
+.mi-anneau.fini .mi-a-val { stroke: var(--ok); }
+.mi-autres { display: grid; gap: .55rem; align-content: start; }
+.mi-tuile { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .75rem; padding: .7rem .8rem; border-radius: 12px;
+  background: var(--bg); border: 1px solid var(--border2); text-decoration: none; color: inherit; transition: border-color .2s, transform .2s; }
+.mi-tuile:hover { border-color: color-mix(in srgb, var(--c) 60%, transparent); transform: translateX(3px); }
+.mi-t-illu { width: 40px; height: 40px; color: var(--c); }
+.mi-t-txt { display: flex; flex-direction: column; min-width: 0; }
+.mi-t-txt b { font-family: var(--titre); font-weight: 600; font-size: .98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mi-t-txt small { font-family: var(--mono); font-size: .72rem; color: var(--muted); }
+.mi-tuile.urgent .mi-t-txt small { color: #ffb14a; }
+.mi-tuile.fini { opacity: .6; }
+.mi-tuile.fini .mi-t-txt small { color: var(--ok); }
+.mi-t-ok { width: 44px; text-align: center; font-size: 1.2rem; color: var(--ok); }
+.mi-principale.bravo { grid-template-columns: auto minmax(0, 1fr) auto; border-color: color-mix(in srgb, var(--ok) 55%, transparent); }
+.mi-bravo-ok { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; font-size: 1.6rem; color: var(--bg); background: var(--ok); }
+.mission.toutes-faites .mi-principale.bravo .mi-go { grid-column: 3; justify-self: end; }
+.mi-principale.defi { border-color: rgba(255, 170, 60, .6); }
+@media (max-width: 760px) {
+  .mission { margin: 0 .2rem 1rem; padding: .9rem; }
+  .mi-corps { grid-template-columns: 1fr; }
+  .mi-principale { grid-template-columns: auto minmax(0, 1fr) auto; padding: .9rem; gap: .5rem .8rem; }
+  .mi-illu { width: 48px; height: 48px; grid-row: 1; }
+  .mi-txt b { font-size: 1.12rem; }
+  .mi-go { grid-column: 1 / -1; justify-self: stretch; text-align: center; }
+  .mi-principale .mi-anneau { width: 54px; height: 54px; }
+  .mi-segs i { width: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .mi-a-val { animation: none; } .mi-principale, .mi-tuile { transition: none; } }
+.mi-illu svg { width: 78%; height: 78%; }
+.mi-t-illu svg { width: 80%; height: 80%; }
+.mi-segs i { background: var(--border2); }

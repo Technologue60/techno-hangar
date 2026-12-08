@@ -216,3 +216,4 @@ tr.filtre-cache { display: none; }
 .p-pass-det input.pp-n { width: 5rem; }
 .p-grille textarea { max-width: none; }
 .p-deux { grid-column: span 2; } @media (max-width: 600px) { .p-deux { grid-column: 1 / -1; } }
+.p-maj.alerte { border-left-color: #ffb14a; }
