@@ -108,7 +108,16 @@
   }
 
   /* ---------- Base de données (REST) ---------- */
+  /* Aperçu élève (prof) : aucune écriture ne part vers le serveur, seules les lectures passent */
+  var LECTURE_RPC = /^(mon_|mes_|ma_|quiz_etat|quiz_classement|quiz_demarrer|profil_quiz|activites_eleve|connectes|calcul_)/;
   async function rest(chemin, options) {
+    if (window.TH_APERCU && options && options.method && options.method !== "GET") {
+      var fn = /^rpc\/([a-z_]+)/.exec(chemin);
+      if (!fn || !LECTURE_RPC.test(fn[1])) {
+        if (fn) { var x = new Error("Aperçu élève : action désactivée"); x.status = 403; throw x; }
+        return null;
+      }
+    }
     var j = await jeton();
     if (!j) { var e = new Error("non_connecte"); e.status = 401; throw e; }
     return appel("/rest/v1/" + chemin, options, j);
@@ -158,6 +167,12 @@
       afficherMessage("Le site est fermé pour le moment",
         "Il est accessible pendant les horaires d'ouverture fixés par ton professeur. Reviens plus tard.", racine);
       return null;
+    }
+    // Aperçu élève : le prof voit le site comme un élève de la classe choisie (pas dans l'Espace prof)
+    var ap = null; try { ap = localStorage.getItem("th-apercu"); } catch (e) {}
+    if (a.role === "prof" && ap && document.body.getAttribute("data-page") !== "prof") {
+      window.TH_APERCU = ap;
+      a = Object.assign({}, a, { role: "eleve", role_reel: "prof", classe: ap, prenom: "Aperçu", nom: "élève", ouvert: true, apercu: true });
     }
     document.documentElement.classList.add("th-ok");
     return a;

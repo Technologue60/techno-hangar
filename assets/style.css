@@ -395,3 +395,19 @@ a.lien-eleve:hover { color: var(--accent); }
 .mi-illu svg { width: 78%; height: 78%; }
 .mi-t-illu svg { width: 80%; height: 80%; }
 .mi-segs i { background: var(--border2); }
+
+/* Chrono prof caché quand il n'y a pas de cours */
+.chrono[hidden] { display: none; }
+/* Vue prof / aperçu élève */
+.vue-choix { font: inherit; font-size: .82rem; color: var(--text); background: var(--surface); border: 1px solid var(--border2); border-radius: 999px; padding: .32rem .7rem; cursor: pointer; }
+.vue-choix:hover { border-color: var(--accent); }
+.apercu-bande { position: sticky; top: 0; z-index: 60; display: flex; align-items: center; justify-content: center; gap: 1rem; flex-wrap: wrap;
+  padding: .45rem 1rem; font-size: .88rem; color: #1a1205; background: #f5b74a; }
+.apercu-bande .btn { padding: .2rem .7rem; font-size: .8rem; background: #1a1205; color: #f5b74a; border-color: #1a1205; }
+@media (max-width: 560px) { .vue-choix { max-width: 8.5rem; } }
+@media (max-width: 560px) {
+  .vue-choix { max-width: 6.2rem; padding: .3rem .45rem; font-size: .75rem; }
+  body.en-apercu .vue-choix { display: none; }
+  .apercu-bande { flex-wrap: nowrap; gap: .6rem; font-size: .78rem; padding: .35rem .7rem; }
+  .apercu-bande .ap-plus { display: none; }
+}

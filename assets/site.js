@@ -210,6 +210,18 @@
     charger(); setInterval(maj, 1000);
   }
 
+  function changerVue(id) {
+    try { if (id) localStorage.setItem("th-apercu", id); else localStorage.removeItem("th-apercu"); sessionStorage.clear(); } catch (e) {}
+    location.href = racine + (id ? "index.html" : "prof/index.html");
+  }
+  function bandeauApercu(acces) {
+    var c = infosClasse(acces.classe) || { nom: acces.classe };
+    var q = el("button", { class: "btn", type: "button", texte: "Quitter l'aperçu" });
+    q.addEventListener("click", function () { changerVue(""); });
+    document.body.classList.add("en-apercu");
+    document.body.insertBefore(el("div", { class: "apercu-bande" }, [
+      el("span", {}, [el("b", { texte: "Aperçu élève · " + (c.court || c.nom) }), el("span", { class: "ap-plus", texte: " · rien n'est enregistré" })]), q]), document.body.firstChild);
+  }
   function construireEntete(acces) {
     var nav = el("nav", { class: "nav", "aria-label": "Classes" });
     var visibles = !acces ? [] : (acces.role === "prof" ? CLASSES
@@ -243,6 +255,15 @@
     }
     var outils = el("div", { class: "tools" });
     if (acces && (acces.role === "prof" || acces.role === "collegue")) chronoProf(outils);
+    // Vue prof / aperçu élève d'une classe (prof seulement)
+    if (acces && (acces.role === "prof" || acces.role_reel === "prof")) {
+      var vue = el("select", { class: "vue-choix", "aria-label": "Voir le site comme", title: "Voir le site comme un élève" });
+      vue.appendChild(el("option", { value: "", texte: "Vue prof" }));
+      CLASSES.forEach(function (c) { vue.appendChild(el("option", { value: c.id, texte: "Élève · " + c.court })); });
+      vue.value = acces.apercu ? acces.classe : "";
+      vue.addEventListener("change", function () { changerVue(vue.value); });
+      outils.appendChild(vue);
+    }
     if (acces) {
       var nom = ((acces.prenom || "") + " " + (acces.nom || "")).trim() || (acces.role === "prof" ? "Prof" : "");
       var qui = el("span", { class: "qui", style: "--c: " + (acces.role === "prof" ? "var(--accent)" : couleurVar(acces.classe)) },
@@ -640,6 +661,7 @@
       window.TH_PASS_ACTIF = true; body.classList.remove("pass-off");
     }
     construireEntete(acces);
+    if (acces && acces.apercu) bandeauApercu(acces);
     if (!acces) return;
     window.TH_ACCES = acces;
     if (page === "accueil") pageAccueil(acces);
