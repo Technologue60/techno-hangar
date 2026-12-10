@@ -270,13 +270,13 @@
       F.bonus.value = f.bonus_max != null ? f.bonus_max : (p ? 90 : 20);
       F.tmin.value = f.temps_min != null ? f.temps_min : 5;
       // Ressource déjà en ligne sans fiche : on ne touche pas à ses points tant que son réglage n'est pas relu
-      var attendre = !!(existante && f.points == null && window.TH);
+      var attendre = !!(f.points == null && window.TH);
       F.pass.checked = !attendre && f.pass !== false; $("p-pass-det").hidden = !F.pass.checked;
       $("p-pass-info").textContent = "";
       majPass();
       if (attendre) {
-        TH.rest("activites?select=points,bonus_max,temps_min&ressource=eq." + encodeURIComponent(F.classe.value + "/" + existante.fichier)).then(function (r) {
-          if (r && r[0]) {
+        TH.rest("activites?select=points,bonus_max,temps_min&ressource=eq." + encodeURIComponent(F.classe.value + "/" + F.fichier.value.trim())).then(function (r) {
+          if (r && r[0] && f.pass !== false) {
             F.points.value = r[0].points; F.bonus.value = r[0].bonus_max; F.tmin.value = r[0].temps_min;
             F.pass.checked = true; $("p-pass-det").hidden = false; $("p-pass-info").textContent = "Réglage actuel repris.";
           } else $("p-pass-info").textContent = "";
