@@ -111,8 +111,6 @@ window.CATALOGUE = [
   { classe: "terminale-sti2d", onglet: "itec", sequence: "2 · Statique", groupe: "Statique analytique",
     titre: "TD4 · Capot d'automobile", fichier: "td-analytique-capot.html", type: "td", icone: "voiture", en_ligne: true,
     documents: [ { titre: "Document réponse (PDF)", url: "terminale-sti2d/docs/TD-statique-analytique-document-reponse.pdf" } ] },
-  { classe: "terminale-sti2d", onglet: "itec", sequence: "2 · Statique", groupe: "Statique analytique",
-    titre: "Cours à compléter · Statique analytique", fichier: "statique-analytique.html", type: "activite", icone: "pfs", en_ligne: true },
 
   /* ---------------- 1ère IT ---------------- */
   /* Terminale STI2D · Sujets de bac (sujets officiels rendus interactifs) */
