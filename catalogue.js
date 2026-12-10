@@ -116,6 +116,8 @@ window.CATALOGUE = [
     titre_consigne: "TD · Grue d'atelier",
     consigne: "Méthode du cours : BAME, vecteurs, PFS, résolution. Vérifie ensuite la plaque constructeur.",
     documents: [{"titre":"Énoncé élève (PDF)","url":"terminale-sti2d/docs/TD-grue-atelier-eleve.pdf"}] },
+  { classe: "terminale-sti2d", onglet: "itec", sequence: "2 · Statique", groupe: "Statique analytique",
+    titre: "Leçon · Statique analytique", fichier: "lecon-statique-analytique.html", type: "activite", icone: "doc", en_ligne: true },
 
   /* ---------------- 1ère IT ---------------- */
   /* Terminale STI2D · Sujets de bac (sujets officiels rendus interactifs) */
