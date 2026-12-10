@@ -3,7 +3,7 @@
    Si les scripts ne sont pas installés, les blocs restent masqués. */
 (function () {
   var RARETES = { commun: "Commun", rare: "Rare", epique: "Épique", legendaire: "Légendaire", holo: "Holo" };
-  var SOURCES = { activite: "Activité", entrainement: "Entraînement", jeu: "Jeu", prof: "Bonus du prof" };
+  var SOURCES = { activite: "Activité", entrainement: "Entraînement", jeu: "Jeu", prof: "Bonus du prof", avancement: "Provisoire" };
   var CALME = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   function el() { return window.TH_el.apply(null, arguments); }
   function racine() { return document.body.getAttribute("data-racine") || "./"; }
@@ -969,7 +969,7 @@
           var pct = g ? (g.termine ? 100 : Math.round(Number(g.avancement) || 0)) : 0;
           var etat = g ? (g.termine ? "Terminé" + (g.score != null ? " · " + String(g.score).replace(".", ",") + "/20" : "") : (g.avancement != null ? pct + " %" : "Commencé")) : "Pas commencé";
           var puce = !a ? null : a.statut === "ferme" ? el("span", { class: "pa-statut ferme", texte: "🔒 Fermée" })
-            : a.gagne != null ? el("span", { class: "pa-statut gagne", texte: (a.suspect ? "⏳ " : "✓ +") + (a.suspect ? "en attente du prof" : a.gagne + " pts") })
+            : a.gagne != null && ((g && g.termine) || a.suspect) ? el("span", { class: "pa-statut gagne", texte: (a.suspect ? "⏳ " : "✓ +") + (a.suspect ? "en attente du prof" : a.gagne + " pts") })
             : a.statut === "revision" ? el("span", { class: "pa-statut", texte: "Révision" }) : null;
           var i = el("i");
           var ligne = el(moiMeme ? "a" : "div", { class: "pa-act" + (g && g.termine ? " fini" : ""), href: moiMeme ? racine() + "voir.html?r=" + encodeURIComponent(id) : null }, [
@@ -986,7 +986,9 @@
     /* ----- Onglet Points ----- */
     function vuePoints(corps, p) {
       var t = el("table", { class: "pa-table" });
-      (p.journal || []).forEach(function (x) {
+      // Élève : seulement les points définitifs (activité terminée, quiz, bonus…), pas le provisoire versé en cours d'activité
+      var lignes = (p.journal || []).filter(function (x) { return !moiMeme || x.source !== "avancement"; });
+      lignes.forEach(function (x) {
         var quoi = x.ressource ? titreRessource(x.ressource) : (SOURCES[x.source] || x.source);
         var note = x.suspect && x.points === 0 ? " · terminé trop vite, en attente du prof" : "";
         t.appendChild(el("tr", {}, [
@@ -994,7 +996,7 @@
           el("td", { texte: (SOURCES[x.source] || x.source) }), el("td", { texte: quoi + note }),
           el("td", { class: "pa-pts", texte: (x.points > 0 ? "+" : "") + x.points })]));
       });
-      if (!(p.journal || []).length) t.appendChild(el("tr", {}, [el("td", { texte: "Termine une activité pour gagner tes premiers points." })]));
+      if (!lignes.length) t.appendChild(el("tr", {}, [el("td", { texte: "Termine une activité pour gagner tes premiers points." })]));
       corps.appendChild(t);
     }
 
@@ -1060,11 +1062,13 @@
       var st = g && g.termine ? "ok" : g ? "cours" : "afaire";
       var info = st === "ok" ? "Terminé" + (g.score != null ? " · " + String(g.score).replace(".", ",") + "/20" : "") + (gain && gain.perf ? " · perf +" + gain.perf : "")
         : st === "cours" ? "En cours" + (g.avancement != null ? " · " + Math.round(+g.avancement) + " %" : "") : "À faire";
-      var pts = gain ? "+" + nb(gain.points) + " pts" : a ? "jusqu'à " + nb(a.points + a.bonus_max) : "";
+      // Les points ne s'affichent qu'une fois l'activité terminée (pas le provisoire en cours de route)
+      var fini = st === "ok" && gain;
+      var pts = fini ? "+" + nb(gain.points) + " pts" : a ? "jusqu'à " + nb(a.points + a.bonus_max) : "";
       var ligne = el(moiMeme ? "a" : "div", { class: "ps-act " + st + (r.partie ? " " + r.partie : "") }, [
         el("span", { class: "ps-st", texte: st === "ok" ? "✓" : st === "cours" ? "…" : "" }),
         el("span", { class: "ps-act-t" }, [el("b", { texte: r.titre }), el("small", { texte: info })]),
-        el("span", { class: "ps-pts" + (gain ? "" : " faible"), texte: pts })]);
+        el("span", { class: "ps-pts" + (fini ? "" : " faible"), texte: pts })]);
       if (moiMeme) ligne.setAttribute("href", racine() + "voir.html?r=" + encodeURIComponent(id));
       return ligne;
     }
