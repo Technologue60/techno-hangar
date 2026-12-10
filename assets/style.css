@@ -411,3 +411,16 @@ a.lien-eleve:hover { color: var(--accent); }
   .apercu-bande { flex-wrap: nowrap; gap: .6rem; font-size: .78rem; padding: .35rem .7rem; }
   .apercu-bande .ap-plus { display: none; }
 }
+
+/* Blocs : repère « Mission » et style « Leçon » (cours complété en classe) */
+.g-titre { display: inline-flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
+.g-mission { font-family: var(--mono); font-size: .68rem; font-weight: 600; letter-spacing: .02em; padding: .1rem .5rem; border-radius: 99px;
+  color: #ffb14a; background: rgba(255, 177, 74, .14); }
+.groupe.g-lecon { --c: #d9b878; border-style: dashed; border-color: color-mix(in srgb, #d9b878 45%, transparent);
+  background: linear-gradient(180deg, color-mix(in srgb, #d9b878 7%, var(--surface)), var(--surface)); }
+.groupe.g-lecon .illu { color: #d9b878; }
+.groupe.g-lecon .g-titre { font-family: var(--titre); }
+.carte.carte-lecon { --c: #d9b878; border-color: color-mix(in srgb, #d9b878 35%, var(--border)); }
+.carte.carte-lecon .illu { color: #d9b878; }
+:root[data-theme="clair"] .groupe.g-lecon, :root[data-theme="clair"] .carte.carte-lecon { --c: #9a7530; }
+:root[data-theme="clair"] .groupe.g-lecon { border-color: color-mix(in srgb, #9a7530 45%, transparent); background: color-mix(in srgb, #d9b878 10%, var(--surface)); }

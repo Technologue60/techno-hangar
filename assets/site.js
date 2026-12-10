@@ -433,7 +433,7 @@
       onglets = onglets.filter(function (o) { return liste.some(function (r) { return r.onglet === o.id; }); })
                        .map(function (o) { return Object.assign({}, o, { sequences: [], defaut: false }); });
     }
-    var actif = null, progression = {}, statuts = {};
+    var actif = null, progression = {}, statuts = {}, missions = {};
 
     function ongletDepuisHash() {
       var h = (location.hash || "").replace("#", "");
@@ -555,8 +555,10 @@
         carte.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.target.closest(".doc-lien")) aller(); });
         return carte;
       }
-      function ouvertsLire() { try { return JSON.parse(localStorage.getItem("th-groupes") || "{}"); } catch (e) { return {}; } }
-      function ouvertsEcrire(o) { try { localStorage.setItem("th-groupes", JSON.stringify(o)); } catch (e) {} }
+      // Blocs fermés par défaut ; ouverts s'ils contiennent une mission ou une activité commencée.
+      // Ce que l'élève ouvre / ferme lui-même est gardé pour la visite (onglet du navigateur).
+      function ouvertsLire() { try { return JSON.parse(sessionStorage.getItem("th-groupes-v2") || "{}"); } catch (e) { return {}; } }
+      function ouvertsEcrire(o) { try { sessionStorage.setItem("th-groupes-v2", JSON.stringify(o)); } catch (e) {} }
       var aVenir = [];
       ordre.forEach(function (s) {
         if (!groupes[s].length) { aVenir.push(s); return; }   // séquences vides : regroupées en bas
@@ -582,8 +584,12 @@
           var cle = classeCourante + "|" + s + "|" + r.groupe, ouverts = ouvertsLire();
           var icone = catalogue.filter(function (x) { return x.classe === classeCourante && x.groupe === r.groupe && x.groupe_icone; })
             .map(function (x) { return x.groupe_icone; })[0];
-          var d = el("details", { class: "groupe", "data-c": infos.couleur });
-          if (ouverts[cle]) d.setAttribute("open", "");
+          var styleG = membres.map(function (x) { return x.groupe_style; }).filter(Boolean)[0];
+          var d = el("details", { class: "groupe" + (styleG ? " g-" + styleG : ""), "data-c": infos.couleur });
+          var aMission = reels.some(function (x) { return missions[x.classe + "/" + x.fichier]; });
+          var enCours = reels.some(function (x) { var q = progression[x.classe + "/" + x.fichier]; return q && !q.termine; });
+          var choix = ouverts[cle];
+          if (choix === 1 || (choix !== 0 && (aMission || enCours))) d.setAttribute("open", "");
           var sous = reels.length ? (reels.length + " ressource" + (reels.length > 1 ? "s" : "") + (dispo < reels.length ? " · " + dispo + " en ligne" : "")) : "Bientôt disponible";
           var suivis = reels.filter(function (x) { return x.en_ligne && x.type !== "pdf"; });
           var faits = suivis.filter(function (x) { var q = progression[x.classe + "/" + x.fichier]; return q && q.termine; }).length;
@@ -592,14 +598,15 @@
           var avanceG = (faits || commences) && suivis.length ? el("span", { class: "g-avance" + (faits === suivis.length ? " complet" : "") }, [el("i", { style: "width:" + Math.round(faits / suivis.length * 100) + "%" })]) : null;
           d.appendChild(el("summary", {}, [
             icone && ICONES[icone] ? el("span", { class: "illu grande", html: ICONES[icone] }) : el("span", { class: "illu grande vide-illu" }),
-            el("span", { class: "g-txt" }, [el("span", { class: "g-titre", texte: r.groupe }), el("span", { class: "g-sous", texte: sous }), avanceG]),
+            el("span", { class: "g-txt" }, [el("span", { class: "g-titre" }, [document.createTextNode(r.groupe),
+              aMission ? el("span", { class: "g-mission", texte: "Mission" }) : null]), el("span", { class: "g-sous", texte: sous }), avanceG]),
             el("span", { class: "chevron", "aria-hidden": "true", texte: "›" })
           ]));
           var g = el("div", { class: "ressources g-corps" });
           if (!reels.length) g.appendChild(el("div", { class: "a-venir", texte: "Bientôt disponible" }));
-          reels.forEach(function (x) { var c = carteRessource(x); if (x.seul) c.classList.add("seule"); g.appendChild(c); });
+          reels.forEach(function (x) { var c = carteRessource(x); if (x.seul) c.classList.add("seule"); if (styleG) c.classList.add("carte-" + styleG); g.appendChild(c); });
           d.appendChild(g);
-          d.addEventListener("toggle", function () { var o = ouvertsLire(); if (d.open) o[cle] = 1; else delete o[cle]; ouvertsEcrire(o); });
+          d.addEventListener("toggle", function () { var o = ouvertsLire(); o[cle] = d.open ? 1 : 0; ouvertsEcrire(o); });
           bloc.appendChild(d);
         });
         if (spe.length) {
@@ -640,13 +647,16 @@
 
     // Progression de l'élève et statut des activités : chargés en parallèle, un seul affichage
     var s = TH.session(), CLE_C = "th-classe-" + classeCourante;
-    try { var cc = JSON.parse(sessionStorage.getItem(CLE_C) || "null"); if (cc) { (cc[0] || []).forEach(function (l) { progression[l.ressource] = l; }); statuts = cc[1] || {}; afficher(); } } catch (e) {}
+    try { var cc = JSON.parse(sessionStorage.getItem(CLE_C) || "null"); if (cc) { (cc[0] || []).forEach(function (l) { progression[l.ressource] = l; }); statuts = cc[1] || {}; (cc[2] || []).forEach(function (o) { missions[o.ressource] = 1; }); afficher(); } } catch (e) {}
+    var jourC = aujourdhui();
     var r = await Promise.all([
       acces.role === "eleve" ? TH.rest("progression?select=ressource,avancement,score,termine&eleve=eq." + s.user.id).catch(function () { return []; }) : [],
-      acces.role === "eleve" || acces.role === "prof" ? TH.rpc("mes_activites").catch(function () { return {}; }) : {}
+      acces.role === "eleve" || acces.role === "prof" ? TH.rpc("mes_activites").catch(function () { return {}; }) : {},
+      acces.role === "eleve" ? TH.rest("objectifs?select=ressource&classe=eq." + classeCourante + "&debut=lte." + jourC + "&fin=gte." + jourC).catch(function () { return []; }) : []
     ]);
     progression = {}; (r[0] || []).forEach(function (l) { progression[l.ressource] = l; });
     statuts = r[1] || {};
+    missions = {}; (r[2] || []).forEach(function (o) { missions[o.ressource] = 1; });
     afficher();
     try { sessionStorage.setItem(CLE_C, JSON.stringify(r)); } catch (e) {}
   }

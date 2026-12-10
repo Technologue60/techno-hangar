@@ -34,7 +34,7 @@
     return res;
   }
 
-  var ORDRE1 = ["classe", "onglet", "sequence", "partie", "groupe", "groupe_icone", "apres"];
+  var ORDRE1 = ["classe", "onglet", "sequence", "partie", "groupe", "groupe_icone", "groupe_style", "apres"];
   var ORDRE2 = ["titre", "note", "fichier", "type", "icone", "seul", "en_ligne"];
   function ecrireEntree(e) {
     function kv(k) { return k + ": " + JSON.stringify(e[k]); }
@@ -256,7 +256,7 @@
       majOnglets(base.onglet);
       majSequences(base.sequence);
       F.partie.value = base.partie || "";
-      F.groupe.value = base.groupe || "";
+      F.groupe.value = (existante && existante.groupe) || base.groupe || "";
       F.titre.value = base.titre || "";
       F.type.value = base.type || "activite";
       F.icone.value = base.icone || "";
@@ -318,6 +318,7 @@
       if (F.groupe.value.trim()) e.groupe = F.groupe.value.trim();
       var base = existante || fiche || {};
       if (base.groupe_icone && e.groupe === base.groupe) e.groupe_icone = base.groupe_icone;
+      if (base.groupe_style && e.groupe === base.groupe) e.groupe_style = base.groupe_style;
       if (base.note) e.note = base.note;
       e.titre = F.titre.value.trim();
       e.fichier = F.fichier.value.trim();
