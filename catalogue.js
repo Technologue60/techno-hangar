@@ -112,8 +112,10 @@ window.CATALOGUE = [
     titre: "TD4 · Capot d'automobile", fichier: "td-analytique-capot.html", type: "td", icone: "voiture", en_ligne: true,
     documents: [ { titre: "Document réponse (PDF)", url: "terminale-sti2d/docs/TD-statique-analytique-document-reponse.pdf" } ] },
   { classe: "terminale-sti2d", onglet: "itec", sequence: "2 · Statique", groupe: "Statique analytique",
-    titre: "TD5 · Grue d'atelier", fichier: "td-grue-atelier.html", type: "td", icone: "pfs", en_ligne: false,
-    documents: [ { titre: "Énoncé élève (PDF)", url: "terminale-sti2d/docs/TD-grue-atelier-eleve.pdf" } ] },
+    titre: "TD5 · Grue d'atelier", fichier: "td-grue-atelier.html", type: "td", icone: "pfs", en_ligne: true,
+    titre_consigne: "TD · Grue d'atelier",
+    consigne: "Méthode du cours : BAME, vecteurs, PFS, résolution. Vérifie ensuite la plaque constructeur.",
+    documents: [{"titre":"Énoncé élève (PDF)","url":"terminale-sti2d/docs/TD-grue-atelier-eleve.pdf"}] },
 
   /* ---------------- 1ère IT ---------------- */
   /* Terminale STI2D · Sujets de bac (sujets officiels rendus interactifs) */
