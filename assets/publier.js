@@ -296,7 +296,7 @@
         if (s) fiche = JSON.parse(s.textContent);
         if (!fiche.titre) { var h1 = doc.querySelector("h1"), tt = doc.querySelector("title"); fiche.titre_page = (h1 && h1.textContent.trim()) || (tt && tt.textContent.trim()) || ""; }
       } catch (e) { fiche = {}; }
-      F.fichier.value = (fiche.fichier || f.name).replace(/\.enc$/i, "");
+      F.fichier.value = (fiche.fichier || f.name.replace(/^.* - /, "")).replace(/\.enc$/i, "");
       if (!fiche.classe) { try { fiche.classe = localStorage.getItem("th-prof-classe") || undefined; } catch (e) {} }
       remplir(fiche);
       if (!F.titre.value && fiche.titre_page) F.titre.value = fiche.titre_page;
@@ -429,7 +429,7 @@
     CLASSES.forEach(function (c) { sel.appendChild(el("option", { value: c.id, texte: c.nom })); });
     var octets = null, nom = "";
     async function lire(f) {
-      octets = new Uint8Array(await f.arrayBuffer()); nom = f.name.replace(/\.enc$/i, "");
+      octets = new Uint8Array(await f.arrayBuffer()); nom = f.name.replace(/^.* - /, "").replace(/\.enc$/i, "");
       var doc = new DOMParser().parseFromString(new TextDecoder().decode(octets), "text/html");
       var t = doc.querySelector("title"), h = doc.querySelector("h1");
       $("vp-titre").value = ((t && t.textContent) || (h && h.textContent) || nom).trim().replace(/\s+/g, " ");
