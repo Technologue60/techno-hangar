@@ -35,7 +35,7 @@
   }
 
   var ORDRE1 = ["classe", "onglet", "sequence", "partie", "groupe", "groupe_icone", "groupe_style", "apres"];
-  var ORDRE2 = ["titre", "note", "fichier", "type", "icone", "seul", "en_ligne"];
+  var ORDRE2 = ["titre", "note", "fichier", "type", "icone", "defi", "seul", "en_ligne"];
   function ecrireEntree(e) {
     function kv(k) { return k + ": " + JSON.stringify(e[k]); }
     function a(liste) { return liste.filter(function (k) { return e[k] !== undefined && e[k] !== null && e[k] !== ""; }).map(kv); }
@@ -325,6 +325,7 @@
       e.type = F.type.value;
       if (F.icone.value) e.icone = F.icone.value;
       if (base.seul) e.seul = true;
+      if (base.defi) e.defi = true;
       e.en_ligne = true;
       if (F.titre_consigne.value.trim()) e.titre_consigne = F.titre_consigne.value.trim();
       if (F.consigne.value.trim()) e.consigne = F.consigne.value.trim();

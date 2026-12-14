@@ -116,6 +116,8 @@ window.CATALOGUE = [
     titre_consigne: "TD · Grue d'atelier",
     consigne: "Méthode du cours : BAME, vecteurs, PFS, résolution. Vérifie ensuite la plaque constructeur.",
     documents: [{"titre":"Énoncé élève (PDF)","url":"terminale-sti2d/docs/TD-grue-atelier-eleve.pdf"}] },
+  { classe: "terminale-sti2d", onglet: "itec", sequence: "2 · Statique", groupe: "Statique analytique",
+    titre: "Grand défi · Statique analytique", fichier: "defi-analytique-eleve.html", type: "activite", icone: "defi", defi: true, en_ligne: false },
   { classe: "terminale-sti2d", onglet: "itec", sequence: "2 · Statique", groupe: "Leçon · Statique analytique", groupe_icone: "doc", groupe_style: "lecon",
     titre: "Leçon · Statique analytique", note: "Complétée en classe, au tableau", fichier: "lecon-statique-analytique.html", type: "activite", icone: "doc", en_ligne: true },
 
