@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
 <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&family=Chakra+Petch:wght@500;600;700&display=swap"></noscript>
 <link rel="stylesheet" href="../assets/style.css?v=20">
-<link rel="stylesheet" href="../assets/prof.css?v=10">
+<link rel="stylesheet" href="../assets/prof.css?v=11">
 <link rel="stylesheet" href="../assets/pass.css?v=10">
 <link rel="stylesheet" href="../assets/effets.css?v=1">
 <link rel="stylesheet" href="../assets/theme.css?v=9">
@@ -30,6 +30,7 @@
     <button class="onglet" data-vue="edt" type="button">Emploi du temps</button>
     <button class="onglet" data-vue="horaires" type="button">Horaires</button>
     <button class="onglet" data-vue="chiffrer" type="button">Ajouter une ressource</button>
+    <button class="onglet" data-vue="versions" type="button">Versions prof</button>
     <span class="onglets-groupe">Pass &amp; points</span>
     <button class="onglet" data-vue="activites" type="button">Activités &amp; points</button>
     <button class="onglet" data-vue="pass" type="button">Pass</button>
@@ -125,6 +126,28 @@
       <button class="btn primary" id="x-ajout" type="button">Ajouter</button>
     </div>
     <div class="tableau-wrap"><table class="tableau" id="x-table"></table></div>
+  </section>
+
+  <!-- ============ VERSIONS PROF ============ -->
+  <section class="vue" id="vue-versions" hidden>
+    <div id="vp-zone">
+      <p class="aide">Pour montrer les animations et les démos en classe. Ces fichiers sont chiffrés avec une clé que seul ton compte reçoit : ni les élèves ni les collègues ne peuvent les ouvrir, et ils ne sont jamais au catalogue.</p>
+      <div class="vp-liste" id="vp-liste"></div>
+      <p class="p-maj alerte" id="vp-sans-cle" hidden>Lance d'abord le script <code>46-versions-prof.sql</code> dans Supabase, puis recharge cette page.</p>
+      <details class="p-ancien" id="vp-ajout" hidden>
+        <summary>Ajouter une version prof</summary>
+        <label class="depot" id="vp-depot">
+          <input type="file" id="vp-fichier" accept=".html,.htm" hidden>
+          <span>Glisse la version prof (…-PROF.html) ici ou clique pour choisir</span>
+        </label>
+        <div class="p-grille" style="margin-top:.8rem">
+          <label class="p-deux">Titre du bouton <input id="vp-titre"></label>
+          <label>Classe <select id="vp-classe"></select></label>
+        </div>
+        <div class="ligne-outils"><button class="btn primary" id="vp-go" type="button" disabled>Chiffrer et déposer</button></div>
+        <ol class="p-journal" id="vp-journal"></ol>
+      </details>
+    </div>
   </section>
 
   <!-- ============ CHIFFRER ============ -->
@@ -327,8 +350,8 @@
 <script src="../assets/effets.js?v=1"></script>
 <script src="../assets/pass.js?v=25"></script>
 <script src="../assets/prof-pass.js?v=25"></script>
-<script src="../assets/publier.js?v=6"></script>
-<script src="../assets/prof.js?v=15"></script>
+<script src="../assets/publier.js?v=7"></script>
+<script src="../assets/prof.js?v=16"></script>
 <script src="../assets/site.js?v=34"></script>
 </body>
 </html>

@@ -779,6 +779,7 @@ window.TH_PROF = function (acces) {
   }
   alleger();
   if (window.TH_PUBLIER) window.TH_PUBLIER(acces);
+  if (window.TH_VERSIONS_PROF_UI) window.TH_VERSIONS_PROF_UI(acces);
   chargerEleves();
   chargerCollegues();
   if (window.TH_PROF_PASS) window.TH_PROF_PASS(acces);

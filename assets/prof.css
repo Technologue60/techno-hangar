@@ -217,3 +217,14 @@ tr.filtre-cache { display: none; }
 .p-grille textarea { max-width: none; }
 .p-deux { grid-column: span 2; } @media (max-width: 600px) { .p-deux { grid-column: 1 / -1; } }
 .p-maj.alerte { border-left-color: #ffb14a; }
+
+/* Versions prof */
+#vue-versions [hidden] { display: none !important; }
+#vp-zone input:not([type="checkbox"]) { font: inherit; color: var(--text); background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: .45rem .6rem; }
+.vp-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .7rem; margin: 1rem 0; }
+.vp-carte { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .7rem; padding: .85rem 1rem; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--border2, var(--border)); text-decoration: none; color: inherit; transition: border-color .2s, transform .2s; }
+.vp-carte:hover { border-color: var(--accent); transform: translateY(-2px); }
+.vp-carte b { font-family: var(--titre); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vp-classe { font-family: var(--mono); font-size: .72rem; padding: .12rem .5rem; border-radius: 99px; background: var(--surface2, var(--border)); color: var(--muted); }
+.vp-ouvrir { font-size: .82rem; color: var(--accent); }

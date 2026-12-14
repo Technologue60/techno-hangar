@@ -128,20 +128,23 @@
     return btoa(s);
   }
   /* Un seul commit : fichiers [{chemin, octets}] + catalogue modifié par fn(texte). Réessaie une fois si quelqu'un a déposé entre-temps. */
-  async function commit(message, fichiers, fn, log) {
+  async function commit(message, fichiers, fn, log, cheminTexte) {
+    cheminTexte = cheminTexte || "catalogue.js";
     for (var essai = 0; essai < 2; essai++) {
       var ref = await gh("/git/ref/heads/main"), base = ref.object.sha;
       var co = await gh("/git/commits/" + base);
-      var cat = await gh("/contents/catalogue.js?ref=" + base, { texte: true, headers: { "Accept": "application/vnd.github.raw" } });
+      var cat;
+      try { cat = await gh("/contents/" + cheminTexte + "?ref=" + base, { texte: true, headers: { "Accept": "application/vnd.github.raw" } }); }
+      catch (e) { if (e.status === 404 && cheminTexte !== "catalogue.js") cat = ""; else throw e; }
       var res = fn(cat);
-      log && log("Catalogue en ligne relu (" + entrees(cat).length + " ressources), carte " + (res.maj ? "mise à jour" : "ajoutée"));
+      if (cheminTexte === "catalogue.js") log && log("Catalogue en ligne relu (" + entrees(cat).length + " ressources), carte " + (res.maj ? "mise à jour" : "ajoutée"));
       var arbre = [];
       for (var i = 0; i < fichiers.length; i++) {
         var bl = await gh("/git/blobs", { method: "POST", body: { content: b64(fichiers[i].octets), encoding: "base64" } });
         arbre.push({ path: fichiers[i].chemin, mode: "100644", type: "blob", sha: bl.sha });
       }
       var blc = await gh("/git/blobs", { method: "POST", body: { content: b64(new TextEncoder().encode(res.texte)), encoding: "base64" } });
-      arbre.push({ path: "catalogue.js", mode: "100644", type: "blob", sha: blc.sha });
+      arbre.push({ path: cheminTexte, mode: "100644", type: "blob", sha: blc.sha });
       var tr = await gh("/git/trees", { method: "POST", body: { base_tree: co.tree.sha, tree: arbre } });
       var nv = await gh("/git/commits", { method: "POST", body: { message: message, tree: tr.sha, parents: [base] } });
       try { await gh("/git/refs/heads/main", { method: "PATCH", body: { sha: nv.sha, force: false } }); return { sha: nv.sha, maj: res.maj }; }
@@ -386,6 +389,81 @@
       } catch (er) {
         log("✗ " + er.message + " : rien n'a été modifié sur le site.", "ko");
       } finally { go.disabled = false; }
+    };
+  };
+
+  /* =================== Versions prof (classe cachée « prof », clé reçue par le seul compte prof) =================== */
+  var LISTE_VP = "prof/versions/liste.js";
+  function lireListeVP(t) {
+    if (!t) return [];
+    var i = t.indexOf("["), j = t.lastIndexOf("]");
+    try { return JSON.parse(t.slice(i, j + 1)) || []; } catch (e) { return []; }
+  }
+  function ecrireListeVP(l) {
+    return "/* Versions prof (chiffrées avec la clé « prof », jamais au catalogue). Généré par l'Espace prof. */\nwindow.TH_VERSIONS_PROF = " + JSON.stringify(l, null, 2) + ";\n";
+  }
+  window.TH_VERSIONS_PROF_UI = async function (acces) {
+    var el = window.TH_el, CLASSES = window.TH_CLASSES || [];
+    function $(id) { return document.getElementById(id); }
+    function vider(n) { while (n.firstChild) n.removeChild(n.firstChild); }
+    if (!$("vp-zone")) return;
+    var cleProf = acces.cles && acces.cles.prof;
+    if (!cleProf) { try { var a2 = await TH.rpc("mon_acces"); cleProf = a2 && a2.cles && a2.cles.prof; if (cleProf) acces.cles.prof = cleProf; } catch (e) {} }
+    $("vp-sans-cle").hidden = !!cleProf; $("vp-ajout").hidden = !cleProf;
+    var liste = [];
+    async function charger() {
+      try { liste = lireListeVP(await (await fetch("versions/liste.js?x=" + Date.now(), { cache: "no-store" })).text()); } catch (e) { liste = []; }
+      var z = $("vp-liste"); vider(z);
+      if (!liste.length) { z.appendChild(el("p", { class: "aide", texte: "Aucune version prof pour l'instant." })); return; }
+      liste.forEach(function (v) {
+        var c = CLASSES.filter(function (k) { return k.id === v.classe; })[0];
+        z.appendChild(el("a", { class: "vp-carte", href: "../voir.html?r=prof/versions/" + encodeURIComponent(v.fichier), target: "_blank", rel: "noopener" }, [
+          el("span", { class: "vp-classe", texte: c ? c.court : (v.classe || "") }),
+          el("b", { texte: v.titre }),
+          el("span", { class: "vp-ouvrir", texte: "Ouvrir" })]));
+      });
+    }
+    await charger();
+    if (!cleProf) return;
+    var sel = $("vp-classe"); vider(sel);
+    CLASSES.forEach(function (c) { sel.appendChild(el("option", { value: c.id, texte: c.nom })); });
+    var octets = null, nom = "";
+    async function lire(f) {
+      octets = new Uint8Array(await f.arrayBuffer()); nom = f.name.replace(/\.enc$/i, "");
+      var doc = new DOMParser().parseFromString(new TextDecoder().decode(octets), "text/html");
+      var t = doc.querySelector("title"), h = doc.querySelector("h1");
+      $("vp-titre").value = ((t && t.textContent) || (h && h.textContent) || nom).trim().replace(/\s+/g, " ");
+      try { var fi = JSON.parse((doc.getElementById("th-fiche") || {}).textContent || "{}"); if (fi.classe) sel.value = fi.classe; } catch (e) {}
+      $("vp-depot").querySelector("span").textContent = "✓ " + f.name;
+      $("vp-go").disabled = false;
+    }
+    var zone = $("vp-depot"), inp = $("vp-fichier");
+    inp.addEventListener("change", function () { if (inp.files[0]) lire(inp.files[0]); inp.value = ""; });
+    ["dragenter", "dragover"].forEach(function (t) { zone.addEventListener(t, function (e) { e.preventDefault(); zone.classList.add("survol"); }); });
+    ["dragleave", "drop"].forEach(function (t) { zone.addEventListener(t, function (e) { e.preventDefault(); zone.classList.remove("survol"); }); });
+    zone.addEventListener("drop", function (e) { var f = e.dataTransfer.files[0]; if (f) lire(f); });
+    $("vp-go").onclick = async function () {
+      var j = $("vp-journal"), go = this; vider(j);
+      function log(t, cls) { j.appendChild(el("li", { class: cls || "ok", texte: t })); }
+      if (!octets) return log("Glisse d'abord la version prof.", "ko");
+      if (!jetonGH()) return log("Connecte d'abord GitHub (onglet Ajouter une ressource).", "ko");
+      if (!/\.html?$/i.test(nom)) return log("Il faut un fichier .html", "ko");
+      var titre = $("vp-titre").value.trim() || nom, classe = sel.value;
+      go.disabled = true;
+      try {
+        var enc = await TH.chiffrer(octets.buffer.slice(octets.byteOffset, octets.byteOffset + octets.byteLength), cleProf);
+        await TH.dechiffrer(enc.buffer.slice(enc.byteOffset, enc.byteOffset + enc.byteLength), cleProf);
+        log("Chiffré avec la clé prof (" + Math.max(1, Math.round(enc.length / 1024)) + " Ko)");
+        await commit("Version prof : " + titre, [{ chemin: "prof/versions/" + nom + ".enc", octets: enc }], function (t) {
+          var l = lireListeVP(t).filter(function (v) { return v.fichier !== nom; });
+          l.push({ titre: titre, classe: classe, fichier: nom });
+          return { texte: ecrireListeVP(l), maj: false };
+        }, null, LISTE_VP);
+        log("Déposé sur GitHub : prof/versions/" + nom + ".enc + la liste");
+        log("En ligne dans 1 à 2 minutes.", "fin");
+        setTimeout(charger, 90000);
+      } catch (e) { log("✗ " + e.message + " : rien n'a été modifié.", "ko"); }
+      finally { go.disabled = false; }
     };
   };
 })();
