@@ -2,7 +2,7 @@
 window.TH_VERSIONS_PROF = [
   {
     "titre": "SNT · Le Web · Mon site web (prof)",
-    "classe": "terminale-sti2d",
+    "classe": "snt",
     "fichier": "snt-web-tp3-coder-ma-page-PROF.html"
   }
 ];
