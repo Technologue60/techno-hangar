@@ -149,6 +149,8 @@ window.CATALOGUE = [
     titre: "Youth Energy Summit · Final task", fichier: "youth-energy-summit.html", type: "activite", en_ligne: true,
     titre_consigne: "Final task: present one renewable technology",
     consigne: "2 min 30 on your own, then questions. Check your topic and your order in Topics." },
+  { classe: "premiere-it", onglet: "it", sequence: "Gravure laser",
+    titre: "Gravure laser", fichier: "gravure-laser.html", type: "activite", en_ligne: true },
 
   /* ---------------- SNT seconde ---------------- */
   { classe: "snt", sequence: "Thème 2 · Le Web",
