@@ -29,7 +29,7 @@
       onglets: [
         { id: "it", nom: "Innovation technologique", icone: "casque", defaut: true,
           sequences: [ "Séquence 1 · Représentation du réel", "Séquence 2 · Support téléphone",
-                       "Projet 1 · Le casque connecté", "Projet 2", "Projet final" ] },
+                       "Projet 1 · Le casque connecté", "Projet 2", "Projet final", "Gravure laser" ] },
         { id: "etlv", nom: "ETLV · English", icone: "o-etlv", couleur: "--c-etlv",
           sequences: [ "Séance 1", "Séance 2", "Séance 3", "Séance 4 · Hydropower", "Séance 5", "Tâche finale · Youth Energy Summit" ] } ] },
     { id: "snt", nom: "SNT seconde", court: "SNT", code: "2DE", det: "Sciences numériques", couleur: "--c-snt", onglets: [],
@@ -73,6 +73,7 @@
     quiz: I('<rect x="8" y="8" width="32" height="32" rx="4"/><path d="M14 18l3 3 5-6M26 18h8M14 30l3 3 5-6M26 30h8"/>'),
     casque: I('<path d="M8 30a16 16 0 0 1 32 0v3H8z"/><path d="M14 22c3-4 7-6 10-6M30 17l4 3M20 30v3M28 30v3"/><circle cx="38" cy="12" r="2.2" fill="currentColor"/><path d="M41.5 8.5a5 5 0 0 1 0 7M44.5 5.5a9 9 0 0 1 0 13"/>'),
     telephone: I('<rect x="17" y="6" width="14" height="24" rx="3"/><path d="M22 26h4"/><path d="M10 42h28M14 42l6-12h8l6 12"/>'),
+    laser: I('<rect x="16" y="5" width="16" height="10" rx="2"/><path d="M20 15l2 5h4l2-5"/><path d="M24 20v12" stroke-dasharray="2 2.5"/><path d="M19 37l5-5 5 5"/><path d="M6 41c4-3 8 3 12 0s8 3 12 0 8 3 12 0"/>'),
     pompe: I('<circle cx="22" cy="26" r="11"/><circle cx="22" cy="26" r="4"/><path d="M33 26h9M22 15V6M18 6h8M6 26h5"/>')
   };
   window.TH_ICONES = ICONES;
