@@ -31,6 +31,7 @@ body[data-r=accueil] #pan{position:absolute;inset:auto;left:50%;top:50%;transfor
 #chr{position:absolute;right:16px;bottom:16px;font:600 clamp(1.2rem,2.4vw,2.3rem)/1 var(--mono);background:rgba(7,10,15,.85);border:1px solid var(--b);border-radius:7px;padding:.45em .6em}#chr.v{background:var(--r);border-color:var(--r);color:#1d0204}
 #inv{position:absolute;left:16px;top:16px;display:flex;gap:18px;align-items:center;background:rgba(9,13,19,.92);border:1px solid var(--b);border-radius:10px;padding:14px 20px 14px 14px}
 #qr{background:#fff;border-radius:6px;padding:8px;width:clamp(96px,11vw,170px);aspect-ratio:1}#qr svg{display:block;width:100%;height:100%}
+#inv-n{margin:0;max-width:19em;overflow-wrap:anywhere}
 .code{font:600 clamp(2rem,3.4vw,3.2rem)/1 var(--mono);letter-spacing:.12em;color:var(--a);margin:0 0 .2em}
 h1.t{font:700 2rem/1.05 var(--ti);margin:0 0 .3rem}h2{font:600 1.15rem/1.25 var(--ti);margin:0 0 .7rem}.sub{color:var(--m);margin:0 0 1.1rem}
 .l{display:block;font-size:.85rem;color:var(--m);margin:0 0 .35rem}.sep{height:1px;background:var(--b);margin:16px 0}
@@ -52,10 +53,12 @@ input[type=text]{width:100%;min-height:46px;padding:.5rem .8rem;border-radius:7p
 #carte b{display:block;font:700 1.3rem/1.2 var(--ti)}#carte span{color:var(--m);font-size:.92rem}#carte.l b{color:#ff8087}
 .info{border-left:3px solid var(--a);padding:.1rem 0 .1rem .8rem;margin:0 0 14px}
 .cmd{position:sticky;bottom:-18px;background:var(--s);margin:14px -18px -18px;padding:12px 18px 18px;border-top:1px solid var(--b);display:grid;gap:8px}
+.cmd+.lien{margin-top:24px}
 #toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:9;background:var(--s2);border:1px solid var(--b);border-radius:7px;padding:.5rem .9rem;max-width:90vw}
 dialog{background:var(--s);color:var(--t);border:1px solid var(--b);border-radius:12px;padding:20px;width:min(440px,calc(100vw - 32px));max-height:85dvh}dialog::backdrop{background:rgba(3,5,8,.7)}
 @media(max-width:860px){
  body[data-r=hote] #app,body[data-r=joueur] #app{grid-template-columns:1fr;grid-template-rows:38dvh 1fr}#pan{border-left:0;border-top:1px solid var(--b);padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+ #inv-n{display:none}
  #inv{left:10px;top:auto;bottom:10px;padding:8px 12px 8px 8px;gap:10px}#chr{right:10px;bottom:10px}
  body[data-r=joueur] .ci{grid-template-columns:1fr 1fr}
 }
@@ -2611,7 +2614,7 @@ function rendu(){B.dataset.r=role;var E=SCENE.etat,a=annonce(),A=$("ann");
  var nuit=P&&NUITS.indexOf(P.phase)>=0;E.nuit=role==="accueil"||nuit;E.dorment=nuit;E.js=P?P.js.filter(function(j){return !j.spec}):[];E.votes=P&&P.vote||{};E.loups=P?P.phase==="loups":role==="accueil";E.lueur=P&&LUEUR[P.phase]||null;
  E.t=!P?.35:nuit?(NUITS.indexOf(P.phase)+1)/8:{salon:.4,aube:.08,debat:.5,vote:.75,verdict:.88}[P.phase]||.5;E.fete=null;if(P&&P.phase==="fin"){E.fete={};P.js.forEach(function(j){if(j.viv&&(P.gagnant==="amoureux"||(j.role==="loup")===(P.gagnant==="loups")))E.fete[j.id]=1})}
  var sal=P&&P.phase==="salon"&&role!=="joueur";$("inv").hidden=!sal;if(sal){$("inv").querySelector(".code").textContent=code;$("inv-n").textContent=location.protocol==="file:"?"":(location.host+location.pathname).replace(/index\.html$/,"");if($("qr").dataset.c!==code){$("qr").dataset.c=code;var q=qrcode(0,"M");q.addData(adresse());q.make();$("qr").innerHTML=q.createSvgTag({cellSize:3,margin:0,scalable:true})}}
- chrono();if(role==="hote")regie();else if(role==="joueur")joueur()}
+ A.hidden=A.hidden||(!!sal&&innerWidth>860);chrono();if(role==="hote")regie();else if(role==="joueur")joueur()}
 function chrono(){var c=$("chr");if(!P||!P.chr||P.phase==="salon"||P.phase==="fin"){c.hidden=true;return}c.hidden=false;var r=Math.ceil(Math.max(0,P.pause?P.reste:finL-Date.now())/1000),t=P.pause?"Pause":Math.floor(r/60)+":"+("0"+r%60).slice(-2);if(c.textContent!==t)c.textContent=t;c.classList.toggle("v",!P.pause&&r<=10)}
 setInterval(chrono,250);
 function accueil(msg){B.dataset.r="accueil";rendu();pan.textContent="";var u=new URLSearchParams(location.search),inv=(u.get("salon")||"").toUpperCase(),s=null;try{s=JSON.parse(st("localStorage","th-lg-hote"))}catch(e){}
