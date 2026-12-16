@@ -118,8 +118,9 @@ window.CATALOGUE = [
     documents: [{"titre":"Énoncé élève (PDF)","url":"terminale-sti2d/docs/TD-grue-atelier-eleve.pdf"}] },
   { classe: "terminale-sti2d", onglet: "itec", sequence: "2 · Statique", groupe: "Leçon · Statique analytique", groupe_icone: "doc", groupe_style: "lecon",
     titre: "Leçon · Statique analytique", note: "Complétée en classe, au tableau", fichier: "lecon-statique-analytique.html", type: "activite", icone: "doc", en_ligne: true },
-  { classe: "terminale-sti2d", onglet: "itec", sequence: "2 · Statique",
-    titre: "Grand défi · Statique analytique", fichier: "defi-analytique-eleve.html", type: "activite", icone: "defi", defi: true, en_ligne: false },
+  { classe: "terminale-sti2d", onglet: "itec", sequence: "2 · Statique", groupe: "Statique analytique",
+    titre: "Grand défi · Statique analytique", fichier: "defi-analytique-eleve.html", type: "activite", icone: "defi", defi: true, en_ligne: true,
+    consigne: "Regarde l'exemple, puis lance le test (plein écran). Tu peux modifier tes réponses jusqu'à l'envoi de ta copie. Ne quitte pas la page pendant le test." },
 
   /* ---------------- 1ère IT ---------------- */
   /* Terminale STI2D · Sujets de bac (sujets officiels rendus interactifs) */
