@@ -630,13 +630,13 @@
       var id = cible || null;
       var r = await Promise.all([
         charger(id, force),
-        TH.rpc("profil_quiz", id ? { p_eleve: id } : {}).catch(function () { return null; }),
-        TH.rpc("activites_eleve", id ? { p_eleve: id } : {}).catch(function () { return {}; }),
+        TH.rpc("mon_hud", id ? { p_eleve: id } : {}).catch(function () { return null; }),
+        Promise.resolve({}),
         TH.rest("progression?select=ressource,avancement,score,termine,maj_le&eleve=eq." + (id || (TH.session() || { user: {} }).user.id)).catch(function () { return []; }),
         NOUVEAU ? TH.rpc("mon_profil", id ? { p_eleve: id } : {}).catch(function () { return null; }) : null,
         TH.rpc("ma_boutique", id ? { p_eleve: id } : {}).catch(function () { return null; })
       ]);
-      D = { pass: r[0], quiz: r[1], acts: r[2] || {}, prog: r[3] || [], profil: r[4], boutique: r[5] };
+      D = { pass: r[0], hud: r[1], acts: r[2] || {}, prog: r[3] || [], profil: r[4], boutique: r[5] };
       if (NOUVEAU && !D.profil) NOUVEAU = false;   // script 09 pas encore installé : ancien profil
     }
     var rec = function (id) { return trouver(D.pass, id); };
@@ -1132,13 +1132,20 @@
     }
 
     /* ----- Page ----- */
+    // Série de jours à la question du jour : actuelle et record
+    function compteurSerie() {
+      var act = D.hud && D.hud.serie != null ? D.hud.serie : 0, rec = Math.max(act, Number(((D.pass || {}).stats || {}).serie) || 0);
+      return el("div", { class: "ps-serie" }, [el("span", { class: "ps-serie-f", texte: "🔥" }),
+        el("span", {}, [el("b", { texte: act + " jour" + (act > 1 ? "s" : "") + " de série" }), el("small", { texte: "question du jour · record " + rec + " j" })])]);
+    }
     function dessinerNouveau() {
       zone.innerHTML = "";
       zone.classList.add("ps-page");
       if (!moiMeme) zone.appendChild(el("div", { class: "pa-vue-prof" }, [
         document.createTextNode("Vue prof · profil de " + eleve.prenom + " " + eleve.nom + " (lecture seule)"),
         el("a", { class: "btn", href: racine() + "prof/index.html#pass", texte: "← Espace prof" })]));
-      var cov = couverture(); cov.classList.add("ps-cover"); if (BADGES_BIENTOT || mode().badges === "pass-perf") cov.classList.add("ps-sans-badges"); zone.appendChild(cov);
+      var cov = couverture(); cov.classList.add("ps-cover");
+      try { var serieC = compteurSerie(); serieC.classList.add("ps-serie-cov"); (cov.querySelector(".pr-id, .pr-infos, .pr-nom") || cov).appendChild(serieC); } catch (e) {} if (BADGES_BIENTOT || mode().badges === "pass-perf") cov.classList.add("ps-sans-badges"); zone.appendChild(cov);
       var P = D.profil, l = saisonsTriees(), n = numeroCourant(), s = l[n - 1] || {};
       // Bandeau de saison → pass
       var seqs = sequencesDe(n);
@@ -1306,6 +1313,22 @@
       x.onclick = function () { ouvrir("badge", b.id); };
       return x;
     }
+    // Liste des succès : chaque badge avec ce qu'il faut faire et où l'élève en est
+    function ligneBadge(b) {
+      var st = (D.pass && D.pass.stats) || {}, rg = b.regle || {}, cache = !b.obtenu && b.nom === "???";
+      var seuil = Number(rg.seuil) || 0, val = st[rg.type];
+      if (rg.type === "serie" && D.hud && D.hud.serie != null) val = Math.max(Number(val) || 0, D.hud.serie);
+      var cond = cache ? "Succès secret" : (regleTexte(rg) || (b.ressources && b.ressources.length ? "Terminer les activités indiquées" : "Attribué par le professeur"));
+      var etat = b.obtenu ? el("span", { class: "ps-bl-ok", texte: "✓" })
+        : (val != null && seuil > 0 && !cache) ? el("span", { class: "ps-bl-n", texte: nb(Math.min(val, seuil)) + " / " + nb(seuil) }) : el("span", { class: "ps-bl-n", texte: "—" });
+      var jauge = (!b.obtenu && val != null && seuil > 0 && !cache) ? el("span", { class: "ps-bl-j" }, [el("i", { style: "width:" + Math.min(100, val / seuil * 100) + "%" })]) : null;
+      var x = el("button", { class: "ps-bl" + (b.obtenu ? " ok" : " verr"), type: "button" }, [
+        el("span", { class: "ps-bl-ic" }, [badge(b, 38, cache)]),
+        el("span", { class: "ps-bl-tx" }, [el("b", { texte: cache ? "???" : b.nom }), el("small", { texte: cond }), jauge]),
+        etat]);
+      x.onclick = function () { ouvrir("badge", b.id); };
+      return x;
+    }
     function vueBadges2(c) {
       if (BADGES_BIENTOT) {
         var msgB = el("p", { class: "ps-info ps-bientot", texte: "🔒 Bientôt disponibles" });
@@ -1322,6 +1345,7 @@
         return;
       }
       var bs = badgesVisibles(), l = saisonsTriees(), n = numeroCourant();
+      c.appendChild(compteurSerie());
       var ult = bs.filter(function (b) { return b.regle && b.regle.type === "legende"; });
       ult.forEach(function (b) { c.appendChild(blocUltime(b)); });
       var reste = bs.filter(function (b) { return ult.indexOf(b) < 0; });
@@ -1331,7 +1355,7 @@
         return ordre.map(function (k) {
           var base = g[k].filter(function (b) { return !badgeDefi(b); }), df = g[k].filter(badgeDefi);
           return el("div", { class: "ps-gr" }, [k ? el("span", { class: "ps-gr-t", texte: k }) : null,
-            base.length ? el("div", { class: "ps-grille" }, base.map(caseBadge)) : null,
+            base.length ? el("div", { class: "ps-liste" }, base.map(ligneBadge)) : null,
             df.length ? el("div", { class: "ps-gr-defi" }, [el("span", { texte: "⚔ Grand défi de fin de séquence" }), el("div", { class: "ps-grille" }, df.map(caseBadge))]) : null]);
         });
       }

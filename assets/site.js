@@ -25,7 +25,7 @@
                  "3 · RDM": 3, "Thème 4 · Hôpital": 4, "Thème 5 · Robotique": 5, "Étude de système": 4, "Épreuves pratiques": 2, "Sujets 2025": 2 } },
     { id: "premiere-it", nom: "1ère IT", court: "1ère IT", code: "1RE", det: "Innovation technologique · ETLV", couleur: "--c-it",
       /* Profil : un seul pass sur l'année, rang ; badges = pass + performance (pas de succès par activité) */
-      profil: { annuel: true, badges: "pass-perf" },
+      profil: { annuel: true },
       onglets: [
         { id: "it", nom: "Innovation technologique", icone: "casque", defaut: true,
           sequences: [ "Séquence 1 · Représentation du réel", "Séquence 2 · Support téléphone",
@@ -34,7 +34,7 @@
           sequences: [ "Séance 1", "Séance 2", "Séance 3", "Séance 4 · Hydropower", "Séance 5", "Tâche finale · Youth Energy Summit" ] } ] },
     { id: "snt", nom: "SNT seconde", court: "SNT", code: "2DE", det: "Sciences numériques", couleur: "--c-snt", onglets: [],
       /* Profil : un seul pass sur l'année (par thème), pas de rang, badges « bientôt disponibles » */
-      profil: { annuel: true, rang: false, badges: "bientot" },
+      profil: { annuel: true, rang: false },
       sequences: [ "Séquence 1 · Renseignement & découverte de la SNT", "Thème 0 · Python", "Thème 1 · Les réseaux sociaux",
                    "Thème 2 · Le Web", "Thème 3 · Internet", "Thème 4 · La géolocalisation" ] },
     { id: "bts-maintenance", nom: "BTS maintenance", court: "BTS MS", code: "BTS", det: "MS · ETLV", couleur: "--c-bts", onglets: [] }

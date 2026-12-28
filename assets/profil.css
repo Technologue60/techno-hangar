@@ -211,3 +211,26 @@ a.ps-act:hover { border-color: var(--border2); }
 .bq-prix.cher { color: #ffd27a; font-weight: 600; }
 .ps-bq .bq-art.bq-ban { grid-column: 1 / -1; }
 .ps-bq .bq-art.bq-ban .bq-vis .bn-mini { height: 84px !important; }
+
+/* ---------- Liste des succès (badges) et compteur de série ---------- */
+.ps-liste { display: flex; flex-direction: column; gap: 6px; }
+.ps-bl { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 10px; text-align: left; width: 100%; padding: 6px 10px 6px 6px;
+  border-radius: 12px; background: var(--surface); border: 1px solid var(--border); color: var(--text); cursor: pointer; font: inherit; transition: border-color .15s; }
+.ps-bl:hover { border-color: var(--border2); }
+.ps-bl.verr .bdg { filter: grayscale(1) brightness(.45); }
+.ps-bl-ic { display: grid; place-items: center; }
+.ps-bl-tx { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ps-bl-tx b { font-size: .9rem; }
+.ps-bl-tx small { color: var(--muted); font-size: .78rem; }
+.ps-bl-j { display: block; height: 4px; border-radius: 4px; background: var(--border); overflow: hidden; margin-top: 3px; max-width: 220px; }
+.ps-bl-j i { display: block; height: 100%; background: var(--accent); }
+.ps-bl-ok { color: #2fd39a; font-weight: 700; font-size: 1.1rem; }
+.ps-bl-n { font: 600 .78rem var(--mono, monospace); color: var(--muted); white-space: nowrap; }
+.ps-serie { display: flex; align-items: center; gap: 10px; padding: 10px 12px; margin-bottom: 12px; border-radius: 12px; background: rgba(255,122,47,.08); border: 1px solid rgba(255,122,47,.3); }
+.ps-serie-f { font-size: 1.4rem; }
+.ps-serie b { display: block; font-size: .95rem; }
+.ps-serie small { color: var(--muted); font-size: .78rem; }
+.ps-serie-cov { margin: 8px 0 0; padding: 5px 10px; display: inline-flex; background: rgba(0,0,0,.35); }
+.ps-serie-cov .ps-serie-f { font-size: 1.05rem; }
+.ps-serie-cov b { font-size: .82rem; }
+.ps-serie-cov small { font-size: .7rem; }
