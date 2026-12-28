@@ -127,7 +127,7 @@
     if (!j) { var e = new Error("non_connecte"); e.status = 401; throw e; }
     return appel("/rest/v1/" + chemin, options, j);
   }
-  var RPC_ELEVE = /^(mon_hud|mon_pass|mon_profil|ma_boutique)$/;
+  var RPC_ELEVE = /^(mon_hud|mon_pass|mon_profil|ma_boutique|mon_decor)$/;
   function rpc(fn, args) {
     if (window.TH_APERCU_ELEVE) {
       if (fn === "mon_equipement") fn = "mon_hud";   // même forme (avatar, titre, ornement, total)
