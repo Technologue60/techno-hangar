@@ -390,7 +390,7 @@
     t.appendChild(th(["Type", "Nom", "Rareté", "Symbole", "Couleur", "Image ou motif", "Classe", "Mystère", "Condition", ""]));
     function ligne(r) {
       var neuf = !r.id;
-      var type = select([["titre", "Titre"], ["avatar", "Avatar"], ["badge", "Badge"], ["ornement", "Ornement"], ["banniere", "Bannière"]], r.type || "titre");
+      var type = select([["titre", "Titre"], ["avatar", "Avatar"], ["badge", "Badge"], ["banniere", "Bannière"]].concat(r.type === "ornement" ? [["ornement", "Ornement (ancien)"]] : []), r.type || "titre");
       var STYLES = { ornement: [["bronze", "Bronze"], ["argent", "Argent"], ["or", "Or"], ["circuit", "Circuit"], ["givre", "Givre"], ["neon", "Néon"], ["flammes", "Flammes"], ["royal", "Royal"]],
         banniere: [["atelier", "Atelier"], ["plan", "Plan technique"], ["foret", "Forêt"], ["ocean", "Océan"], ["volcan", "Volcan"], ["circuit", "Circuit"], ["galaxie", "Galaxie"], ["royal", "Trône royal"], ["photo-pyrenees", "Photo · Aube sur les Pyrénées"], ["photo-cote", "Photo · Côte sauvage"], ["photo-eoliennes", "Photo · Champ d'éoliennes"], ["photo-barrage", "Photo · Barrage au crépuscule"], ["photo-solaire", "Photo · Ferme solaire"], ["photo-aurore", "Photo · Aurore boréale"], ["photo-hangar", "Photo · Hangar sous l'orage"], ["photo-neon", "Photo · Ville néon"], ["photo-glacier", "Photo · Glacier"], ["photo-voie-lactee", "Photo · Voie lactée"]] };
       var sty = el("select");

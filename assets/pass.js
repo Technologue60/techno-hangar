@@ -151,6 +151,7 @@
     function maj(d) {
       if (!d) return;
       var nouv = cadre(d.avatar, 32, acces.prenom, d.ornement); lien.replaceChild(nouv, lien.firstChild);
+      appliquerCurseur(d.titre_rarete);
       pts.textContent = nb(d.total) + " pts"; pts.hidden = false;
       lien.title = "Mon profil" + (d.titre ? " · " + d.titre : "");
     }
@@ -188,6 +189,7 @@
       inn.innerHTML = "";
       if (!d) { bar.hidden = true; return; }
       bar.hidden = false;
+      if (!vu) appliquerCurseur(d.titre_rarete);
       cfg = ((window.TH_CLASSES || []).filter(function (c) { return c.id === (d.classe || acces.classe); })[0] || {}).profil || {};
       if (vu) inn.appendChild(el("span", { class: "hud-qui" }, [el("small", { texte: "Élève" }), el("b", { texte: d.prenom || "" })]));
       puce("points", "hud-pts", [picto("pts"), el("b", { texte: nb(d.total) }), el("small", { texte: "pts" })], "Points du pass");
@@ -205,7 +207,7 @@
           el("b", {}, [el("span", { class: "hud-nom", texte: cfg.annuel ? "Palier " : (sa.nom || "").split("·")[0].trim() + " · " }), document.createTextNode(sa.palier + "/" + sa.paliers)]),
           jauge(sa.objectif ? sa.points / sa.objectif * 100 : 0)])], nb(sa.points) + " / " + nb(sa.objectif) + " pts · " + (sa.nom || ""));
       }
-      if (d.serie != null) puce("", "hud-serie" + (d.serie > 0 ? " chaud" : ""), [picto("serie"), el("b", { texte: d.serie }), el("small", { texte: d.serie > 1 ? "jours" : "jour" })], "Série de jours avec un quiz");
+      if (false && d.serie != null) puce("", "hud-serie" + (d.serie > 0 ? " chaud" : ""), [picto("serie"), el("b", { texte: d.serie }), el("small", { texte: d.serie > 1 ? "jours" : "jour" })], "Série de jours avec un quiz");
       if (d.jetons != null) {
         var pj = puce("boutique", "hud-jet" + (d.jetons > 0 ? " dispo" : ""), [jetonIco(20), el("b", { texte: d.jetons }), el("small", { texte: d.jetons > 1 ? "jetons" : "jeton" })], "Jetons à échanger dans la boutique");
         if (d.jetons > 0) pj.appendChild(el("i", { class: "hud-pastille" }));
@@ -316,7 +318,6 @@
     }
     if (d.vitrine && d.vitrine.length) fiche.appendChild(el("div", { class: "pf-vitrine" }, d.vitrine.map(function (b) { return badge(b, 30); })));
     fiche.appendChild(el("div", { class: "pf-stats" }, [
-      el("span", {}, [el("b", { texte: "🔥 " + d.serie + " j" }), el("small", { texte: "série" })]),
       el("span", {}, [el("b", { texte: "🏅 " + d.recompenses }), el("small", { texte: "récompenses" })]),
       el("span", {}, [el("b", { texte: "✓ " + d.termines }), el("small", { texte: "activités finies" })])
     ]));
@@ -534,6 +535,13 @@
     if (r.condition === "auto") return regleTexte(r.regle) || "Automatique";
     return r.condition === "pass" ? "Dans le pass" : r.condition === "ressources" ? "En terminant certaines activités" : "Donné par le prof";
   }
+  // Ornement automatique : il suit la rareté de la bannière équipée (refonte 47)
+  var ORN_RARETE = { commun: "bronze", rare: "argent", epique: "or", legendaire: "flammes", holo: "holo" };
+  function ornDeBanniere(bn) { return bn && bn.rarete ? ORN_RARETE[bn.rarete] || null : null; }
+  // Curseur : suit la rareté du titre équipé (ordinateur seulement)
+  function appliquerCurseur(rarete) {
+    try { if (rarete) document.documentElement.setAttribute("data-curseur", rarete); else document.documentElement.removeAttribute("data-curseur"); } catch (e) {}
+  }
   // Avatar dans son cadre (ornement)
   function cadre(a, taille, prenom, orn) {
     var c = el("span", { class: "orn-cadre" + (orn ? " orn-" + orn : ""), style: "--t:" + taille + "px" }, [avatar(a, taille, prenom)]);
@@ -637,7 +645,7 @@
     /* ----- Couverture façon Clash Royale ----- */
     function couverture() {
       var p = D.pass, s = saisonCourante(p) || p.saisons[0];
-      var av = rec(p.avatar), ti = rec(p.titre), orn = rec(p.ornement), bn = rec(p.banniere);
+      var av = rec(p.avatar), ti = rec(p.titre), bn = rec(p.banniere), orn = { style: ornDeBanniere(bn) };
       var paliers = (p.stats && p.stats.paliers) || 0;
       var classeNom = ((window.TH_CLASSES || []).filter(function (c) { return c.id === eleve.classe; })[0] || {}).nom || "";
       var cov = el("section", { class: "pr-cover bn bn-" + ((bn && bn.style) || "atelier") });
@@ -655,7 +663,6 @@
         el("div", { class: "pr-trophees" }, [
           el("div", { class: "pr-tr" }, [el("span", { class: "pr-tr-ico", texte: "🏆" }), compteur(trophee, p.total, moiMeme ? "total" : null), el("small", { texte: "points" })]),
           s ? el("div", { class: "pr-saison-mini" }, [el("small", { texte: s.nom.split("·")[0].trim() + " · " + Math.round(s.points / s.objectif * 100) + " %" }), barreSaison(s)]) : null,
-          D.quiz ? el("div", { class: "pr-serie", texte: "🔥 " + (D.quiz.serie || 0) + " j de série" }) : null
         ])
       ]));
       // Vitrine de badges (5 emplacements)
@@ -848,7 +855,7 @@
         if (!marque && sv.statut === "en_cours" && !pl.debloque) {
           marque = true;
           var m = el("div", { class: "vp-ici" }, [el("span"),
-            el("span", { class: "vp-ici-rail" }, [cadre(rec(p.avatar), 30, eleve.prenom, rec(p.ornement) && rec(p.ornement).style)]),
+            el("span", { class: "vp-ici-rail" }, [cadre(rec(p.avatar), 30, eleve.prenom, ornDeBanniere(rec(p.banniere)))]),
             el("span", { class: "vp-ici-txt", texte: (moiMeme ? "Tu es ici · " : "Ici · ") + nb(sv.points) + " pts" })]);
           piste.insertBefore(m, ligne);
         }
@@ -908,7 +915,7 @@
 
     /* ----- Onglet Collection : avatars, titres, ornements, bannières ----- */
     function vueCollection(corps, p) {
-      var TYPES = [["avatar", "Avatars"], ["titre", "Titres"], ["ornement", "Ornements"], ["banniere", "Bannières"]];
+      var TYPES = [["avatar", "Avatars"], ["titre", "Titres"], ["banniere", "Bannières"]];
       if (!TYPES.some(function (t) { return t[0] === ongletColl; })) ongletColl = "avatar";
       var ob = el("div", { class: "pa-choix" });
       TYPES.forEach(function (o) {
@@ -919,10 +926,10 @@
         ob.appendChild(b);
       });
       corps.appendChild(ob);
-      var aides = { avatar: "ton portrait, visible par toute la classe", titre: "affiché sous ton nom", ornement: "le cadre autour de ton avatar et de ta fiche quand on te survole", banniere: "le fond de ton espace de travail (sur les côtés de chaque page), de ton profil et de ta fiche" };
+      var aides = { avatar: "ton portrait, visible par toute la classe", titre: "affiché sous ton nom, il donne aussi ton curseur de souris de la même rareté", ornement: "le cadre autour de ton avatar et de ta fiche quand on te survole", banniere: "le fond de ton espace de travail, de ton profil et de ta fiche ; elle donne aussi le cadre de ton avatar, de la même rareté" };
       if (moiMeme) corps.appendChild(el("p", { class: "aide", texte: "Clique sur un objet débloqué pour l'équiper : " + aides[ongletColl] + "." }));
       var grille = el("div", { class: "pa-grille" + (ongletColl === "banniere" ? " larges" : "") });
-      var ordreR = { commun: 0, rare: 1, epique: 2, legendaire: 3 };
+      var ordreR = { commun: 0, rare: 1, epique: 2, legendaire: 3, holo: 4 };
       (p.recompenses || []).filter(function (r) { return r.type === ongletColl; })
         .sort(function (a, b) { return ordreR[a.rarete] - ordreR[b.rarete]; })
         .forEach(function (r) {

@@ -527,3 +527,16 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
 .bn-photo-neon { background: #10131c url(bannieres/neon.webp) center / cover no-repeat; }
 .bn-photo-glacier { background: #10131c url(bannieres/glacier.webp) center / cover no-repeat; }
 .bn-photo-voie-lactee { background: #10131c url(bannieres/voie-lactee.webp) center / cover no-repeat; }
+
+/* ---------- Refonte 47 : ornement holo (bannière holo) et curseur selon la rareté du titre ---------- */
+.orn-holo { --o1: #ffd6f4; --o2: #6fe3ff; background: var(--holo); background-size: 200% 100%; box-shadow: 0 0 18px rgba(169,139,255,.55); animation: orn-holo 6s linear infinite; }
+@keyframes orn-holo { to { background-position: 200% 0; } }
+.pa-fiche.orn-holo { box-shadow: 0 14px 40px rgba(0,0,0,.6), 0 0 26px rgba(169,139,255,.45); animation: none; background: linear-gradient(180deg, #1a1a21, #121216) padding-box, var(--holo) border-box; }
+@media (prefers-reduced-motion: reduce) { .orn-holo { animation: none; } }
+@media (hover: hover) and (pointer: fine) {
+  html[data-curseur="commun"], html[data-curseur="commun"] body         { cursor: url("curseurs/commun.png") 2 2, auto; }
+  html[data-curseur="rare"], html[data-curseur="rare"] body             { cursor: url("curseurs/rare.png") 2 2, auto; }
+  html[data-curseur="epique"], html[data-curseur="epique"] body         { cursor: url("curseurs/epique.png") 2 2, auto; }
+  html[data-curseur="legendaire"], html[data-curseur="legendaire"] body { cursor: url("curseurs/legendaire.png") 2 2, auto; }
+  html[data-curseur="holo"], html[data-curseur="holo"] body             { cursor: url("curseurs/holo.png") 2 2, auto; }
+}
