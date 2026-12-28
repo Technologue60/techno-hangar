@@ -111,6 +111,11 @@
   /* Aperçu élève (prof) : aucune écriture ne part vers le serveur, seules les lectures passent */
   var LECTURE_RPC = /^(mon_|mes_|ma_|quiz_etat|quiz_classement|quiz_demarrer|profil_quiz|activites_eleve|connectes|calcul_)/;
   async function rest(chemin, options) {
+    // Aperçu élève avec un élève témoin : les lectures « mes données » visent cet élève (lecture seule)
+    if (window.TH_APERCU_ELEVE && (!options || !options.method || options.method === "GET")) {
+      var moi = (lireSession() || { user: {} }).user.id;
+      if (moi) chemin = chemin.split("eleve=eq." + moi).join("eleve=eq." + window.TH_APERCU_ELEVE);
+    }
     if (window.TH_APERCU && options && options.method && options.method !== "GET") {
       var fn = /^rpc\/([a-z_]+)/.exec(chemin);
       if (!fn || !LECTURE_RPC.test(fn[1])) {
@@ -122,7 +127,14 @@
     if (!j) { var e = new Error("non_connecte"); e.status = 401; throw e; }
     return appel("/rest/v1/" + chemin, options, j);
   }
-  function rpc(fn, args) { return rest("rpc/" + fn, { method: "POST", body: args || {} }); }
+  var RPC_ELEVE = /^(mon_hud|mon_pass|mon_profil|ma_boutique)$/;
+  function rpc(fn, args) {
+    if (window.TH_APERCU_ELEVE) {
+      if (fn === "mon_equipement") fn = "mon_hud";   // même forme (avatar, titre, ornement, total)
+      if (RPC_ELEVE.test(fn) && !(args && args.p_eleve)) args = Object.assign({}, args || {}, { p_eleve: window.TH_APERCU_ELEVE });
+    }
+    return rest("rpc/" + fn, { method: "POST", body: args || {} });
+  }
   /* Un collègue voit une ressource si elle est cochée, ou si toute la classe est ouverte (« classe/* ») */
   function autorise(a, id) {
     if (!a || a.role !== "collegue") return true;
@@ -172,7 +184,18 @@
     var ap = null; try { ap = localStorage.getItem("th-apercu"); } catch (e) {}
     if (a.role === "prof" && ap && document.body.getAttribute("data-page") !== "prof") {
       window.TH_APERCU = ap;
-      a = Object.assign({}, a, { role: "eleve", role_reel: "prof", classe: ap, prenom: "Aperçu", nom: "élève", ouvert: true, apercu: true });
+      // Élève témoin : celui choisi dans la bande d'aperçu, sinon le premier de la classe (ordre alphabétique)
+      var tem = null;
+      try {
+        var choix = localStorage.getItem("th-apercu-eleve") || "";
+        var q = "profils?select=id,prenom,nom&role=eq.eleve&classe=eq." + encodeURIComponent(ap) + "&order=prenom,nom";
+        var liste = await rest(q);
+        window.TH_APERCU_LISTE = liste || [];
+        tem = (liste || []).filter(function (x) { return x.id === choix; })[0] || (liste || [])[0] || null;
+      } catch (e) {}
+      if (tem) window.TH_APERCU_ELEVE = tem.id;
+      a = Object.assign({}, a, { role: "eleve", role_reel: "prof", classe: ap, prenom: tem ? tem.prenom : "Aperçu", nom: tem ? tem.nom : "élève",
+                                 ouvert: true, apercu: true, temoin: tem ? tem.id : null });
     }
     document.documentElement.classList.add("th-ok");
     return a;

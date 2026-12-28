@@ -219,9 +219,17 @@
     var c = infosClasse(acces.classe) || { nom: acces.classe };
     var q = el("button", { class: "btn", type: "button", texte: "Quitter l'aperçu" });
     q.addEventListener("click", function () { changerVue(""); });
+    // Choix de l'élève témoin : on voit le site, le pass et les récompenses de cet élève (lecture seule)
+    var liste = window.TH_APERCU_LISTE || [], sel = null;
+    if (liste.length) {
+      sel = el("select", { class: "ap-eleve", "aria-label": "Voir comme" });
+      liste.forEach(function (x) { var o = el("option", { value: x.id, texte: x.prenom + " " + (x.nom || "").charAt(0) + "." }); if (x.id === acces.temoin) o.selected = true; sel.appendChild(o); });
+      sel.addEventListener("change", function () { try { localStorage.setItem("th-apercu-eleve", sel.value); sessionStorage.clear(); } catch (e) {} location.reload(); });
+    }
     document.body.classList.add("en-apercu");
     document.body.insertBefore(el("div", { class: "apercu-bande" }, [
-      el("span", {}, [el("b", { texte: "Aperçu élève · " + (c.court || c.nom) }), el("span", { class: "ap-plus", texte: " · rien n'est enregistré" })]), q]), document.body.firstChild);
+      el("span", {}, [el("b", { texte: "Aperçu élève · " + (c.court || c.nom) }), el("span", { class: "ap-plus", texte: " · rien n'est enregistré" })]),
+      sel ? el("label", { class: "ap-comme" }, [el("span", { texte: "Voir comme" }), sel]) : null, q]), document.body.firstChild);
   }
   function construireEntete(acces) {
     var nav = el("nav", { class: "nav", "aria-label": "Classes" });
