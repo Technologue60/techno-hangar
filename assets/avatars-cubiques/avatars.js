@@ -1047,13 +1047,13 @@ const PIECES = {
     // ailes : rangées de plumes en éventail, des rémiges longues aux petites couvertures
     const ailes = [];
     [-1, 1].forEach((s) => {
-      const a = new THREE.Group(); a.position.set(s * 2.6 * U, 21.5 * U, -3.6 * U); r.P.add(a);
+      const a = new THREE.Group(); a.position.set(s * 2.4 * U, 21.5 * U, -4.2 * U); r.P.add(a);
       a.add(pave(12, 1.6, 1.4, s > 0 ? 0 : -12, -.8, -.7, plume("7a0f0a", .6)));
       for (let k = 0; k < 9; k++) { const x = s * (1.2 + k * 1.35), L = 7 + k * 1.1 - Math.max(0, k - 6) * 2.2; const p = fairePlume(L, 1.6, 0); const g = new THREE.Group(); g.position.set(x * U, 0, -k * .05 * U); g.rotation.z = Math.PI + s * (.05 + k * .09); g.add(p); a.add(g); }
       for (let k = 0; k < 7; k++) { const p = fairePlume(3.4, 1.5, 3); const g = new THREE.Group(); g.position.set(s * (1.5 + k * 1.5) * U, -.4 * U, .45 * U); g.rotation.z = Math.PI + s * .1; g.add(p); a.add(g); }
       ailes.push([a, s]);
     });
-    r.anims.push((t) => ailes.forEach(([a, s]) => { a.rotation.y = -s * (.18 + Math.sin(t * 2.6) * .2); a.rotation.z = s * (.1 + Math.sin(t * 2.6) * .06); }));
+    r.anims.push((t) => ailes.forEach(([a, s]) => { a.rotation.y = s * (.28 + Math.sin(t * 2.6) * .2); a.rotation.z = s * (.1 + Math.sin(t * 2.6) * .06); }));   // battent vers l'arrière, jamais dans les bras
     // longue queue de plumes qui ondule
     const queue = [];
     for (let i = 0; i < 5; i++) { const g = new THREE.Group(); g.position.set((i - 2) * 1.1 * U, 12.5 * U, -2.6 * U); g.rotation.set(Math.PI - .55 - Math.abs(i - 2) * .08, (i - 2) * .18, 0); g.add(fairePlume(12 - Math.abs(i - 2) * 1.5, 1.3, 1)); r.P.add(g); queue.push(g); }
