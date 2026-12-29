@@ -743,8 +743,9 @@ export function vue(conteneur, o = {}) {
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let t0 = performance.now(), prec = t0, visible = true;
   new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(conteneur);
-  function taille() { const w = conteneur.clientWidth; renderer.setSize(w, w, false); }
+  function taille() { const w = conteneur.clientWidth, h = o.libre ? (conteneur.clientHeight || w) : w; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
   addEventListener("resize", taille); taille();
+  if (o.libre && window.ResizeObserver) new ResizeObserver(taille).observe(conteneur);
   (function boucle() {
     requestAnimationFrame(boucle);
     if (!visible || document.hidden) { prec = performance.now(); return; }

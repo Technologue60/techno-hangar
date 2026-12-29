@@ -44,9 +44,9 @@
     if (rest0) TH.rest = function (ch, op) { var p = rest0.apply(TH, arguments); return (!op || !op.method || op.method === "GET") ? p.then(cubiser) : p; };
   }
   function avatar3D(v, av, classe) {
-    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=2", location.href).href).then(function (M) {
+    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=4", location.href).href).then(function (M) {
       var a = M.AVATARS.filter(function (x) { return x.id === av.cube; })[0]; if (!a) { v.remove(); return; }
-      M.vue(v, { distance: 11 }).montrer(a.spec({ genre: "garcon", classe: COURT[classe] ? classe : "terminale-sti2d" }), a.rarete);
+      M.vue(v, { distance: 14.5, libre: true }).montrer(a.spec({ genre: "garcon", classe: COURT[classe] ? classe : "terminale-sti2d" }), a.rarete);
     }).catch(function () { v.remove(); });
   }
   var PAGE_BQ = function () { return document.body.getAttribute("data-page") === "boutique"; };
@@ -695,13 +695,14 @@
       var cov = el("section", { class: "pr-cover bn bn-" + ((bn && bn.style) || "atelier") });
       var en3D = CUBIQUES && av && av.cube;
       var cad = en3D ? el("div", { class: "pr-3d-g", title: "Fais-le tourner" }) : cadre(av, 112, eleve.prenom, orn && orn.style);
-      if (en3D) avatar3D(cad, av, eleve.classe);
+      if (en3D) { avatar3D(cad, av, eleve.classe); cov.classList.add("pr-avec-3d"); }
       if (CUBIQUES && orn && orn.style) { cov.classList.add("pr-orn", "pr-orn-" + orn.style); }
       cad.appendChild(el("span", { class: "pr-niveau", title: "Paliers débloqués", texte: paliers }));
       if (moiMeme && !passOff && !en3D) { cad.classList.add("pa-cliquable"); cad.title = "Changer d'avatar"; cad.onclick = function () { ongletColl = "avatar"; aller("collection"); }; }
       var trophee = el("b");
+      if (en3D) cov.appendChild(cad);
       cov.appendChild(el("div", { class: "pr-haut" }, [
-        cad,
+        en3D ? null : cad,
         el("div", { class: "pr-id" }, [
           el("h1", { texte: (eleve.prenom || "") + " " + (eleve.nom || "") }),
           ti ? el("div", { class: "pr-titre r-" + ti.rarete, texte: ti.nom }) : null
