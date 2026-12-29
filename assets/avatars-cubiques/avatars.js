@@ -176,7 +176,8 @@ function geoSkin(w, h, d, nom, taille = 1) {
   const [u, v, pw, ph, pd] = PATRONS[nom], f = faces(u, v, pw, ph, pd);
   const geo = new THREE.BoxGeometry(w * U * taille, h * U * taille, d * U * taille), uv = geo.attributes.uv;
   [f.gauche, f.droite, f.haut, f.bas, f.avant, f.arriere].forEach(([x, y, fw, fh], fi) => {
-    for (let k = 0; k < 4; k++) { const i = fi * 4 + k; uv.setXY(i, (x + uv.getX(i) * fw) / PL, 1 - (y + (1 - uv.getY(i)) * fh) / PH); }
+    const e = .5 / HD; // demi-pixel fin de marge : pas de lignes prises sur la face voisine
+    for (let k = 0; k < 4; k++) { const i = fi * 4 + k; uv.setXY(i, (x + e + uv.getX(i) * (fw - 2 * e)) / PL, 1 - (y + e + (1 - uv.getY(i)) * (fh - 2 * e)) / PH); }
   });
   return geo;
 }
@@ -184,13 +185,13 @@ function corpsSkin(s) {
   const cv = document.createElement("canvas"); cv.width = PL * HD; cv.height = PH * HD;
   const g = cv.getContext("2d"); const peint = peintre(g, s.graine || 5);
   if (s.skin) s.skin(peint, g); else skinAuto(s, peint);
-  const tex = new THREE.CanvasTexture(cv); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.generateMipmaps = false; tex.colorSpace = THREE.SRGBColorSpace;
   const o = { map: tex, roughness: .7, metalness: s.metal || 0 };
   if (s.lueurSkin || s.lueur) {
     const cl = document.createElement("canvas"); cl.width = PL * HD; cl.height = PH * HD; const gl = cl.getContext("2d"); gl.fillStyle = "#000"; gl.fillRect(0, 0, PL * HD, PH * HD);
     const pl = peintre(gl, 1);
     if (s.lueurSkin) s.lueurSkin(pl);
-    if (s.lueur) { const [fx, fy] = pl.faceEntiere("tete", "avant"); s.lueur((x, y, c) => pl.px(fx + x, fy + y, c)); } const tl = new THREE.CanvasTexture(cl); tl.magFilter = THREE.NearestFilter; tl.minFilter = THREE.LinearMipmapLinearFilter; tl.colorSpace = THREE.SRGBColorSpace;
+    if (s.lueur) { const [fx, fy] = pl.faceEntiere("tete", "avant"); s.lueur((x, y, c) => pl.px(fx + x, fy + y, c)); } const tl = new THREE.CanvasTexture(cl); tl.magFilter = tl.minFilter = THREE.NearestFilter; tl.generateMipmaps = false; tl.colorSpace = THREE.SRGBColorSpace;
     Object.assign(o, { emissiveMap: tl, emissive: new THREE.Color(0xffffff), emissiveIntensity: s.lueurI || 1.8 });
   }
   const base = new THREE.MeshStandardMaterial(o);
