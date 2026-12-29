@@ -540,3 +540,27 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
   html[data-curseur="legendaire"], html[data-curseur="legendaire"] body { cursor: url("curseurs/legendaire.png") 2 2, auto; }
   html[data-curseur="holo"], html[data-curseur="holo"] body             { cursor: url("curseurs/holo.png") 2 2, auto; }
 }
+
+/* ---------- Bannières image + effets (holo, reflet) ---------- */
+.bn-holo-hangar { background: #10131c url(bannieres/holo-hangar.webp) center 35% / cover no-repeat; }
+/* Reflet holographique : dégradé irisé qui glisse sur les surfaces claires (chrome, verre) et suit un peu la souris */
+.bn-holo-hangar::before, .bn-holo-hangar::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.bn-holo-hangar::before {
+  background: linear-gradient(115deg, rgba(255,60,200,0) 0%, rgba(255,90,210,.7) 16%, rgba(80,220,255,.7) 32%, rgba(120,255,180,.65) 48%,
+                                      rgba(255,235,110,.65) 64%, rgba(170,120,255,.7) 80%, rgba(255,60,200,0) 100%);
+  background-size: 260% 260%; mix-blend-mode: color-dodge; opacity: .32;
+  filter: hue-rotate(calc(var(--th-hx, .5) * 140deg - 70deg));
+  animation: bn-holo 10s linear infinite;
+}
+/* Balayage de lumière de temps en temps */
+.bn-holo-hangar::after {
+  background: linear-gradient(100deg, rgba(255,255,255,0) 40%, rgba(255,255,255,.5) 49%, rgba(255,255,255,0) 58%) no-repeat;
+  background-size: 260% 100%; background-position: 160% 0; mix-blend-mode: overlay;
+  animation: bn-glint 7s ease-in-out infinite;
+}
+.bn-holo-hangar > * { position: relative; z-index: 1; }
+@keyframes bn-holo { from { background-position: 0% 0%; } to { background-position: 100% 100%; } }
+@keyframes bn-glint { 0%, 60% { background-position: 160% 0; } 85%, 100% { background-position: -60% 0; } }
+@media (prefers-reduced-motion: reduce) { .bn-holo-hangar::before, .bn-holo-hangar::after { animation: none; } }
+/* sur la couverture du profil : voile sombre à gauche pour garder le nom et le titre lisibles */
+.pr-cover.bn-holo-hangar { background-image: linear-gradient(90deg, rgba(8,10,16,.82) 0%, rgba(8,10,16,.5) 50%, rgba(8,10,16,.15) 100%), url(bannieres/holo-hangar.webp); }

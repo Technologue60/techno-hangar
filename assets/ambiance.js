@@ -18,6 +18,7 @@
 
   var DECORS = [
     { id: "", nom: "Aucun" },
+    { id: "holo-hangar", nom: "Hangar de cristal (test holo)" },
     { id: "anim-aurore", nom: "Aurore" },
     { id: "anim-etoiles", nom: "Ciel étoilé" },
     { id: "galaxie", nom: "Galaxie" },
@@ -137,5 +138,14 @@
   /* Après un changement de bannière dans le profil */
   function rafraichir() { if (role === "eleve") demarrer({ role: "eleve" }); }
 
+  (function () {
+    var att = false, x = .5;
+    if (!window.matchMedia || !matchMedia("(hover: hover)").matches) return;
+    document.addEventListener("pointermove", function (e) {
+      x = e.clientX / Math.max(1, window.innerWidth);
+      if (att) return; att = true;
+      requestAnimationFrame(function () { att = false; document.documentElement.style.setProperty("--th-hx", x.toFixed(3)); });
+    }, { passive: true });
+  })();
   window.TH_AMB = { demarrer: demarrer, rafraichir: rafraichir, poserDecor: poserDecor, DECORS: DECORS };
 })();
