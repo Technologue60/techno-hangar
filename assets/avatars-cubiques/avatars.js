@@ -782,6 +782,23 @@ const PIECES = {
     eclairs(r, b, [0, 22.9, 1.4], 9, "bfefff", 3);
     particules(r, { parent: b, n: 20, taux: 12, duree: .9, origine: [0, 22.9, 1.4], etendue: [3, 3, 3], vitesse: [0, 3, 0], alea: [10, 8, 10], taille: .45, c1: "e8faff", c2: "3a8cff", additif: true });
   },
+  golemCristal(r) {
+    const mv = mat("b06bff", { emissive: new THREE.Color("#8a3cff"), emissiveIntensity: 1, transparent: true, opacity: .88, roughness: .15 });
+    const mb = mat("5fb8ff", { emissive: new THREE.Color("#2f8cff"), emissiveIntensity: 1, transparent: true, opacity: .88, roughness: .15 });
+    const cristal = (parent, x, y, z, h, w, rx, rz, m) => { h *= 1.4; w *= 1.3; const g = new THREE.Group(); g.position.set(x * U, y * U, z * U); g.rotation.set(rx, 0, rz);
+      g.add(pave(w, h, w, -w / 2, 0, -w / 2, m), pave(w * .6, h * .3, w * .6, -w * .3, h, -w * .3, m), pave(w * .25, h * .15, w * .25, -w * .125, h * 1.3, -w * .125, m)); parent.add(g); return g; };
+    // amas sur les épaules, le dos et la tête
+    [[-1, mv], [1, mb]].forEach(([sx, m]) => { cristal(r.P, sx * 5, 23.6, 0, 3.4, 1.8, 0, -sx * .35, m); cristal(r.P, sx * 4.2, 23.6, -1.2, 2.2, 1.3, -.3, -sx * .6, sx > 0 ? mv : mb); cristal(r.P, sx * 6.2, 23, 1, 1.8, 1.1, .3, -sx * .9, m); });
+    cristal(r.P, -1.5, 17, -2.2, 3.6, 2, -.7, .2, mv); cristal(r.P, 1.5, 19, -2.2, 3, 1.6, -.8, -.3, mb); cristal(r.P, 0, 12.5, -2.2, 2.4, 1.4, -.9, 0, mv);
+    const t1 = new THREE.Group(); r.T(t1); cristal(t1, -2.5, 34, 1, 2.2, 1.3, .2, .3, mb); cristal(t1, 2, 34, -1, 2.8, 1.5, -.2, -.25, mv); cristal(t1, 0, 34, -3, 1.8, 1.1, -.4, 0, mb);
+    [r.brasG, r.brasD].forEach((g, k) => cristal(g, k ? 2 : -2, -6, 0, 2, 1.1, 0, k ? -1.2 : 1.2, k ? mv : mb));
+    pulse(r, mv, 1, .5, 2.2); pulse(r, mb, 1, .5, 2.7);
+    // éclats qui flottent autour
+    const orbite = new THREE.Group(); orbite.position.y = 17 * U; r.P.add(orbite);
+    const eclats = [0, 1, 2, 3, 4].map((k) => { const g = cristal(orbite, Math.cos(k * 1.257) * 8, (k % 2) * 3 - 1.5, Math.sin(k * 1.257) * 8, 1.4, .8, .4, .3, k % 2 ? mv : mb); return g; });
+    r.anims.push((t) => { orbite.rotation.y = t * .6; eclats.forEach((g, k) => { g.position.y = (Math.sin(t * 1.5 + k) * .6 + (k % 2) * 3 - 1.5) * U; g.rotation.y = t * 1.2; }); });
+    particules(r, { parent: r.P, n: 16, taux: 8, duree: 1.2, origine: [0, 20, 0], etendue: [12, 10, 8], vitesse: [0, 1.2, 0], alea: [2, 2, 2], taille: .35, c1: "f0dcff", c2: "8a3cff", additif: true });
+  },
   roiTempetes(r) {
     const eclat = lum("ffe14a", 2), argent = metal("d9a441", .3, .55), nuage = [mat("2e3442"), mat("444c5c"), mat("5d6678")], barbe = mat("7d8696");
     // couronne d'éclairs
@@ -1199,8 +1216,21 @@ export const AVATARS = [
       const rnd = alea0(9);
       ["torse", "brasD", "brasG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { for (let k = 0; k < w * h / 10; k++) { const X = (x + Math.floor(rnd() * w)) * HD, Y = (y + Math.floor(rnd() * h)) * HD, L = 4 + Math.floor(rnd() * 12); if (rnd() < .5) p.finRect(X, Y, Math.min(L, (x + w) * HD - X), 1, "#39b6ff"); else p.finRect(X, Y, 1, Math.min(L, (y + h) * HD - Y), "#39b6ff"); } }));
     }, pieces: [["iaSouveraine"]] }),
-  fixe("Roi des tempêtes", "legendaire", { peau: "d2b49a", bouche: "serre", regard: "fronce", sourcils: "3a4150", cheveux: "long", cheveuxCouleur: "4a5262", haut: "1f2a44", manches: "1f2a44", bas: "1f2a44", robe: "1f2a44", ourlet: "d9a441", chaussures: "141a28", iris: "dff8ff", finitions: { ourlet: { metalness: .7, roughness: .35 } },
-    lueurHD(f) { f(9, 17, 8, 6, "#bff4ff"); f(23, 17, 8, 6, "#bff4ff"); }, pieces: [["roiTempetes"]] }),
+  fixe("Golem de cristal", "legendaire", { echelle: 1.1, graine: 77, skin(p) {
+      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partie(n, "4a4e5c", { ecailles: true }));
+      const rnd = alea(77);
+      // fissures sombres dans la roche
+      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => {
+        for (let k = 0; k < 2; k++) { let X = x * HD + Math.floor(rnd() * w * HD), Y = y * HD + Math.floor(rnd() * h * HD * .5); for (let s = 0; s < 10; s++) { p.fin(X, Y, "#262833"); X += rnd() > .5 ? 1 : -1; Y += 1; if (X < x * HD || X >= (x + w) * HD || Y >= (y + h) * HD) break; } }
+      }));
+    }, visageHD(f) { f(8, 16, 10, 6, "#1a1b22"); f(22, 16, 10, 6, "#1a1b22"); },
+    lueurHD(f) { f(9, 17, 8, 4, "#d6a8ff"); f(23, 17, 8, 4, "#d6a8ff"); },
+    lueurSkin(p) {
+      // veines de cristal qui brillent
+      const v = (X, Y, n, c) => { for (let s = 0; s < n; s++) { p.finRect(X, Y, 2, 2, c); X += (s % 3 === 0) ? 1 : 0; Y += 2; } };
+      { const [x, y] = p.faceEntiere("torse", "avant"); v(x * HD + 10, y * HD + 4, 14, "#b06bff"); v(x * HD + 22, y * HD + 10, 10, "#5fb8ff"); }
+      ["brasD", "brasG", "jambeD", "jambeG"].forEach((n) => { const [x, y] = faces(...PATRONS[n]).avant; v(x * HD + 7, y * HD + 6, 12, n.startsWith("bras") ? "#5fb8ff" : "#b06bff"); });
+    }, pieces: [["golemCristal"]] }),
   fixe("Titan à vapeur", "legendaire", { echelle: 1.12, metal: .6, graine: 81, skin(p) {
       ["tete", "torse", "brasD", "brasG"].forEach((n) => p.partieP(n, "b8653a", { t: 3 }));
       ["jambeD", "jambeG"].forEach((n) => p.partieP(n, "3a3530", { t: 3 }));
