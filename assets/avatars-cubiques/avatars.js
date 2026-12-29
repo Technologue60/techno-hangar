@@ -580,6 +580,7 @@ const PIECES = {
     for (let x = -3; x < 3; x++) k.push([x, 23, 5]);
     r.T(voxels(k, mat(c)));
   },
+  nez(r, c) { r.T(pave(2, 2.2, 1.3, -1, 26.4, 5, mat(c))); r.T(pave(2, .5, 1.32, -1, 26.4, 5, mat("8a5a36"))); r.T(pave(.5, .4, .2, -.8, 26.5, 6.2, mat("3a2414"))); r.T(pave(.5, .4, .2, .3, 26.5, 6.2, mat("3a2414"))); },
   lunettesFront(r) {
     const laiton = metal("c9a24a", .3), verreO = lum("ff9a3d", .9);
     [-4.2, .8].forEach((x) => { r.T(pave(3.4, 3, 1, x, 32, 5, laiton)); r.T(pave(2.2, 1.8, .3, x + .6, 32.6, 5.9, verreO)); });
@@ -919,7 +920,7 @@ export const AVATARS = [
       ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 10, w, 2, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
     }, pieces: [["armesChevalier"]] }),
   fixe("Forgeron du futur", "rare", { peau: "c98d5c", sourcils: "2a1a10", regard: "fronce", bouche: "aucune", cheveux: "rase", haut: "2f2a2a", manches: "c98d5c", bas: "3a3330", chaussures: "2a2018", gants: "5a3a1e",
-    pieces: [["barbe", "3a2414"], ["lunettesFront"], ["tablier"], ["marteauRougeoyant"]] }),
+    pieces: [["barbe", "3a2414"], ["nez", "c98d5c"], ["lunettesFront"], ["tablier"], ["marteauRougeoyant"]] }),
   fixe("Hackeuse", "rare", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "fronce", sourcils: "c83f9a", cheveux: "long", cheveuxCouleur: "ff5fc8", chapeau: true, haut: "1b1d26", bas: "1d1f2a", chaussures: "2fd39a", semelles: "0d3b24",
     pieces: [["capucheRelevee", "1b1d26"], ["ecranCode"]] }),
   fixe("Ingénieur bionique", "rare", { peau: "e5b48a", sourcils: "9aa0a8", regard: "leve", cheveux: "court", cheveuxCouleur: "bfc3c9", haut: "f4f4f4", manches: "f4f4f4", bas: "2a3550", chaussures: "1d1d24",
