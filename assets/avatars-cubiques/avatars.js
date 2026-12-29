@@ -1253,18 +1253,17 @@ export const AVATARS = [
       const base = new THREE.Color("#3a302c"), c = new THREE.Color();
       ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n, k) => Object.entries(faces(...PATRONS[n])).forEach(([cote, [x, y, w, h]], m) =>
         rocheFace(x * HD, y * HD, w * HD, h * HD, 31 + k * 17 + m * 5, (X, Y, joint, lave, coeur, t) => {
-          if (joint) p.fin(X, Y, lave ? (coeur ? "#8a4a00" : "#5a1400") : "#140e0c");
-          else { c.copy(base).multiplyScalar(t); p.fin(X, Y, "#" + c.getHexString()); }
+          if (joint && lave && !(n === "tete" && cote === "avant")) p.fin(X, Y, coeur ? "#8a4a00" : "#5a1400");
+          else { c.copy(base).multiplyScalar(joint ? t * .8 : t); p.fin(X, Y, "#" + c.getHexString()); }
         })));
       // noyau de magma sur la poitrine
       const [tx, ty] = p.faceEntiere("torse", "avant"); const cx = tx * HD + 16, cy = ty * HD + 18;
-      for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i, j); if (d <= 6.5) p.fin(cx + i, cy + j, d < 2.5 ? "#8a5a00" : d < 4.5 ? "#7a3000" : "#5a1400"); else if (d <= 7.5) p.fin(cx + i, cy + j, "#140e0c"); }
-    }, visageHD(f) { f(7, 15, 11, 7, "#140e0c"); f(22, 15, 11, 7, "#140e0c"); f(11, 28, 18, 4, "#140e0c"); },
-    lueurHD(f) { f(9, 17, 7, 3, "#ff9a00"); f(24, 17, 7, 3, "#ff9a00"); f(9, 16, 7, 1, "#d83a00"); f(24, 16, 7, 1, "#d83a00");
-      [[12, 29], [14, 30], [16, 29], [18, 30], [20, 29], [22, 30], [24, 29], [26, 30]].forEach(([x, y]) => f(x, y, 2, 1, "#ff8a2a")); },
+      for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i, j); if (d <= 6.5) p.fin(cx + i, cy + j, d < 2.5 ? "#8a5a00" : d < 4.5 ? "#7a3000" : "#5a1400"); }
+    }, visageHD(f) { f(8, 17, 9, 3, "#6a2a00"); f(23, 17, 9, 3, "#6a2a00"); },
+    lueurHD(f) { f(8, 17, 9, 3, "#ff9a00"); f(23, 17, 9, 3, "#ff9a00"); },
     lueurSkin(p) {
       ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n, k) => Object.entries(faces(...PATRONS[n])).forEach(([cote, [x, y, w, h]], m) =>
-        rocheFace(x * HD, y * HD, w * HD, h * HD, 31 + k * 17 + m * 5, (X, Y, joint, lave, coeur) => { if (joint && lave) p.fin(X, Y, coeur ? "#ffa000" : "#c42c00"); })));
+        rocheFace(x * HD, y * HD, w * HD, h * HD, 31 + k * 17 + m * 5, (X, Y, joint, lave, coeur) => { if (joint && lave && !(n === "tete" && cote === "avant")) p.fin(X, Y, coeur ? "#ffa000" : "#c42c00"); })));
       const [tx, ty] = p.faceEntiere("torse", "avant"); const cx = tx * HD + 16, cy = ty * HD + 18;
       for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i, j); if (d <= 6.5) p.fin(cx + i, cy + j, d < 2.5 ? "#ffa000" : d < 4.5 ? "#e86000" : "#b82a00"); }
     }, pieces: [["colosseLave"]] }),
