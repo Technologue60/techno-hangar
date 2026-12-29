@@ -541,36 +541,7 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
   html[data-curseur="holo"], html[data-curseur="holo"] body             { cursor: url("curseurs/holo.png") 2 2, auto; }
 }
 
-/* ---------- Bannières image + effets (holo, reflet) ---------- */
+/* ---------- Bannières image (effets retirés le 29/12, image seule) ---------- */
 .bn-holo-hangar { background: #10131c url(bannieres/holo-hangar.webp) center 35% / cover no-repeat; }
-.bn-holo-hangar::before, .bn-holo-hangar::after { content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0; }
-/* Film holographique : fines bandes irisées (rose, cyan, or) qui glissent avec la souris, plus fortes sur les zones claires */
-.bn-holo-hangar::before {
-  background:
-    repeating-linear-gradient(118deg,
-      rgba(255,119,214,.0) 0%, rgba(255,119,214,.9) 1.2%, rgba(255,214,102,.9) 2.4%, rgba(102,236,255,.9) 3.6%, rgba(178,140,255,.9) 4.8%, rgba(255,119,214,.0) 6%),
-    linear-gradient(118deg, transparent 30%, rgba(255,255,255,.7) 50%, transparent 68%);
-  background-size: 400% 400%, 300% 300%;
-  background-position: calc(var(--th-hx, .5) * 100%) 50%, calc(var(--th-hx, .5) * 100%) 50%;
-  mix-blend-mode: soft-light; opacity: .55;
-  -webkit-mask-image: linear-gradient(118deg, transparent 0%, #000 calc(var(--th-hx, .5) * 60% + 10%), transparent calc(var(--th-hx, .5) * 60% + 45%));
-          mask-image: linear-gradient(118deg, transparent 0%, #000 calc(var(--th-hx, .5) * 60% + 10%), transparent calc(var(--th-hx, .5) * 60% + 45%));
-  transition: background-position .25s ease-out;
-}
-/* Paillettes qui scintillent */
-.bn-holo-hangar::after {
-  background-image:
-    radial-gradient(circle at 12% 22%, #fff 0 1px, transparent 2px), radial-gradient(circle at 37% 68%, #fff 0 1px, transparent 2px),
-    radial-gradient(circle at 63% 18%, #fff 0 1.2px, transparent 2.4px), radial-gradient(circle at 82% 61%, #fff 0 1px, transparent 2px),
-    radial-gradient(circle at 51% 42%, #fff 0 .8px, transparent 1.8px), radial-gradient(circle at 24% 84%, #fff 0 1px, transparent 2px),
-    radial-gradient(circle at 91% 30%, #fff 0 .8px, transparent 1.8px), radial-gradient(circle at 70% 88%, #fff 0 1px, transparent 2px);
-  mix-blend-mode: screen; opacity: .0; animation: bn-paillettes 3.2s ease-in-out infinite;
-}
-.bn-holo-hangar > * { position: relative; z-index: 1; }
-@keyframes bn-paillettes { 0%, 100% { opacity: 0; } 50% { opacity: .85; } }
-/* Téléphone (pas de souris) : le film glisse tout seul, lentement */
-@media (hover: none) { .bn-holo-hangar::before { animation: bn-holo 12s ease-in-out infinite alternate; } }
-@keyframes bn-holo { from { background-position: 0% 50%, 0% 50%; } to { background-position: 100% 50%, 100% 50%; } }
-@media (prefers-reduced-motion: reduce) { .bn-holo-hangar::before, .bn-holo-hangar::after { animation: none; transition: none; } }
 /* sur la couverture du profil : voile sombre à gauche pour garder le nom et le titre lisibles */
 .pr-cover.bn-holo-hangar { background-image: linear-gradient(90deg, rgba(8,10,16,.7) 0%, rgba(8,10,16,.35) 45%, rgba(8,10,16,0) 75%), url(bannieres/holo-hangar.webp); }
