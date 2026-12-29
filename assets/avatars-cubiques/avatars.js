@@ -726,6 +726,31 @@ const PIECES = {
     let proch = 0;
     r.anims.push((t) => { holo.position.y = (6 + Math.sin(t * 1.5) * .4) * U; if (t > proch || t < proch - 1) { proch = t + .12; lignes.shift(); lignes.push(Array.from({ length: 24 }, () => Math.random() < .55 ? Math.floor(Math.random() * 3) : -1)); dessiner(); } });
   },
+  // ordinateur portable ouvert, posé sur la main gauche, écran tourné vers nous
+  ordiHack(r) {
+    const tex = canvasTex(40, 26, () => {}); const { g } = tex.userData;
+    const lignes = [], C = ["2fd39a", "b6ffd9", "ff5fc8"];
+    const ligne = () => { const ind = Math.floor(Math.random() * 3) * 3, n = 6 + Math.floor(Math.random() * 22), c = Math.random() < .15 ? 2 : Math.random() < .3 ? 1 : 0; return { ind, n, c }; };
+    for (let i = 0; i < 11; i++) lignes.push(ligne());
+    const dessiner = (cur) => { g.fillStyle = "#06110c"; g.fillRect(0, 0, 40, 26); g.fillStyle = "#0f2a1e"; g.fillRect(0, 0, 40, 3); g.fillStyle = "#ff5f5f"; g.fillRect(1, 1, 1, 1); g.fillStyle = "#f2c230"; g.fillRect(3, 1, 1, 1); g.fillStyle = "#2fd39a"; g.fillRect(5, 1, 1, 1);
+      lignes.forEach((l, k) => { g.fillStyle = "#" + C[l.c]; for (let x = 0; x < l.n; x += (x % 5 === 4 ? 2 : 1)) g.fillRect(2 + l.ind + x, 4 + k * 2, 1, 1); });
+      if (cur) { g.fillStyle = "#b6ffd9"; g.fillRect(2 + lignes[10].ind + lignes[10].n + 1, 24, 2, 1); } tex.needsUpdate = true; };
+    dessiner(true);
+    const coque = metal("2a2d36", .4, .5), touches = mat("15161c"), clavier = new THREE.Group();
+    const m = main(r, "G", -.75), o = new THREE.Group(); o.rotation.x = .75; o.position.set(0, 3 * U, -.6 * U); m.add(o);
+    // base avec clavier et pavé tactile
+    o.add(pave(9, .6, 6, -4.5, 0, -1, coque));
+    for (let j = 0; j < 3; j++) for (let i = 0; i < 7; i++) clavier.add(pave(.9, .15, .9, -3.9 + i * 1.12, .6, -.4 + j * 1.1, touches));
+    clavier.add(pave(5, .15, .8, -2.5, .6, 2.9, touches)); o.add(clavier);
+    o.add(pave(2.6, .12, 1.3, -1.3, .6, 3.9, metal("3a3e48", .3, .5)));
+    // écran relevé, légèrement incliné
+    const e = new THREE.Group(); e.position.set(0, .5 * U, -1 * U); e.rotation.x = -.18; o.add(e);
+    e.add(pave(9, 6.4, .5, -4.5, 0, -.5, coque));
+    const ecran = new THREE.Mesh(new THREE.PlaneGeometry(8.2 * U, 5.4 * U), new THREE.MeshBasicMaterial({ map: tex })); ecran.position.set(0, 3.25 * U, .02 * U); e.add(ecran);
+    const lueur = new THREE.PointLight(0x2fd39a, .5, 6 * U * 4, 2); lueur.position.set(0, 3 * U, 3 * U); e.add(lueur);
+    let proch = 0, k = 0;
+    r.anims.push((t) => { if (t > proch || t < proch - 1) { proch = t + .18; k++; if (k % 3 === 0) { lignes.shift(); lignes.push(ligne()); } dessiner(k % 2 === 0); } });
+  },
   oeilCyber(r) {
     const m = metal("8a909c", .3); r.T(voxels([[0, 27, 5], [1, 27, 5], [2, 27, 5], [3, 27, 5], [4, 27, 5], [0, 30, 5], [1, 30, 5], [2, 30, 5], [3, 30, 5], [4, 30, 5], [0, 28, 5], [0, 29, 5], [4, 28, 5], [4, 29, 5]], m));
     const o = lum("ff3b3b", 2.2); r.T(pave(2.4, 2.4, .5, 1.3, 27.8, 5.2, o)); pulse(r, o, 2, .8, 2.5);
@@ -1182,8 +1207,8 @@ export const AVATARS = [
     }, pieces: [["armesChevalier"]] }),
   fixe("Forgeron du futur", "rare", { peau: "c98d5c", sourcils: "2a1a10", regard: "fronce", bouche: "aucune", cheveux: "rase", haut: "2f2a2a", manches: "c98d5c", bas: "3a3330", chaussures: "2a2018", gants: "5a3a1e",
     pieces: [["barbe", "3a2414"], ["nez", "c98d5c"], ["lunettesFront"], ["tablier"], ["marteauRougeoyant"]] }),
-  fixe("Hackeuse", "rare", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "fronce", sourcils: "c83f9a", cheveux: "long", cheveuxCouleur: "ff5fc8", chapeau: true, haut: "1b1d26", bas: "1d1f2a", chaussures: "2fd39a", semelles: "0d3b24",
-    pieces: [["capucheRelevee", "1b1d26"], ["ecranCode"]] }),
+  fixe("Hackeuse", "rare", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "fronce", sourcils: "c83f9a", cheveux: "court", cheveuxCouleur: "ff5fc8", chapeau: true, haut: "1b1d26", bas: "1d1f2a", chaussures: "2fd39a", semelles: "0d3b24",
+    pieces: [["capucheRelevee", "1b1d26"], ["ordiHack"]] }),
   fixe("Ingénieur bionique", "rare", { peau: "e5b48a", sourcils: "9aa0a8", regard: "leve", cheveux: "court", cheveuxCouleur: "bfc3c9", haut: "f4f4f4", manches: "f4f4f4", bas: "2a3550", chaussures: "1d1d24",
     pieces: [["blouse"], ["oeilCyber"], ["brasBionique", "G", "39e6ff"]] }),
 
