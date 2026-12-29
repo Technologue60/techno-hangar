@@ -168,7 +168,14 @@
     serie: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-5 5-5 8-1-1-2-2-2-4-1 2-2 4-2 8 0 4 3 7 7 7z"/></svg>',
     saison: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>'
   };
-  function picto(n) { var s = el("span", { class: "hud-pic hud-" + n }); s.innerHTML = PICTO[n]; return s; }
+  // Icônes image (générées avec Gemini) ; sinon le picto au trait
+  var PICTO_IMG = { pts: "assets/icones/eclair.png" };
+  function picto(n) {
+    var s = el("span", { class: "hud-pic hud-" + n });
+    if (PICTO_IMG[n]) { s.classList.add("hud-pic-img"); s.appendChild(el("img", { src: racine() + PICTO_IMG[n], alt: "" })); }
+    else s.innerHTML = PICTO[n];
+    return s;
+  }
   window.TH_HUD = function (header, acces) {
     if (!header || !acces || !window.TH_PASS_ACTIF) return;
     // Prof : barre de l'élève consulté, seulement sur son profil (?eleve=…)
