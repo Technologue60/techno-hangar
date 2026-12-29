@@ -1039,6 +1039,12 @@ const PIECES = {
     const DEG = ["6a0c08", "a8140a", "d8280e", "f04a0a", "ff7a0a", "ffa20a", "ffc81a", "ffe066"];
     // une plume = tige + 3 tronçons de couleur qui s'éclaircissent vers la pointe
     const fairePlume = (L, w, depart = 1) => { const g = new THREE.Group(); const n = 4; for (let k = 0; k < n; k++) { const ww = w * (1 - k * .18); g.add(pave(ww, L / n + .05, .4, -ww / 2, k * L / n, -.2, plume(DEG[Math.min(7, depart + k * 2)], .9 + k * .35))); } return g; };
+    // reliefs du casque : arcade au-dessus de la visière, mentonnière, crête, joues
+    { const rg = mat("a8200f", { roughness: .4, metalness: .2 }), og = mat("f2b02e", { roughness: .4, emissive: new THREE.Color("#6a3a00"), emissiveIntensity: .4 });
+      r.T(pave(11.2, 1.2, 1, -5.6, 32.3, 5.2, rg)); r.T(pave(11.2, .3, 1.05, -5.6, 32.3, 5.2, og));
+      r.T(pave(4.4, 2.6, 1.4, -2.2, 23.6, 5.2, rg)); r.T(pave(2.4, 1.2, 1.2, -1.2, 24, 6.4, rg));
+      r.T(pave(1.4, 1.6, 9, -.7, 34, -4.5, rg)); r.T(pave(1.5, .35, 9.1, -.75, 35.4, -4.55, og));
+      [-1, 1].forEach((sg) => { r.T(pave(1, 5, 4.6, sg > 0 ? 5.1 : -6.1, 23.8, 1, rg)); r.T(pave(1.05, .3, 4.7, sg > 0 ? 5.1 : -6.15, 28.6, .95, og)); }); }
     // ailes : rangées de plumes en éventail, des rémiges longues aux petites couvertures
     const ailes = [];
     [-1, 1].forEach((s) => {
@@ -1329,14 +1335,14 @@ export const AVATARS = [
           if (c === "haut") { F(X + 18, Y, 4, 40, "f2b02e"); return; }
           F(X, Y + 36, 40, 4, "f2b02e"); F(X, Y + 36, 40, 1, "ffd27a");
           if (c === "avant") {
-            F(X + 3, Y + 10, 34, 20, "0a0a0e"); F(X + 4, Y + 9, 32, 1, "0a0a0e"); F(X + 4, Y + 30, 32, 1, "0a0a0e");
-            F(X + 3, Y + 8, 34, 1, "f2b02e"); F(X + 3, Y + 31, 34, 1, "f2b02e");
-            for (let k = 0; k < 9; k++) { F(X + 8 + k, Y + 12 + k, 2, 1, "4a4a5c"); F(X + 13 + k, Y + 12 + k, 1, 1, "2e2e3a"); }
-            F(X + 30, Y + 12, 3, 1, "2e2e3a");
+            // visière en écusson : bord haut droit, côtés qui se resserrent vers le menton
+            for (let j = 9; j < 31; j++) { const ins = Math.max(0, j - 19) * .9; F(X + 3 + ins, Y + j, 34 - 2 * ins, 1, "0a0a0e"); }
+            F(X + 3, Y + 8, 34, 1, "f2b02e");
+            for (let k = 0; k < 8; k++) { F(X + 8 + k, Y + 11 + k, 2, 1, "4a4a5c"); F(X + 12 + k, Y + 11 + k, 1, 1, "2e2e3a"); }
           } else if (c !== "arriere") {
-            const avant = c === "gauche" ? 0 : 40 - 14;   // la visière tourne sur le bord avant des côtés
-            F(X + avant, Y + 10, 14, 20, "0a0a0e"); F(X + avant, Y + 8, 14, 1, "f2b02e"); F(X + avant, Y + 31, 14, 1, "f2b02e");
-            F(X + 18, Y + 18, 4, 4, "8a140c"); F(X + 19, Y + 19, 2, 2, "f2b02e");
+            const avant = c === "gauche" ? 0 : 40 - 8;
+            F(X + avant, Y + 9, 8, 10, "0a0a0e"); F(X + avant, Y + 8, 8, 1, "f2b02e");
+            F(X + 6, Y + 22, 28, 1, "8a140c"); F(X + 6, Y + 23, 28, 1, "e04a2a");
           } else { F(X + 18, Y + 4, 4, 32, "a8200f"); }
         }); }
       // plumes en chevrons sur les bras et flammes qui montent des bottes
