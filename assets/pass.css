@@ -474,7 +474,7 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
 
 /* ---------- Barre du haut élève (HUD) ---------- */
 .hud { border-top: 1px solid var(--border); background: rgba(7,9,12,.55); }
-.hud-in { max-width: 1080px; margin: 0 auto; padding: .45rem 1.2rem; display: flex; gap: .5rem; align-items: center; overflow-x: auto; scrollbar-width: none; }
+.hud-in { max-width: 1080px; margin: 0 auto; padding: .45rem 1.2rem; display: flex; gap: .5rem; align-items: center; justify-content: center; justify-content: safe center; overflow-x: auto; scrollbar-width: none; }
 .hud-in::-webkit-scrollbar { display: none; }
 .hud-p { position: relative; flex: none; display: inline-flex; align-items: center; gap: .45rem; height: 38px; padding: 0 .75rem 0 .5rem; border-radius: 11px;
   border: 1px solid var(--border2); background: var(--surface); color: var(--text); text-decoration: none; font-size: .8rem; transition: border-color .2s, box-shadow .2s, transform .15s; }
