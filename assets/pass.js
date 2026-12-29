@@ -169,7 +169,7 @@
     saison: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>'
   };
   // Icônes image (générées avec Gemini) ; sinon le picto au trait
-  var PICTO_IMG = { pts: "assets/icones/eclair.png", saison: "assets/icones/palier.png" };
+  var PICTO_IMG = { pts: "assets/icones/eclair.png", saison: "assets/icones/palier.png", serie: "assets/icones/serie.png" };
   function picto(n) {
     var s = el("span", { class: "hud-pic hud-" + n });
     if (PICTO_IMG[n]) { s.classList.add("hud-pic-img"); s.appendChild(el("img", { src: racine() + PICTO_IMG[n], alt: "" })); }
@@ -1140,7 +1140,7 @@
     // Série de jours à la question du jour : actuelle et record
     function compteurSerie() {
       var act = D.hud && D.hud.serie != null ? D.hud.serie : 0, rec = Math.max(act, Number(((D.pass || {}).stats || {}).serie) || 0);
-      return el("div", { class: "ps-serie" }, [el("span", { class: "ps-serie-f", texte: "🔥" }),
+      return el("div", { class: "ps-serie" }, [el("span", { class: "ps-serie-f" }, [el("img", { src: racine() + "assets/icones/serie.png", alt: "" })]),
         el("span", {}, [el("b", { texte: act + " jour" + (act > 1 ? "s" : "") + " de série" })])]);
     }
     function dessinerNouveau() {
