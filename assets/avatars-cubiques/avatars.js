@@ -1128,6 +1128,32 @@ const PIECES = {
     particules(r, { n: 30, taux: 14, duree: 1.4, origine: [0, 18, -6], etendue: [24, 12, 4], vitesse: [0, 4, 0], alea: [3, 3, 3], taille: .45, c1: "ffe08a", c2: "ff2a0a", additif: true });
     r.flotte = .3;
   },
+  maitreTemps(r) {
+    const manteau = mat("232036", { roughness: .7 }), or = mat("d9a441", { roughness: .35, metalness: .45 }), bleu = mat("0a1a3a", { emissive: new THREE.Color("#3a8aff"), emissiveIntensity: 1.2 }), blanc = mat("f2efe6");
+    // long manteau avec col relevé et liserés dorés
+    r.P.add(pave(8.6, 13, 1, -4.3, 2.5, -2.6, manteau), pave(1, 13, 4.6, -4.8, 2.5, -2.3, manteau), pave(1, 13, 4.6, 3.8, 2.5, -2.3, manteau));
+    r.P.add(pave(2, 11, .6, -4.3, 2.5, 2.05, manteau), pave(2, 11, .6, 2.3, 2.5, 2.05, manteau), pave(.3, 11, .65, -2.4, 2.5, 2.05, or), pave(.3, 11, .65, 2.1, 2.5, 2.05, or));
+    r.P.add(pave(9.4, 2.6, 1, -4.7, 22, -2.8, manteau), pave(1, 2.6, 4, -5.2, 22, -2.4, manteau), pave(1, 2.6, 4, 4.2, 22, -2.4, manteau), pave(9.4, .3, 1.05, -4.7, 24.3, -2.82, or));
+    [16, 18.5, 21].forEach((y) => r.P.add(pave(.7, .7, .3, -.35, y, 2.1, or)));
+    // monocle-loupe doré
+    r.T(pave(2.4, 2.4, .3, 1.6, 28.6, 5.1, or)); r.T(pave(1.6, 1.6, .2, 2, 29, 5.3, verre("9fd0ff", .4)));
+    // grand cadran qui tourne dans le dos
+    const cad = new THREE.Group(); cad.position.set(0, 28 * U, -6 * U); r.P.add(cad);
+    const cercle = []; for (let k = 0; k < 64; k++) { const a = k / 64 * Math.PI * 2; cercle.push([Math.round(Math.cos(a) * 9) - .5, Math.round(Math.sin(a) * 9) - .5, 0]); }
+    cad.add(voxels(cercle, or));
+    for (let h = 0; h < 12; h++) { const a = h / 12 * Math.PI * 2, g = new THREE.Group(); g.rotation.z = a; g.add(pave(.6, h % 3 ? 1 : 1.8, .4, -.3, 6.4, -.2, h % 3 ? or : blanc)); cad.add(g); }
+    const aig1 = new THREE.Group(), aig2 = new THREE.Group(); aig1.add(pave(.6, 6, .4, -.3, 0, .2, or)); aig2.add(pave(.4, 7.6, .4, -.2, 0, .4, bleu)); cad.add(aig1, aig2, pave(1.4, 1.4, .6, -.7, -.7, .2, or));
+    const roue = new THREE.Group(); roue.position.set(6.5 * U, -6 * U, -.3 * U); roue.add(voxels(engrenage(2.6, 8, 1).map(([a, c]) => [a - .5, c - .5, -.5]), or)); cad.add(roue);
+    const roue2 = new THREE.Group(); roue2.position.set(-7 * U, 5.5 * U, -.3 * U); roue2.add(voxels(engrenage(1.9, 6, .8).map(([a, c]) => [a - .5, c - .5, -.5]), or)); cad.add(roue2);
+    r.anims.push((t) => { aig2.rotation.z = -t * 1.2; aig1.rotation.z = -t * .1; roue.rotation.z = t * .8; roue2.rotation.z = -t * 1.1; cad.position.y = (28 + Math.sin(t * 1.4) * .25) * U; });
+    // sablier lumineux dans la main gauche
+    const m = main(r, "G", -.7), sb = new THREE.Group(); sb.rotation.x = .7; sb.position.set(0, 1.8 * U, .8 * U); m.add(sb);
+    sb.add(pave(3, .5, 3, -1.5, 0, -1.5, or), pave(3, .5, 3, -1.5, 5, -1.5, or));
+    [[-1.3, -1.3], [1, -1.3], [-1.3, 1], [1, 1]].forEach(([x, z]) => sb.add(pave(.3, 4.5, .3, x, .5, z, or)));
+    sb.add(pave(2, 1.6, 2, -1, .5, -1, bleu), pave(1, 1, 1, -.5, 2.1, -.5, verre("9fd0ff", .35)), pave(2, 1.2, 2, -1, 3.1, -1, verre("9fd0ff", .3)), pave(.3, 2, .3, -.15, 1.8, -.15, bleu));
+    pulse(r, bleu, 1.2, .4, 2.2);
+    particules(r, { parent: r.P, n: 16, taux: 7, duree: 1.6, origine: [0, 20, -5], etendue: [16, 16, 2], vitesse: [0, 1, 0], alea: [1.5, 1.5, 1.5], taille: .35, c1: "d8ecff", c2: "3a8aff", additif: true });
+  },
   samouraiMecha(r) {
     const sombre = mat("1c1f2a", { roughness: .45, metalness: .3 }), rouge = mat("b81d24", { roughness: .35, metalness: .15 }), or = mat("d9a441", { roughness: .35, metalness: .45 }), lame = lum("8ff4ff", 1.8);
     // kabuto : bombe en gradins, couvre-nuque évasé, rabats latéraux retournés (fukigaeshi)
@@ -1470,24 +1496,9 @@ export const AVATARS = [
       const [tx, ty] = p.faceEntiere("torse", "avant"); const cx = tx * HD + 16, cy = ty * HD + 18;
       for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i, j); if (d <= 6.5) p.fin(cx + i, cy + j, d < 2.5 ? "#ffa000" : d < 4.5 ? "#e86000" : "#b82a00"); }
     }, pieces: [["colosseLave"]] }),
-  fixe("Samouraï mécha", "legendaire", { echelle: 1.1, metal: .25, graine: 83, skin(p) {
-      const sombre = "1c1f2a", rouge = "b81d24", or = "d9a441";
-      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partieP(n, sombre, { t: 4, rivets: false }));
-      const F = (x, y, w, h, c) => p.finRect(x, y, w, h, "#" + c);
-      // cuirasse en lamelles laquées rouges, laçage doré
-      ["avant", "arriere"].forEach((c) => { const [x, y] = p.faceEntiere("torse", c), X = x * HD, Y = y * HD;
-        for (let k = 0; k < 6; k++) { F(X, Y + k * 6, 32, 5, rouge); F(X, Y + k * 6 + 5, 32, 1, "5a0a10"); F(X, Y + k * 6, 32, 1, "e04a50"); for (let i = 2; i < 32; i += 5) F(X + i, Y + k * 6 + 2, 1, 2, or); }
-        F(X, Y + 36, 32, 4, "2a2e38"); F(X + 13, Y + 36, 6, 4, or); });
-      ["gauche", "droite"].forEach((c) => { const [x, y, w] = p.faceEntiere("torse", c), X = x * HD, Y = y * HD; for (let k = 0; k < 6; k++) { F(X, Y + k * 6, w * HD, 5, "8a141a"); F(X, Y + k * 6 + 5, w * HD, 1, "3a060a"); } });
-      // avant-bras et jambières : plaques avec un filet rouge
-      ["brasD", "brasG", "jambeD", "jambeG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h !== 12) return; const X = x * HD, Y = y * HD, W = w * HD;
-        F(X, Y + 20, W, 1, rouge); F(X, Y + 30, W, 1, rouge); F(X + W / 2 - 1, Y + 22, 2, 6, or); }));
-      // tête : masque de métal sur le bas du visage
-      { const [x, y] = p.faceEntiere("tete", "avant"), X = x * HD, Y = y * HD; F(X, Y, 40, 40, "151821"); }
-    }, visageHD(f) { f(6, 14, 28, 5, "#050608"); },
-    lueurHD(f) { f(8, 15, 9, 3, "#ff2a3a"); f(23, 15, 9, 3, "#ff2a3a"); f(10, 16, 4, 1, "#ffb0b8"); f(26, 16, 4, 1, "#ffb0b8"); },
-    lueurSkin(p) { ["brasD", "brasG", "jambeD", "jambeG"].forEach((n) => { const [x, y] = faces(...PATRONS[n]).avant; p.finRect(x * HD + 2, y * HD + 40, 12, 1, "#39e6ff"); }); },
-    pieces: [["samouraiMecha"]] }),
+  fixe("Maître du temps", "legendaire", { peau: "e5b48a", regard: "fronce", bouche: "serre", sourcils: "d8d8dc", cheveux: "court", cheveuxCouleur: "e6e6ea", haut: "232036", manches: "232036", bas: "1a1828", chaussures: "141220", iris: "3a8aff",
+    lueurHD(f) { f(10, 18, 3, 3, "#5aa8ff"); f(27, 18, 3, 3, "#5aa8ff"); },
+    pieces: [["maitreTemps"]] }),
 
   /* holo */
   fixe("Gardien du Hangar", "holo", { metal: .3, graine: 91, skin(p) {
