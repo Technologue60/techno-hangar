@@ -782,6 +782,30 @@ const PIECES = {
     eclairs(r, b, [0, 22.9, 1.4], 9, "bfefff", 3);
     particules(r, { parent: b, n: 20, taux: 12, duree: .9, origine: [0, 22.9, 1.4], etendue: [3, 3, 3], vitesse: [0, 3, 0], alea: [10, 8, 10], taille: .45, c1: "e8faff", c2: "3a8cff", additif: true });
   },
+  plasma(r) {
+    const gris = metal("3a3f4a", .5, .45), gant = mat("e0b84a", { roughness: .7 }), ceram = mat("eef0f2", { roughness: .35 }), violet = lum("b06bff", 1.6);
+    // gros gants isolants
+    [r.brasG, r.brasD].forEach((g) => { g.add(pave(4.8, 3.6, 4.8, -2.4, -12.3, -2.4, gant)); g.add(pave(5.2, 1, 5.2, -2.6, -9, -2.6, mat("1c1e24"))); });
+    // isolateurs en céramique sur les épaules
+    [r.brasG, r.brasD].forEach((g) => { for (let k = 0; k < 3; k++) { g.add(pave(3.6, .6, 3.6, -1.8, .2 + k * 1.1, -1.8, ceram)); g.add(pave(2.2, .5, 2.2, -1.1, .8 + k * 1.1, -1.1, gris)); } });
+    // plastron isolant avec un symbole d'éclair
+    r.P.add(pave(6.4, 5.6, .6, -3.2, 16.6, 2, gris));
+    [[.4, 20.8], [-.2, 20.2], [-.8, 19.6], [-.2, 19], [.4, 18.4], [-.2, 17.8]].forEach(([x, y]) => r.P.add(pave(1, .7, .3, x - .3, y, 2.55, violet)));
+    // lignes d'énergie sur la combinaison et générateur dans le dos
+    r.P.add(pave(.4, 10, .3, -2.9, 12.5, 2.05, violet), pave(.4, 10, .3, 2.5, 12.5, 2.05, violet));
+    r.P.add(pave(6, 7, 2.4, -3, 14.5, -4.4, gris), pave(4, 1, 2.6, -2, 16, -4.5, violet), pave(4, 1, 2.6, -2, 18.5, -4.5, violet));
+    pulse(r, violet, 1.6, .6, 3);
+    // sphère de plasma qui flotte au-dessus de la main droite
+    const pose = -.85, m = main(r, "D", pose), b = new THREE.Group(); b.rotation.x = -pose; m.add(b);
+    const q = .5, coeur = [], halo = [];
+    for (let x = -5; x <= 5; x++) for (let y = -5; y <= 5; y++) for (let z = -5; z <= 5; z++) { const d = Math.hypot(x, y, z); if (d <= 2.4) coeur.push([x * q - .25, y * q + 7.5 - .25, z * q + 1 - .25]); else if (d <= 4.7) halo.push([x * q - .25, y * q + 7.5 - .25, z * q + 1 - .25]); }
+    const mc = lum("f4e8ff", 3), mh = mat("b06bff", { emissive: new THREE.Color("#8a3cff"), emissiveIntensity: 1.8, transparent: true, opacity: .55, roughness: .3 });
+    const sc = voxels(coeur, mc, q), sh = voxels(halo, mh, q); b.add(sh, sc);
+    const sph = new THREE.Group(); b.add(sph);
+    r.anims.push((t) => { const k = 1 + Math.sin(t * 3.2) * .06; sh.scale.setScalar(k); sh.position.y = Math.sin(t * 1.7) * .06 - (k - 1) * 7.5 * U; sc.position.y = sh.position.y; });
+    eclairs(r, b, [0, 7.75, 1.25], 5, "d9b8ff", 3);
+    particules(r, { parent: b, n: 18, taux: 10, duree: 1, origine: [0, 7.75, 1.25], etendue: [3.5, 3.5, 3.5], vitesse: [0, 1.5, 0], alea: [6, 6, 6], taille: .4, c1: "f4e8ff", c2: "8a3cff", additif: true });
+  },
   pilote(r) {
     const blanc = metal("e9ecf1", .35, .35), orange = mat("f07b2a", { roughness: .5 }), joint = metal("2a2d36", .45, .6), cyan = lum("39e6ff", 1.8);
     // casque de pilote, visière transparente
@@ -1052,13 +1076,24 @@ export const AVATARS = [
         // tabard bleu : bordure dorée, engrenage fin, frange
         [["veste", "avant"], ["veste", "arriere"]].forEach(([n, c]) => { const [x, y] = p.face(n, c), X = (x + 1) * HD, Y = y * HD;
           p.matiere(x + 1, y, 6, 12, bleu);
-          F(X, Y, 24, 2, "d9a441"); F(X, Y, 24, 1, "f2d27a");
+          F(X, Y, 24, 2, "d9a441"); F(X, Y, 24, 1, "f2d27a"); F(X, Y, 1, 48, "d9a441"); F(X + 23, Y, 1, 48, "8a6420");
           if (c === "avant") roue(X + 12, Y + 17, 7, 10, { axe: 1 });
           else roue(X + 12, Y + 17, 5, 8, { axe: .8 });
         });
-        // gantelets et bottes simples
-        ["brasD", "brasG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 9, w, 3, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
-        ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 10, w, 2, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
+        // ceinture sur le tabard
+        { const [bx, by] = p.face("veste", "avant"), X = (bx + 1) * HD, Y = (by + 9) * HD; F(X, Y, 24, 3, "5a3a22"); F(X, Y, 24, 1, "7a5232"); F(X + 9, Y - 1, 6, 5, "d9a441"); F(X + 10, Y, 4, 3, "5a3a22"); }
+        // bras : épaulière à lames, coudière, gantelet
+        ["brasD", "brasG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h !== 12) return; const X = x * HD, Y = y * HD, W = w * HD;
+          lames(X, Y, W, 14, 5); rivet(X + W / 2 - 1, Y + 1);
+          F(X, Y + 23, W, 4, "b6bfcc"); F(X, Y + 23, W, 1, "e4e9ef"); F(X, Y + 26, W, 1, "6f7783");
+          p.matiere(x, y + 9, w, 3, sombre); F(X, Y + 36, W, 1, "8d97a5"); for (let i = 3; i < W; i += 4) F(X + i, Y + 40, 1, 8, "2e333c");
+        }); });
+        // jambes : genouillère à engrenage, solerets
+        ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h], k) => { if (h !== 12) return; const X = x * HD, Y = y * HD, W = w * HD;
+          F(X, Y + 16, W, 1, "e4e9ef"); F(X, Y + 22, W, 1, "6f7783");
+          if (k === 0) roue(X + W / 2, Y + 19, 3, 8, { axe: .8, dent: 1.2 });
+          p.matiere(x, y + 10, w, 2, sombre); F(X, Y + 43, W, 1, "6f7783");
+        }); });
       }
     }, pieces: [["armesChevalier"]] }),
   fixe("Forgeron du futur", "rare", { peau: "c98d5c", sourcils: "2a1a10", regard: "fronce", bouche: "aucune", cheveux: "rase", haut: "2f2a2a", manches: "c98d5c", bas: "3a3330", chaussures: "2a2018", gants: "5a3a1e",
@@ -1098,7 +1133,7 @@ export const AVATARS = [
     lueurSkin(p) { const [X, Y] = p.origine("torse", "avant"); p.finRect(X + 14, Y + 10, 4, 4, "#ff2a2a"); }, pieces: [["robotCombat"]] }),
   fixe("Magicienne de l'électricité", "epique", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "leve", sourcils: "8fb8d6", cheveux: "long", cheveuxCouleur: "bfe6ff", chapeau: true, haut: "4a2f9a", manches: "4a2f9a", robe: "4a2f9a", ourlet: "e0b84a", finitions: { ourlet: { metalness: .8, roughness: .3 } },
     pieces: [["chapeauMagicienne"], ["baton"]] }),
-  fixe("Pilote de méca", "epique", { peau: "9a6440", bouche: "serre", regard: "fronce", sourcils: "0e0a08", haut: "f07b2a", manches: "f07b2a", bas: "f07b2a", chaussures: "2a2d36", gants: "2a2d36", chapeau: true, pieces: [["pilote"]] }),
+  fixe("Spécialiste plasma", "epique", { peau: "c98d5c", bouche: "serre", regard: "fronce", sourcils: "1a1210", cheveux: "court", cheveuxCouleur: "1a1210", haut: "2f333d", manches: "2f333d", bas: "2f333d", chaussures: "15161a", gants: "e0b84a", pieces: [["plasma"]] }),
   fixe("Ninja", "epique", { peau: "e5b48a", haut: "1b1e2b", bas: "1b1e2b", chaussures: "101018", gants: "1b1e2b", chapeau: true, iris: "3a2a1e", regard: "fronce", sourcils: "101018",
     visageHD(f, ton, defaut) {
       defaut();
