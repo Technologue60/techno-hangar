@@ -1004,13 +1004,40 @@ export const AVATARS = [
         const [tx, ty] = p.faceEntiere("chapeau", "haut"), TX = tx * HD, TY = ty * HD;
         F(TX + 17, TY, 6, 40, "d9a441"); F(TX + 17, TY, 1, 40, "f2d27a"); F(TX + 22, TY, 1, 40, "8a6420"); for (let j = 4; j < 40; j += 9) rivet(TX + 19, TY + j);
       }
-      // tabard bleu avec engrenage
-      [["veste", "avant"], ["veste", "arriere"]].forEach(([n, c]) => { const [x, y] = p.face(n, c); p.matiere(x + 1, y, 6, 12, bleu); p.rect(x + 1, y, 6, 1, or);
-        if (c === "avant") { [[3, 3], [4, 3], [2, 4], [5, 4], [2, 5], [5, 5], [3, 6], [4, 6], [3, 2], [4, 7], [1.99, 4.5]].forEach(([a, b]) => p.px(x + Math.floor(a), y + b, or)); p.px(x + 3, y + 4, "f2d27a"); p.px(x + 4, y + 5, "f2d27a"); } });
-      const [bx, by] = p.face("torse", "avant"); p.rect(bx, by + 9, 8, 1, cuir); p.rect(bx + 3, by + 9, 2, 1, or);
-      // gantelets et bottes
-      ["brasD", "brasG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 9, w, 3, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
-      ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 10, w, 2, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
+      { const F = (x, y, w, h, c) => p.finRect(x, y, w, h, "#" + c);
+        const rivet = (x, y) => { F(x, y, 2, 2, "4a505c"); F(x, y, 1, 1, "e4e9ef"); };
+        const roue = (cx, cy, R, n, trou) => engrenage(R, n, trou).forEach(([a, b]) => { const d = Math.hypot(a, b); F(cx + a, cy + b, 1, 1, d > R - .5 ? "8a6420" : (a + b < -1 ? "f2d27a" : "d9a441")); });
+        const maille = (X, Y, W, H) => { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) F(X + i, Y + j, 1, 1, ((i + (j % 2)) % 2) ? "6f7783" : (j % 2 ? "a9b2be" : "8d97a5")); };
+        const lames = (X, Y, W, H, pas) => { for (let k = pas - 1; k < H; k += pas) { F(X, Y + k, W, 1, "5f6773"); F(X, Y + k + 1, W, 1, "c3cbd6"); } };
+        // tabard bleu : bordure dorée, engrenage fin, frange
+        [["veste", "avant"], ["veste", "arriere"]].forEach(([n, c]) => { const [x, y] = p.face(n, c), X = (x + 1) * HD, Y = y * HD;
+          p.matiere(x + 1, y, 6, 12, bleu);
+          F(X, Y, 24, 2, "d9a441"); F(X, Y, 24, 1, "f2d27a"); F(X, Y, 1, 48, "d9a441"); F(X + 23, Y, 1, 48, "8a6420"); F(X + 2, Y, 1, 48, "1f365f"); F(X + 21, Y, 1, 48, "1f365f");
+          for (let i = 1; i < 23; i += 2) F(X + i, Y + 46, 1, 2, i % 4 === 1 ? "d9a441" : "1f365f");
+          if (c === "avant") { roue(X + 12, Y + 16, 7.4, 10, 2.6); F(X + 10, Y + 14, 4, 4, "2b4a8c"); F(X + 11, Y + 15, 2, 2, "f2d27a"); }
+          else { roue(X + 12, Y + 16, 5.2, 8, 1.8); }
+        });
+        // ceinture de cuir à boucle
+        { const [bx, by] = p.face("torse", "avant"), X = bx * HD, Y = (by + 9) * HD; F(X, Y, 32, 4, "5a3a22"); F(X, Y, 32, 1, "7a5232"); F(X, Y + 3, 32, 1, "3a2414"); F(X + 13, Y - 1, 6, 6, "d9a441"); F(X + 14, Y, 4, 4, "5a3a22"); F(X + 15, Y + 1, 2, 2, "f2d27a"); }
+        // flancs du torse : plates rivetées
+        ["gauche", "droite"].forEach((c) => { const [x, y, w] = p.faceEntiere("torse", c), X = x * HD, Y = y * HD; lames(X, Y, w * HD, 34, 8); rivet(X + 2, Y + 3); rivet(X + w * HD - 4, Y + 3); });
+        // bras : épaulière à lames, maille, coude, gantelet
+        ["brasD", "brasG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h !== 12) return; const X = x * HD, Y = y * HD, W = w * HD;
+          lames(X, Y, W, 16, 5); rivet(X + 1, Y + 1); rivet(X + W - 3, Y + 1);
+          maille(X, Y + 17, W, 6);
+          F(X, Y + 23, W, 5, "b6bfcc"); F(X, Y + 23, W, 1, "e4e9ef"); F(X, Y + 27, W, 1, "5f6773"); rivet(X + W / 2 - 1, Y + 24);
+          p.matiere(x, y + 7, w, 2, "8d97a5"); F(X, Y + 28, W, 8, "8d97a5");
+          p.matiere(x, y + 9, w, 3, sombre); F(X, Y + 36, W, 1, "8d97a5"); for (let i = 3; i < W; i += 4) F(X + i, Y + 40, 1, 8, "2e333c"); F(X, Y + 39, W, 1, "6f7783");
+        }); });
+        // jambes : cuissards, genouillère à engrenage, jambières, solerets
+        ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h], k) => { if (h !== 12) return; const X = x * HD, Y = y * HD, W = w * HD;
+          maille(X, Y, W, 5); lames(X, Y + 5, W, 12, 6);
+          F(X, Y + 17, W, 6, "b6bfcc"); F(X, Y + 17, W, 1, "e4e9ef"); F(X, Y + 22, W, 1, "5f6773");
+          if (k === 0 || W === 16) roue(X + W / 2, Y + 20, 2.6, 6, 0);
+          F(X + W / 2 - 1, Y + 24, 2, 14, "c3cbd6"); F(X + W / 2 + 1, Y + 24, 1, 14, "6f7783");
+          p.matiere(x, y + 10, w, 2, sombre); for (let i = 0; i < 2; i++) F(X, Y + 41 + i * 3, W, 1, "6f7783"); F(X, Y + 47, W, 1, "15161a");
+        }); });
+      }
     }, pieces: [["armesChevalier"]] }),
   fixe("Forgeron du futur", "rare", { peau: "c98d5c", sourcils: "2a1a10", regard: "fronce", bouche: "aucune", cheveux: "rase", haut: "2f2a2a", manches: "c98d5c", bas: "3a3330", chaussures: "2a2018", gants: "5a3a1e",
     pieces: [["barbe", "3a2414"], ["nez", "c98d5c"], ["lunettesFront"], ["tablier"], ["marteauRougeoyant"]] }),
