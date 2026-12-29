@@ -1042,7 +1042,6 @@ const PIECES = {
     // reliefs du casque : arcade au-dessus de la visière, mentonnière, crête, joues
     { const rg = mat("a8200f", { roughness: .4, metalness: .2 }), og = mat("f2b02e", { roughness: .4, emissive: new THREE.Color("#6a3a00"), emissiveIntensity: .4 });
       r.T(pave(11.2, 1.2, 1, -5.6, 32.3, 5.2, rg)); r.T(pave(11.2, .3, 1.05, -5.6, 32.3, 5.2, og));
-      r.T(pave(4.4, 2.6, 1.4, -2.2, 23.6, 5.2, rg)); r.T(pave(2.4, 1.2, 1.2, -1.2, 24, 6.4, rg));
       r.T(pave(1.4, 1.6, 9, -.7, 34, -4.5, rg)); r.T(pave(1.5, .35, 9.1, -.75, 35.4, -4.55, og));
       [-1, 1].forEach((sg) => { r.T(pave(1, 5, 4.6, sg > 0 ? 5.1 : -6.1, 23.8, 1, rg)); r.T(pave(1.05, .3, 4.7, sg > 0 ? 5.1 : -6.15, 28.6, .95, og)); }); }
     // ailes : rangées de plumes en éventail, des rémiges longues aux petites couvertures
