@@ -970,16 +970,11 @@ export const AVATARS = [
   fixe("Chevalier d'engrenages", "rare", { metal: .35, graine: 11, skin(p) {
       const acier = "8d97a5", sombre = "4a505c", bleu = "2b4a8c", or = "d9a441", cuir = "5a3a22";
       ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partie(n, acier));
-      // heaume : la couche extérieure de la tête, peinte façon skin
-      p.partie("tete", "1c1e24");
-      p.partieP("chapeau", "9aa3af", { t: 5, rivets: false });
-      { const F = (x, y, w, h, c) => p.finRect(x, y, w, h, "#" + c);
-        ["avant", "arriere", "gauche", "droite"].forEach((c) => { const [x, y] = p.faceEntiere("chapeau", c), X = x * HD, Y = y * HD;
-          F(X, Y + 36, 40, 4, "b8862f"); F(X, Y + 36, 40, 1, "f2d27a"); for (let i = 2; i < 40; i += 6) { F(X + i, Y + 37, 2, 2, "6a4a1a"); F(X + i, Y + 37, 1, 1, "f6dc96"); }
-          if (c === "avant") { F(X + 4, Y + 13, 14, 4, "0b0c0f"); F(X + 22, Y + 13, 14, 4, "0b0c0f"); F(X + 4, Y + 12, 32, 1, "5f6773"); F(X + 4, Y + 17, 32, 1, "d2d9e2"); F(X + 18, Y + 10, 4, 10, "c3cbd6"); F(X + 21, Y + 10, 1, 10, "6f7783"); }
-          else { for (let k = 0; k < 4; k++) F(X + 6 + k * 8, Y + 20 + (k % 2) * 6, 2, 2, "5f6773"); }
-        });
-        const [tx, ty] = p.faceEntiere("chapeau", "haut"); F(tx * HD, ty * HD, 40, 40, "8a929e"); }
+      // casque (couche extérieure de la tête)
+      p.partie("chapeau", acier);
+      const [hx, hy] = p.face("chapeau", "avant");
+      p.rect(hx + 1, hy + 3, 6, 1, "15161a"); p.rect(hx + 3, hy + 4, 2, 3, "15161a"); p.px(hx + 1, hy + 6, sombre); p.px(hx + 6, hy + 6, sombre);
+      const [tx, ty] = p.face("chapeau", "haut"); p.rect(tx + 3, ty, 2, 8, or);
       // tabard bleu avec engrenage
       [["veste", "avant"], ["veste", "arriere"]].forEach(([n, c]) => { const [x, y] = p.face(n, c); p.matiere(x + 1, y, 6, 12, bleu); p.rect(x + 1, y, 6, 1, or);
         if (c === "avant") { [[3, 3], [4, 3], [2, 4], [5, 4], [2, 5], [5, 5], [3, 6], [4, 6], [3, 2], [4, 7], [1.99, 4.5]].forEach(([a, b]) => p.px(x + Math.floor(a), y + b, or)); p.px(x + 3, y + 4, "f2d27a"); p.px(x + 4, y + 5, "f2d27a"); } });
@@ -987,7 +982,7 @@ export const AVATARS = [
       // gantelets et bottes
       ["brasD", "brasG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 9, w, 3, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
       ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 10, w, 2, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
-    }, pieces: [["heaumeBlocs"], ["armesChevalier"]] }),
+    }, pieces: [["armesChevalier"]] }),
   fixe("Forgeron du futur", "rare", { peau: "c98d5c", sourcils: "2a1a10", regard: "fronce", bouche: "aucune", cheveux: "rase", haut: "2f2a2a", manches: "c98d5c", bas: "3a3330", chaussures: "2a2018", gants: "5a3a1e",
     pieces: [["barbe", "3a2414"], ["nez", "c98d5c"], ["lunettesFront"], ["tablier"], ["marteauRougeoyant"]] }),
   fixe("Hackeuse", "rare", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "fronce", sourcils: "c83f9a", cheveux: "long", cheveuxCouleur: "ff5fc8", chapeau: true, haut: "1b1d26", bas: "1d1f2a", chaussures: "2fd39a", semelles: "0d3b24",
