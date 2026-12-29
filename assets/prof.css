@@ -228,3 +228,13 @@ tr.filtre-cache { display: none; }
 .vp-carte b { font-family: var(--titre); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .vp-classe { font-family: var(--mono); font-size: .72rem; padding: .12rem .5rem; border-radius: 99px; background: var(--surface2, var(--border)); color: var(--muted); }
 .vp-ouvrir { font-size: .82rem; color: var(--accent); }
+
+/* Galerie des bannières (onglet Pass) */
+.pp-bn-galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 1rem; margin: .5rem 0 1.5rem; }
+.pp-bn { margin: 0; }
+.pp-bn-img { aspect-ratio: 3 / 1; border-radius: 12px; border: 1px solid var(--border2); overflow: hidden; position: relative; }
+.pp-bn figcaption { display: flex; align-items: baseline; gap: .6rem; padding: .45rem .1rem 0; flex-wrap: wrap; }
+.pp-bn figcaption span { font-size: .85rem; }
+.pp-bn figcaption small { color: var(--muted); flex-basis: 100%; }
+.pp-bn .rar-commun { color: #8b8b96; } .pp-bn .rar-rare { color: #2fd39a; } .pp-bn .rar-epique { color: #b07cff; }
+.pp-bn .rar-legendaire { color: #f5b74a; } .pp-bn .rar-holo { color: #8fe3ff; }

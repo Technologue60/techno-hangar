@@ -385,14 +385,28 @@
       })]));
   }
 
+  // Aperçu visuel de toutes les bannières, au format de la couverture du profil
+  function galerieBannieres() {
+    var g = $("p-bn-galerie"); if (!g) return; vider(g);
+    var COND = { activites: "activités terminées", sans_faute: "activités à 20/20", points: "points", quiz_justes: "bonnes réponses au quiz",
+      serie: "jours de série", entrainements: "entraînements réussis", paliers: "paliers du pass", saisons: "saisons à 100 %", perf: "points de performance" };
+    recompenses.filter(function (r) { return r.type === "banniere"; }).forEach(function (r) {
+      var c = r.condition && r.condition.type, ou = c && COND[c] ? r.condition.seuil + " " + COND[c] : c ? c : "Donnée par le prof ou par le pass";
+      g.appendChild(el("figure", { class: "pp-bn" }, [
+        el("div", { class: "pp-bn-img bn bn-" + (r.style || "atelier") }),
+        el("figcaption", {}, [el("b", { texte: r.nom }), el("span", { class: "rar-" + r.rarete, texte: RARETES[r.rarete] || r.rarete }), el("small", { texte: ou })])]));
+    });
+  }
+
   function chargerRecompenses() {
     var t = $("p-recomp"); vider(t);
+    galerieBannieres();
     t.appendChild(th(["Type", "Nom", "Rareté", "Symbole", "Couleur", "Image ou motif", "Classe", "Mystère", "Condition", ""]));
     function ligne(r) {
       var neuf = !r.id;
       var type = select([["titre", "Titre"], ["avatar", "Avatar"], ["badge", "Badge"], ["banniere", "Bannière"]].concat(r.type === "ornement" ? [["ornement", "Ornement (ancien)"]] : []), r.type || "titre");
       var STYLES = { ornement: [["bronze", "Bronze"], ["argent", "Argent"], ["or", "Or"], ["circuit", "Circuit"], ["givre", "Givre"], ["neon", "Néon"], ["flammes", "Flammes"], ["royal", "Royal"]],
-        banniere: [["atelier", "Atelier"], ["plan", "Plan technique"], ["foret", "Forêt"], ["ocean", "Océan"], ["volcan", "Volcan"], ["circuit", "Circuit"], ["galaxie", "Galaxie"], ["royal", "Trône royal"], ["photo-pyrenees", "Photo · Aube sur les Pyrénées"], ["photo-cote", "Photo · Côte sauvage"], ["photo-eoliennes", "Photo · Champ d'éoliennes"], ["photo-barrage", "Photo · Barrage au crépuscule"], ["photo-solaire", "Photo · Ferme solaire"], ["photo-aurore", "Photo · Aurore boréale"], ["photo-hangar", "Photo · Hangar sous l'orage"], ["photo-neon", "Photo · Ville néon"], ["photo-glacier", "Photo · Glacier"], ["photo-voie-lactee", "Photo · Voie lactée"]] };
+        banniere: [["atelier", "Atelier"], ["plan", "Plan technique"], ["aurore", "Aurore"], ["etoiles", "Ciel étoilé"], ["foret", "Forêt"], ["ocean", "Océan"], ["volcan", "Volcan"], ["circuit", "Circuit"], ["galaxie", "Galaxie"], ["royal", "Trône royal"], ["photo-pyrenees", "Photo · Aube sur les Pyrénées"], ["photo-cote", "Photo · Côte sauvage"], ["photo-eoliennes", "Photo · Champ d'éoliennes"], ["photo-barrage", "Photo · Barrage au crépuscule"], ["photo-solaire", "Photo · Ferme solaire"], ["photo-aurore", "Photo · Aurore boréale"], ["photo-hangar", "Photo · Hangar sous l'orage"], ["photo-neon", "Photo · Ville néon"], ["photo-glacier", "Photo · Glacier"], ["photo-voie-lactee", "Photo · Voie lactée"]] };
       var sty = el("select");
       var majStyles = function () { vider(sty); (STYLES[type.value] || []).forEach(function (o) { var x = el("option", { value: o[0], texte: o[1] }); if (o[0] === r.style) x.selected = true; sty.appendChild(x); }); };
       majStyles();

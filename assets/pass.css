@@ -281,29 +281,10 @@ a.pa-act:hover { border-color: var(--border2); transform: translateX(3px); }
   radial-gradient(120% 60% at 50% 120%, rgba(0,180,220,.55), transparent 60%),
   repeating-radial-gradient(circle at 50% 160%, transparent 0 18px, rgba(255,255,255,.06) 18px 20px),
   linear-gradient(180deg, #0a3d62, #062033); }
-.bn-volcan { background:
-  radial-gradient(60% 50% at 50% 110%, rgba(255,120,40,.85), transparent 70%),
-  radial-gradient(circle at 20% 30%, rgba(255,80,40,.25), transparent 35%),
-  linear-gradient(160deg, transparent 60%, rgba(0,0,0,.55) 60%),
-  linear-gradient(20deg, transparent 62%, rgba(0,0,0,.5) 62%),
-  linear-gradient(180deg, #3a0d0d, #160606); }
-.bn-circuit { background:
-  linear-gradient(90deg, transparent 48%, rgba(0,224,164,.35) 48% 52%, transparent 52%) 0 0 / 80px 40px,
-  linear-gradient(transparent 48%, rgba(0,224,164,.25) 48% 52%, transparent 52%) 40px 0 / 80px 80px,
-  radial-gradient(circle, rgba(0,224,164,.8) 2px, transparent 3px) 0 0 / 40px 40px,
-  linear-gradient(135deg, #05221c, #020b09); }
-.bn-galaxie { background:
-  radial-gradient(1px 1px at 20% 30%, #fff, transparent), radial-gradient(1px 1px at 70% 60%, #fff, transparent),
-  radial-gradient(1.5px 1.5px at 40% 80%, #fff, transparent), radial-gradient(1px 1px at 85% 15%, #fff, transparent),
-  radial-gradient(1px 1px at 10% 70%, #fff, transparent), radial-gradient(2px 2px at 55% 25%, #ffe9a8, transparent),
-  radial-gradient(circle at 25% 40%, rgba(176,124,255,.55), transparent 40%),
-  radial-gradient(circle at 75% 70%, rgba(255,79,216,.35), transparent 40%),
-  linear-gradient(135deg, #1b0f3d, #07051a); background-size: 120px 120px, 160px 160px, 140px 140px, 180px 180px, 150px 150px, 200px 200px, auto, auto, auto; }
-.bn-royal { background:
-  linear-gradient(45deg, rgba(245,183,74,.12) 25%, transparent 25% 75%, rgba(245,183,74,.12) 75%) 0 0 / 36px 36px,
-  linear-gradient(45deg, rgba(245,183,74,.12) 25%, transparent 25% 75%, rgba(245,183,74,.12) 75%) 18px 18px / 36px 36px,
-  radial-gradient(circle at 50% 0%, rgba(245,183,74,.5), transparent 55%),
-  linear-gradient(180deg, #3b1a6b, #180b30); }
+.bn-volcan { background: #10131c url(bannieres/volcan.webp) 70% center / cover no-repeat; }
+.bn-circuit { background: #10131c url(bannieres/circuit.webp) 70% center / cover no-repeat; }
+.bn-galaxie { background: #10131c url(bannieres/galaxie.webp) 70% center / cover no-repeat; }
+.bn-royal { background: #10131c url(bannieres/royal.webp) 70% center / cover no-repeat; }
 
 /* =====================================================================
    Ornements : cadre autour de l'avatar (et de la fiche au survol)
@@ -532,10 +513,18 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
 }
 
 /* ---------- Bannières image (effets retirés le 29/12, image seule) ---------- */
+.bn-aurore { background: #10131c url(bannieres/aurore.webp) 70% center / cover no-repeat; }
+.bn-etoiles { background: #10131c url(bannieres/etoiles.webp) 70% center / cover no-repeat; }
 .bn-holo-hangar { background: #10131c url(bannieres/holo-hangar.webp) center 35% / cover no-repeat; }
 /* sur la couverture du profil : voile sombre à gauche pour garder le nom et le titre lisibles */
 .pr-cover.bn-atelier { background-image: linear-gradient(90deg, rgba(8,10,16,.6) 0%, rgba(8,10,16,.25) 45%, rgba(8,10,16,0) 70%), url(bannieres/atelier.webp); background-position: center; }
 .pr-cover.bn-plan { background-image: linear-gradient(90deg, rgba(8,10,16,.6) 0%, rgba(8,10,16,.25) 45%, rgba(8,10,16,0) 70%), url(bannieres/plan.webp); background-position: center; }
+.pr-cover.bn-circuit { background-image: linear-gradient(90deg, rgba(8,10,16,.6) 0%, rgba(8,10,16,.25) 45%, rgba(8,10,16,0) 70%), url(bannieres/circuit.webp); background-position: center; }
+.pr-cover.bn-volcan { background-image: linear-gradient(90deg, rgba(8,10,16,.6) 0%, rgba(8,10,16,.25) 45%, rgba(8,10,16,0) 70%), url(bannieres/volcan.webp); background-position: center; }
+.pr-cover.bn-aurore { background-image: linear-gradient(90deg, rgba(8,10,16,.6) 0%, rgba(8,10,16,.25) 45%, rgba(8,10,16,0) 70%), url(bannieres/aurore.webp); background-position: center; }
+.pr-cover.bn-etoiles { background-image: linear-gradient(90deg, rgba(8,10,16,.6) 0%, rgba(8,10,16,.25) 45%, rgba(8,10,16,0) 70%), url(bannieres/etoiles.webp); background-position: center; }
+.pr-cover.bn-galaxie { background-image: linear-gradient(90deg, rgba(8,10,16,.6) 0%, rgba(8,10,16,.25) 45%, rgba(8,10,16,0) 70%), url(bannieres/galaxie.webp); background-position: center; }
+.pr-cover.bn-royal { background-image: linear-gradient(90deg, rgba(8,10,16,.6) 0%, rgba(8,10,16,.25) 45%, rgba(8,10,16,0) 70%), url(bannieres/royal.webp); background-position: center; }
 .pr-cover.bn-holo-hangar { background-image: linear-gradient(90deg, rgba(8,10,16,.7) 0%, rgba(8,10,16,.35) 45%, rgba(8,10,16,0) 75%), url(bannieres/holo-hangar.webp); }
 .hud-pic-img img { width: 22px; height: 22px; display: block; object-fit: contain; filter: drop-shadow(0 0 4px rgba(245,183,74,.35)); }
 .hud-pic.hud-pic-img { width: 22px; height: 22px; }
