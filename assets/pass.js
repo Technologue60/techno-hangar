@@ -43,12 +43,10 @@
     TH.rpc = function () { return rpc0.apply(TH, arguments).then(cubiser); }; TH.rpc.cube = true;
     if (rest0) TH.rest = function (ch, op) { var p = rest0.apply(TH, arguments); return (!op || !op.method || op.method === "GET") ? p.then(cubiser) : p; };
   }
-  function avatar3D(conteneur, av, classe) {
-    if (!CUBIQUES || !av || !av.cube) return;
-    var v = el("div", { class: "pr-3d", title: "Fais-le tourner" }); conteneur.appendChild(v);
-    import(new URL(racine() + "assets/avatars-cubiques/avatars.js", location.href).href).then(function (M) {
+  function avatar3D(v, av, classe) {
+    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=2", location.href).href).then(function (M) {
       var a = M.AVATARS.filter(function (x) { return x.id === av.cube; })[0]; if (!a) { v.remove(); return; }
-      M.vue(v).montrer(a.spec({ genre: "garcon", classe: COURT[classe] ? classe : "terminale-sti2d" }), a.rarete);
+      M.vue(v, { distance: 11 }).montrer(a.spec({ genre: "garcon", classe: COURT[classe] ? classe : "terminale-sti2d" }), a.rarete);
     }).catch(function () { v.remove(); });
   }
   var PAGE_BQ = function () { return document.body.getAttribute("data-page") === "boutique"; };
@@ -695,10 +693,12 @@
       var paliers = (p.stats && p.stats.paliers) || 0;
       var classeNom = ((window.TH_CLASSES || []).filter(function (c) { return c.id === eleve.classe; })[0] || {}).nom || "";
       var cov = el("section", { class: "pr-cover bn bn-" + ((bn && bn.style) || "atelier") });
-      var cad = cadre(av, 112, eleve.prenom, orn && orn.style);
-      avatar3D(cov, av, eleve.classe);
+      var en3D = CUBIQUES && av && av.cube;
+      var cad = en3D ? el("div", { class: "pr-3d-g", title: "Fais-le tourner" }) : cadre(av, 112, eleve.prenom, orn && orn.style);
+      if (en3D) avatar3D(cad, av, eleve.classe);
+      if (CUBIQUES && orn && orn.style) { cov.classList.add("pr-orn", "pr-orn-" + orn.style); }
       cad.appendChild(el("span", { class: "pr-niveau", title: "Paliers débloqués", texte: paliers }));
-      if (moiMeme && !passOff) { cad.classList.add("pa-cliquable"); cad.title = "Changer d'avatar"; cad.onclick = function () { ongletColl = "avatar"; aller("collection"); }; }
+      if (moiMeme && !passOff && !en3D) { cad.classList.add("pa-cliquable"); cad.title = "Changer d'avatar"; cad.onclick = function () { ongletColl = "avatar"; aller("collection"); }; }
       var trophee = el("b");
       cov.appendChild(el("div", { class: "pr-haut" }, [
         cad,

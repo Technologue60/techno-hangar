@@ -1,7 +1,7 @@
 // Avatars cubiques de Techno-Hangar : personnages fixes, construits bloc par bloc.
 // Repères (en voxels) : pieds y = 0 ; jambes y 2..12 ; torse x -4..4, y 12..24, z -2..2 (face avant z = 2) ;
 // bras : pivot à l'épaule (±6, 23, 0), bras local y -9..0, main y -12..-9 ; tête x -5..5, y 24..34, z -5..5 (visage en z = 5).
-import { THREE, OrbitControls, RoomEnvironment } from "./lib.js";
+import { THREE, OrbitControls, RoomEnvironment } from "./lib.js?v=1";
 
 const U = 0.125;
 const geoU = new THREE.BoxGeometry(U, U, U);
@@ -732,11 +732,11 @@ export function photos(spec, rarete) {
 }
 
 /* ---------- Vue 3D interactive ---------- */
-export function vue(conteneur) {
+export function vue(conteneur, o = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.outputColorSpace = THREE.SRGBColorSpace;
   conteneur.appendChild(renderer.domElement);
-  const cam = new THREE.PerspectiveCamera(28, 1, .1, 50); cam.position.set(0, 3.4, 13.2);
+  const cam = new THREE.PerspectiveCamera(28, 1, .1, 50); cam.position.set(0, 3.4, o.distance || 13.2);
   const ctrl = new OrbitControls(cam, renderer.domElement);
   ctrl.target.set(0, 2.75, 0); ctrl.enablePan = false; ctrl.enableZoom = false; ctrl.minPolarAngle = 1.1; ctrl.maxPolarAngle = 1.8; ctrl.enableDamping = true;
   const st = studio(renderer);

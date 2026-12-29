@@ -530,7 +530,22 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
 .hud-pic.hud-pic-img { width: 22px; height: 22px; }
 .hud-saison .hud-pic-img img { filter: drop-shadow(0 0 4px rgba(63,214,198,.3)); }
 
-/* TEST avatars cubiques : personnage 3D sur la couverture du profil */
-.pr-cover > .pr-3d { position: absolute; z-index: 1; top: .2rem; right: 1rem; width: 260px; height: 260px; cursor: grab; }
-.pr-3d canvas { display: block; width: 100% !important; height: 100% !important; touch-action: pan-y; }
-@media (max-width: 680px) { .pr-cover > .pr-3d { width: 150px; height: 150px; right: .4rem; top: .4rem; } }
+/* TEST avatars cubiques : personnage 3D à gauche, ornement autour de la bannière */
+.pr-3d-g { position: relative; width: 210px; height: 210px; flex: none; margin: -1rem -.4rem -.6rem -.8rem; cursor: grab; }
+.pr-3d-g canvas { display: block; width: 100% !important; height: 100% !important; touch-action: pan-y; }
+.pr-3d-g .pr-niveau { bottom: 4px; z-index: 2; }
+@media (max-width: 680px) { .pr-3d-g { width: 170px; height: 170px; margin: -.8rem 0 -.4rem -.6rem; } }
+.pr-cover.pr-orn { border-color: transparent; box-shadow: 0 0 0 2px var(--o1), 0 0 0 4px var(--o2), 0 0 24px var(--og), 0 18px 50px rgba(0,0,0,.45); }
+.pr-orn-bronze  { --o1: #e0a36a; --o2: #7a4a24; --og: rgba(224,163,106,.18); }
+.pr-orn-argent  { --o1: #ffffff; --o2: #8d93a3; --og: rgba(220,225,240,.25); }
+.pr-orn-or      { --o1: #ffe08a; --o2: #b7791f; --og: rgba(245,183,74,.4); }
+.pr-orn-flammes { --o1: #ffd24a; --o2: #ff3d1f; --og: rgba(255,90,30,.55); animation: pr-feu 1.4s ease-in-out infinite alternate; }
+@keyframes pr-feu { to { box-shadow: 0 0 0 2px #ffe27a, 0 0 0 4px #ff5a1f, 0 0 34px rgba(255,120,30,.75), 0 18px 50px rgba(0,0,0,.45); } }
+.pr-orn-holo { --o1: #ffd6f4; --o2: #6fe3ff; --og: rgba(169,139,255,.5); animation: pr-holo 6s linear infinite; }
+@keyframes pr-holo {
+  0%   { box-shadow: 0 0 0 2px #9ff3ff, 0 0 0 4px #d6b8ff, 0 0 26px rgba(159,243,255,.5), 0 18px 50px rgba(0,0,0,.45); }
+  33%  { box-shadow: 0 0 0 2px #ffc8e6, 0 0 0 4px #9ff3ff, 0 0 26px rgba(255,200,230,.5), 0 18px 50px rgba(0,0,0,.45); }
+  66%  { box-shadow: 0 0 0 2px #fff1b8, 0 0 0 4px #ffc8e6, 0 0 26px rgba(255,241,184,.5), 0 18px 50px rgba(0,0,0,.45); }
+  100% { box-shadow: 0 0 0 2px #9ff3ff, 0 0 0 4px #d6b8ff, 0 0 26px rgba(159,243,255,.5), 0 18px 50px rgba(0,0,0,.45); }
+}
+@media (prefers-reduced-motion: reduce) { .pr-orn-flammes, .pr-orn-holo { animation: none; } }
