@@ -1106,6 +1106,21 @@ export function vue(conteneur, o = {}) {
   ctrl.target.set(0, 2.75, 0); ctrl.enablePan = false; ctrl.enableZoom = false; ctrl.minPolarAngle = 1.1; ctrl.maxPolarAngle = 1.8; ctrl.enableDamping = true;
   const st = studio(renderer);
   const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const POL = 1.5, plein = { y: 2.75, d: o.distance || 13.2 };
+  let cadre = { y: plein.y, d: plein.d }, cible = cadre, teteC = plein, enTete = !!o.tete;
+  if (o.axe) { ctrl.minPolarAngle = ctrl.maxPolarAngle = POL; }
+  if (o.tete) {
+    let x0 = 0, y0 = 0;
+    renderer.domElement.addEventListener("pointerdown", (e) => { x0 = e.clientX; y0 = e.clientY; });
+    renderer.domElement.addEventListener("pointerup", (e) => { if (Math.hypot(e.clientX - x0, e.clientY - y0) < 6) { enTete = !enTete; cible = enTete ? teteC : plein; if (o.bascule) o.bascule(enTete); } });
+  }
+  function placer(dt) {
+    const k = dt == null ? 1 : Math.min(1, dt * 7);
+    cadre = { y: cadre.y + (cible.y - cadre.y) * k, d: cadre.d + (cible.d - cadre.d) * k };
+    const az = ctrl.getAzimuthalAngle(), pol = o.axe ? POL : ctrl.getPolarAngle();
+    ctrl.target.set(0, cadre.y, 0);
+    cam.position.set(Math.sin(pol) * Math.sin(az) * cadre.d, cadre.y + Math.cos(pol) * cadre.d, Math.sin(pol) * Math.cos(az) * cadre.d);
+  }
   let t0 = performance.now(), prec = t0, visible = true;
   new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(conteneur);
   function taille() { const w = conteneur.clientWidth, h = o.libre ? (conteneur.clientHeight || w) : w; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
@@ -1126,7 +1141,13 @@ export function vue(conteneur, o = {}) {
       r.anims.forEach((f) => f(t, dt));
     } else if (r) { r.brasG.rotation.x = r.poseG || 0; r.brasD.rotation.x = r.poseD || 0; }
     st.animer(t);
+    if (o.tete || o.axe) placer(dt);
     ctrl.update(); renderer.render(st.scene, cam);
   })();
-  return { montrer(spec, rarete) { const r = st.charger(spec, rarete); r.brasG.rotation.x = r.poseG || 0; r.brasD.rotation.x = r.poseD || 0; } };
+  return { montrer(spec, rarete) {
+    const r = st.charger(spec, rarete); r.brasG.rotation.x = r.poseG || 0; r.brasD.rotation.x = r.poseD || 0;
+    const ech = spec.echelle || 1;
+    teteC = { y: 3.5 * ech + (r.flotte || 0), d: 9 * Math.max(1, ech * .98) };
+    if (enTete) { cible = teteC; cadre = { y: teteC.y, d: teteC.d }; placer(); }
+  } };
 }

@@ -44,9 +44,9 @@
     if (rest0) TH.rest = function (ch, op) { var p = rest0.apply(TH, arguments); return (!op || !op.method || op.method === "GET") ? p.then(cubiser) : p; };
   }
   function avatar3D(v, av, classe) {
-    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=20", location.href).href).then(function (M) {
+    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=21", location.href).href).then(function (M) {
       var a = M.AVATARS.filter(function (x) { return x.id === av.cube; })[0]; if (!a) { v.remove(); return; }
-      M.vue(v, { distance: 14.5, libre: true }).montrer(a.spec({ genre: "garcon", classe: COURT[classe] ? classe : "terminale-sti2d" }), a.rarete);
+      M.vue(v, { distance: 14.5, libre: true, axe: true, tete: true, bascule: function (t) { v.title = t ? "Clique pour le voir en entier" : "Clique pour revenir à la tête"; } }).montrer(a.spec({ genre: "garcon", classe: COURT[classe] ? classe : "terminale-sti2d" }), a.rarete);
     }).catch(function () { v.remove(); });
   }
   var PAGE_BQ = function () { return document.body.getAttribute("data-page") === "boutique"; };
@@ -694,7 +694,7 @@
       var classeNom = ((window.TH_CLASSES || []).filter(function (c) { return c.id === eleve.classe; })[0] || {}).nom || "";
       var cov = el("section", { class: "pr-cover bn bn-" + ((bn && bn.style) || "atelier") });
       var en3D = CUBIQUES && av && av.cube;
-      var cad = en3D ? el("div", { class: "pr-3d-g", title: "Fais-le tourner" }) : cadre(av, 112, eleve.prenom, orn && orn.style);
+      var cad = en3D ? el("div", { class: "pr-3d-g", title: "Clique pour le voir en entier" }) : cadre(av, 112, eleve.prenom, orn && orn.style);
       if (en3D) { avatar3D(cad, av, eleve.classe); cov.classList.add("pr-avec-3d"); }
       if (CUBIQUES && orn && orn.style) { cov.classList.add("pr-orn", "pr-orn-" + orn.style); }
       cad.appendChild(el("span", { class: "pr-niveau", title: "Paliers débloqués", texte: paliers }));
