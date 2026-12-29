@@ -238,3 +238,4 @@ a.ps-act:hover { border-color: var(--border2); }
 .ps-bl.verr .ps-bl-bn { filter: grayscale(.8) brightness(.6); }
 .ps-serie-f img { width: 26px; height: 26px; display: block; filter: drop-shadow(0 0 5px rgba(255,122,47,.45)); }
 .ps-serie-cov .ps-serie-f img { width: 20px; height: 20px; }
+.ps-page.bq-page { max-width: 980px; }

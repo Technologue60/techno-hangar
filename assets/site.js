@@ -256,15 +256,10 @@
       var mp = el("a", { href: racine + "profil/index.html" + (nouveauProfil ? "" : "#" + (window.TH_PASS_ACTIF ? "pass" : "activites")) }, [document.createTextNode(window.TH_PASS_ACTIF && !nouveauProfil ? "Mon pass" : "Mon profil")]);
       nav.appendChild(mp);
       // Onglet Boutique (ouvre la boutique du profil)
-      var bq = nouveauProfil ? el("a", { href: racine + "profil/index.html#boutique", texte: "Boutique" }) : null;
+      var bq = nouveauProfil ? el("a", { href: racine + "boutique/index.html", texte: "Boutique" }) : null;
       if (bq) nav.appendChild(bq);
-      var majActif = function () {
-        var enBq = page === "profil" && location.hash === "#boutique";
-        mp.className = page === "profil" && !enBq ? "actif" : "";
-        if (bq) bq.className = enBq ? "actif" : "";
-      };
-      majActif();
-      window.addEventListener("hashchange", majActif); window.addEventListener("th-hash", majActif);
+      if (page === "profil") mp.className = "actif";
+      if (bq && page === "boutique") bq.className = "actif";
     }
     if (acces && acces.role === "prof") {
       var p = el("a", { href: racine + "prof/index.html", texte: "Espace prof" });
@@ -698,7 +693,7 @@
       if (acces.role !== "prof" && acces.role !== "collegue") { location.replace(racine + "index.html"); return; }
       if (window.TH_PROF) window.TH_PROF(acces);
     }
-    if (page === "profil" && window.TH_PAGE_PROFIL) window.TH_PAGE_PROFIL(acces);
+    if ((page === "profil" || page === "boutique") && window.TH_PAGE_PROFIL) window.TH_PAGE_PROFIL(acces);
     if (window.TH_PRESENCE && acces.role === "eleve" && page !== "voir") window.TH_PRESENCE.demarrer(acces);
     if (page === "voir" && window.TH_VOIR) window.TH_VOIR(acces);
   }

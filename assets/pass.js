@@ -16,7 +16,11 @@
     var r = (window.CATALOGUE || []).filter(function (x) { return x.classe + "/" + x.fichier === id; })[0];
     return r ? r.titre : (id || "").split("/").pop();
   }
-  var lienProfil = function (onglet, eleve) { return racine() + "profil/index.html" + (eleve ? "?eleve=" + eleve : "") + (onglet ? "#" + onglet : ""); };
+  var PAGE_BQ = function () { return document.body.getAttribute("data-page") === "boutique"; };
+  var lienProfil = function (onglet, eleve) {
+    if (onglet === "boutique" && !eleve) return racine() + "boutique/index.html";
+    return racine() + "profil/index.html" + (eleve ? "?eleve=" + eleve : "") + (onglet ? "#" + onglet : "");
+  };
 
   /* ---------- Animations ---------- */
   // Compteur qui défile jusqu'à sa valeur (depuis la dernière valeur vue si une clé est donnée)
@@ -188,7 +192,7 @@
     if (vu) bar.hidden = true;
     function puce(lien, cls, enfants, titre) {
       var a = el("a", { class: "hud-p " + cls, href: lienProfil(lien, vu), title: titre || "" }, enfants);
-      a.onclick = function (e) { if (window.TH_PROFIL_OUVRIR) { e.preventDefault(); if (lien) window.TH_PROFIL_OUVRIR(lien); else window.scrollTo({ top: 0, behavior: "smooth" }); } };
+      a.onclick = function (e) { if (lien === "boutique" && !vu) return; if (window.TH_PROFIL_OUVRIR) { e.preventDefault(); if (lien) window.TH_PROFIL_OUVRIR(lien); else window.scrollTo({ top: 0, behavior: "smooth" }); } };
       inn.appendChild(a); return a;
     }
     function jauge(pct) { return el("span", { class: "hud-j" }, [el("i", { style: "width:" + Math.max(0, Math.min(100, pct)) + "%" })]); }
@@ -1111,7 +1115,7 @@
     }
     var TITRES = { boutique: "Boutique", pass: "Pass de saison", collection: "Personnaliser", activites: "Toutes mes activités", points: "Historique des points", rang: "Rang annuel", saison: "Activités de la saison", badges: "Badges" };
     function ouvrir(vue, arg) {
-      if (vue === "boutique") { if (panVue) fermer(); allerBoutique(); return; }
+      if (vue === "boutique") { if (!PAGE_BQ()) { location.href = racine() + "boutique/index.html"; return; } if (panVue) fermer(); allerBoutique(); return; }
       var p = panneau();
       if (!panVue) focusAvant = document.activeElement;
       var memeVue = panVue === vue && panArg === arg;
@@ -1145,6 +1149,7 @@
     }
     function dessinerNouveau() {
       zone.innerHTML = "";
+      if (PAGE_BQ()) { zone.classList.add("ps-page", "bq-page"); zone.appendChild(D.boutique ? sectionBoutique() : el("p", { class: "aide", texte: "Bientôt disponible" })); return; }
       zone.classList.add("ps-page");
       if (!moiMeme) zone.appendChild(el("div", { class: "pa-vue-prof" }, [
         document.createTextNode("Vue prof · profil de " + eleve.prenom + " " + eleve.nom + " (lecture seule)"),
@@ -1241,7 +1246,6 @@
         var b = el("button", { class: "btn", type: "button", texte: x[1] }); b.onclick = function () { if (x[0] === "collection") ongletColl = "avatar"; ouvrir(x[0]); }; liens.appendChild(b);
       });
       if (!ANNUEL) zone.appendChild(liens);
-      if (avecBoutique) zone.appendChild(sectionBoutique());
       cascade(zone);
       if (panVue) remplirPanneau(true);
     }
