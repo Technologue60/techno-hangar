@@ -1246,7 +1246,12 @@ export const AVATARS = [
       ["brasD", "brasG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) p.plaques(x, y + 9, w, 3, "7ff6ff", { rivets: false }); }));
       const [X, Y] = p.origine("torse", "avant"); p.finRect(X, Y, 32, 3, "#f5c518");
     }, visageHD(f) { f(2, 6, 36, 30, "#0c1320"); f(3, 7, 34, 2, "#1c2a40"); },
-    lueurHD(f) { f(8, 16, 8, 6, "#7ff6ff"); f(24, 16, 8, 6, "#7ff6ff"); f(10, 17, 2, 2, "#ffffff"); f(26, 17, 2, 2, "#ffffff"); f(13, 28, 14, 2, "#7ff6ff"); f(4, 4, 3, 3, "#f5c518"); f(33, 4, 3, 3, "#f5c518"); },
+    lueurHD(f) {
+      // « IA » écrit en lumière sur l'écran du visage
+      const c = "#7ff6ff", b = "#e8fdff";
+      f(8, 12, 10, 3, c); f(11, 15, 4, 12, c); f(8, 27, 10, 3, c); f(12, 15, 2, 12, b);
+      f(24, 12, 6, 3, c); f(22, 14, 3, 16, c); f(29, 14, 3, 16, c); f(25, 20, 4, 3, c); f(23, 15, 1, 15, b); f(30, 15, 1, 15, b);
+      f(4, 4, 3, 3, "#f5c518"); f(33, 4, 3, 3, "#f5c518"); },
     lueurSkin(p) {
       const rnd = alea0(9);
       ["torse", "brasD", "brasG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { for (let k = 0; k < w * h / 10; k++) { const X = (x + Math.floor(rnd() * w)) * HD, Y = (y + Math.floor(rnd() * h)) * HD, L = 4 + Math.floor(rnd() * 12); if (rnd() < .5) p.finRect(X, Y, Math.min(L, (x + w) * HD - X), 1, "#39b6ff"); else p.finRect(X, Y, 1, Math.min(L, (y + h) * HD - Y), "#39b6ff"); } }));
