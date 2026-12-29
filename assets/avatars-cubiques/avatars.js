@@ -81,6 +81,30 @@ function engrenage(R, dents = 8, trou = 1.6) {
   }
   return c;
 }
+// roue dentée réaliste : dents trapézoïdales, jante, rayons, moyeu, axe. Renvoie [[a, b, type, lumière]]
+function roueForme(R, n = 10, o = {}) {
+  const h = o.dent || Math.max(1.2, R * .2), jante = R - Math.max(1.2, R * .2), moyeu = Math.max(1.2, R * .3), axe = o.axe == null ? Math.max(.6, R * .1) : o.axe, ray = o.rayons == null ? 5 : o.rayons, lr = Math.max(.7, R * .1);
+  const dedans = (x, y) => {
+    const d = Math.hypot(x, y); if (d < axe) return null;
+    let ang = Math.atan2(y, x); if (ang < 0) ang += Math.PI * 2;
+    const f = (ang * n / (Math.PI * 2)) % 1, t = Math.abs(f - .5) * 2;          // 0 au centre de la dent, 1 au creux
+    const lim = R + (t < .42 ? h : t < .62 ? h * (1 - (t - .42) / .2) : 0);
+    if (d > lim) return null;
+    if (d > R) return "dent";
+    if (d > jante) return "jante";
+    if (d <= moyeu) return "moyeu";
+    if (ray) { for (let k = 0; k < ray; k++) { const a0 = k / ray * Math.PI * 2 + (o.decal || 0); const px = Math.cos(a0), py = Math.sin(a0); if (Math.abs(x * py - y * px) <= lr && x * px + y * py > 0) return "rayon"; } return null; }
+    return "jante";
+  };
+  const c = [], M = Math.ceil(R + h + 1);
+  for (let b = -M; b <= M; b++) for (let a = -M; a <= M; a++) {
+    const t = dedans(a, b); if (!t) continue;
+    const bord = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([u, v]) => !dedans(a + u, b + v));
+    const haut = bord.some(([u, v]) => u + v < 0), bas = bord.some(([u, v]) => u + v > 0);
+    c.push([a, b, t, bord.length ? (haut && !bas ? 1 : bas && !haut ? -1 : -.5) : 0]);
+  }
+  return c;
+}
 const LOGO = ["...#...", "..#.#..", ".#...#.", "#.....#", "#..#..#", "#..#..#"];
 function logoCases() { const c = []; LOGO.forEach((l, i) => [...l].forEach((ch, j) => { if (ch === "#") c.push([j - 3, 5 - i]); })); return c; }
 
@@ -542,15 +566,22 @@ const PIECES = {
   },
   bandesBras(r, c) { [r.brasG, r.brasD].forEach((g) => g.add(pave(4.3, 1, 4.3, -2.15, -3, -2.15, mat(c)))); r.P.add(pave(2, 2, .3, 1.6, 20.4, 2, mat("2a62c9")), pave(1, 1, .4, 2.1, 20.9, 2.05, mat("f4f4f2"))); },
   armesChevalier(r) {
-    const acier = metal("8a929e", .35, .75), laiton = metal("c9963a", .35, .6), bleu = mat("2b4a8c");
-    const b = new THREE.Group(); b.position.set(-3.2 * U, -6.5 * U, .6 * U); b.rotation.y = -1.05;
-    b.add(voxels(engrenage(4.6, 0, 0).map(([a, c]) => [a - .5, c - .5, -.5]), bleu));
-    const bord = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; bord.push([Math.round(Math.cos(a) * 4.8) - .5, Math.round(Math.sin(a) * 4.8) - .5, -.3]); }
-    b.add(voxels(bord, acier), voxels(engrenage(1.8, 6, .7).map(([a, c]) => [a - .5, c - .5, .4]), laiton));
+    // bouclier : une grande roue dentée en laiton, sur un disque bleu
+    const q = .5, b = new THREE.Group(); b.position.set(-3.4 * U, -6.4 * U, .6 * U); b.rotation.y = -1.05;
+    const L = { corps: mat("d9a441"), clair: mat("f2cd6e"), fonce: mat("8a6420"), acier: metal("9aa3ae", .35, .45), noir: mat("1c1e24"), bleu: mat("2b4a8c") };
+    const lots = { corps: [], clair: [], fonce: [], acier: [] };
+    roueForme(11, 12, { rayons: 5, axe: 1.6, decal: .3 }).forEach(([a, c, t, l]) => {
+      const cell = [a * q - .25, c * q - .25, 0];
+      const k = t === "moyeu" ? "acier" : l > 0 ? "clair" : l < 0 ? "fonce" : "corps";
+      lots[k].push(cell); if (t === "dent" || t === "jante") lots[l < 0 ? "fonce" : "corps"].push([cell[0], cell[1], -.5]);
+    });
+    Object.entries(lots).forEach(([k, v]) => b.add(voxels(v, L[k], q)));
+    const fond = []; for (let a = -8; a <= 8; a++) for (let c = -8; c <= 8; c++) if (Math.hypot(a, c) <= 8.4) fond.push([a * q - .25, c * q - .25, -.5]);
+    b.add(voxels(fond, L.bleu, q));
+    b.add(pave(1.6, 1.6, 1.1, -.8, -.8, .3, L.noir), pave(.8, .8, 1.3, -.4, -.4, .4, L.acier));
     r.brasG.add(b); r.poseG = -.15; r.tientG = true;
-    const m = main(r, "D", -.35, 1.3);
-    m.add(pave(1, 4, 1, -.5, -2.5, 2.2, mat("3a2418")), pave(4, 1, 1.2, -2, 1.5, 2.1, laiton), pave(1.2, 12, .5, -.6, 2.5, 2.45, metal("dfe4ea", .2)));
   },
+
   // heaume en blocs : sommet en gradins, visière en pointe, pivot à roue dentée
   heaumeBlocs(r) {
     const acier = metal("aab3be", .45, .35), clair = metal("c8cfd8", .45, .35), sombre = mat("121317"), laiton = mat("d9a441"), fonce = mat("7a561a");
@@ -974,7 +1005,13 @@ export const AVATARS = [
       p.partie("chapeau", acier);
       { const F = (x, y, w, h, c) => p.finRect(x, y, w, h, "#" + c);
         const rivet = (x, y) => { F(x, y, 2, 2, "4a505c"); F(x, y, 1, 1, "e4e9ef"); };
-        const roue = (cx, cy, R, n, trou) => engrenage(R, n, trou).forEach(([a, b]) => { const d = Math.hypot(a, b); F(cx + a, cy + b, 1, 1, d > R - .5 ? "8a6420" : (a + b < -1 ? "f2d27a" : "d9a441")); });
+        const roue = (cx, cy, R, n, o = {}) => { const ft = roueForme(R, n, Object.assign({ rayons: 0 }, o)), j = R - Math.max(1.2, R * .2), m = Math.max(1.2, R * .3);
+          ft.forEach(([a, b, t, l]) => { const d = Math.hypot(a, b); let c = l > 0 ? "f6dc96" : l < 0 ? "6a4a14" : "d9a441";
+            if (t === "moyeu") c = l > 0 ? "e4e9ef" : l < 0 ? "4a505c" : (a + b < 0 ? "c3cbd6" : "8d97a5");
+            else if (!l && Math.abs(d - j) < .6) c = a + b < 0 ? "8a6420" : "f2d27a";
+            else if (!l && Math.abs(d - m - .8) < .6) c = a + b < 0 ? "a8761f" : "f2d27a";
+            else if (!l && t !== "dent") c = (a + b) < -d * .3 ? "e6b655" : (a + b) > d * .3 ? "c4902f" : "d9a441";
+            F(cx + a, cy + b, 1, 1, c); }); };
         ["avant", "arriere", "gauche", "droite"].forEach((c) => { const [x, y] = p.faceEntiere("chapeau", c), X = x * HD, Y = y * HD;
           // rebord bas et joints de plaques
           F(X, Y + 37, 40, 3, "5f6773"); F(X, Y + 37, 40, 1, "c3cbd6");
@@ -986,19 +1023,16 @@ export const AVATARS = [
             F(X + 4, Y + 13, 32, 6, "0b0c0f"); F(X + 17, Y + 19, 6, 21, "0b0c0f");
             F(X + 4, Y + 18, 13, 1, "22252c"); F(X + 23, Y + 18, 13, 1, "22252c"); F(X + 17, Y + 38, 6, 2, "22252c");
             F(X + 9, Y + 15, 3, 1, "3a2a10"); F(X + 28, Y + 15, 3, 1, "3a2a10");
-            [[3, 11], [36, 11], [3, 20], [36, 20], [14, 26], [24, 26], [14, 34], [24, 34]].forEach(([u, v]) => rivet(X + u, Y + v));
+            [[3, 11], [36, 11]].forEach(([u, v]) => rivet(X + u, Y + v));
             // trous d'aération sur les joues
             for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { [[6, 24], [27, 24]].forEach(([u, v]) => { F(X + u + i * 3, Y + v + j * 3, 2, 2, "0b0c0f"); F(X + u + i * 3, Y + v + j * 3 + 2, 2, 1, "c3cbd6"); }); }
             // engrenage sur le front
-            roue(X + 20, Y + 6, 4.2, 8, 1.4); F(X + 19, Y + 5, 2, 2, "2a2e36");
-            // éraflures
-            [[8, 4], [9, 5], [10, 6], [30, 30], [31, 31], [33, 8], [34, 9]].forEach(([u, v]) => F(X + u, Y + v, 1, 1, "d7dee6"));
           } else if (c === "arriere") {
-            [12, 27].forEach((u) => { F(X + u, Y, 1, 37, "5f6773"); F(X + u + 1, Y, 1, 37, "c3cbd6"); [6, 18, 30].forEach((v) => rivet(X + u + 3, Y + v)); });
+            [12, 27].forEach((u) => { F(X + u, Y, 1, 37, "5f6773"); F(X + u + 1, Y, 1, 37, "c3cbd6"); });
           } else {
             F(X, Y + 22, 40, 1, "5f6773"); F(X, Y + 23, 40, 1, "c3cbd6");
-            roue(X + 20, Y + 22, 6.2, 8, 2.2); F(X + 18, Y + 20, 4, 4, "2a2e36"); F(X + 18, Y + 20, 2, 1, "8d97a5");
-            [[4, 6], [34, 6], [4, 32], [34, 32]].forEach(([u, v]) => rivet(X + u, Y + v));
+            roue(X + 20, Y + 22, 7, 10, { axe: 1 });
+
           }
         });
         const [tx, ty] = p.faceEntiere("chapeau", "haut"), TX = tx * HD, TY = ty * HD;
@@ -1006,37 +1040,25 @@ export const AVATARS = [
       }
       { const F = (x, y, w, h, c) => p.finRect(x, y, w, h, "#" + c);
         const rivet = (x, y) => { F(x, y, 2, 2, "4a505c"); F(x, y, 1, 1, "e4e9ef"); };
-        const roue = (cx, cy, R, n, trou) => engrenage(R, n, trou).forEach(([a, b]) => { const d = Math.hypot(a, b); F(cx + a, cy + b, 1, 1, d > R - .5 ? "8a6420" : (a + b < -1 ? "f2d27a" : "d9a441")); });
+        const roue = (cx, cy, R, n, o = {}) => { const ft = roueForme(R, n, Object.assign({ rayons: 0 }, o)), j = R - Math.max(1.2, R * .2), m = Math.max(1.2, R * .3);
+          ft.forEach(([a, b, t, l]) => { const d = Math.hypot(a, b); let c = l > 0 ? "f6dc96" : l < 0 ? "6a4a14" : "d9a441";
+            if (t === "moyeu") c = l > 0 ? "e4e9ef" : l < 0 ? "4a505c" : (a + b < 0 ? "c3cbd6" : "8d97a5");
+            else if (!l && Math.abs(d - j) < .6) c = a + b < 0 ? "8a6420" : "f2d27a";
+            else if (!l && Math.abs(d - m - .8) < .6) c = a + b < 0 ? "a8761f" : "f2d27a";
+            else if (!l && t !== "dent") c = (a + b) < -d * .3 ? "e6b655" : (a + b) > d * .3 ? "c4902f" : "d9a441";
+            F(cx + a, cy + b, 1, 1, c); }); };
         const maille = (X, Y, W, H) => { for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) F(X + i, Y + j, 1, 1, ((i + (j % 2)) % 2) ? "6f7783" : (j % 2 ? "a9b2be" : "8d97a5")); };
         const lames = (X, Y, W, H, pas) => { for (let k = pas - 1; k < H; k += pas) { F(X, Y + k, W, 1, "5f6773"); F(X, Y + k + 1, W, 1, "c3cbd6"); } };
         // tabard bleu : bordure dorée, engrenage fin, frange
         [["veste", "avant"], ["veste", "arriere"]].forEach(([n, c]) => { const [x, y] = p.face(n, c), X = (x + 1) * HD, Y = y * HD;
           p.matiere(x + 1, y, 6, 12, bleu);
-          F(X, Y, 24, 2, "d9a441"); F(X, Y, 24, 1, "f2d27a"); F(X, Y, 1, 48, "d9a441"); F(X + 23, Y, 1, 48, "8a6420"); F(X + 2, Y, 1, 48, "1f365f"); F(X + 21, Y, 1, 48, "1f365f");
-          for (let i = 1; i < 23; i += 2) F(X + i, Y + 46, 1, 2, i % 4 === 1 ? "d9a441" : "1f365f");
-          if (c === "avant") { roue(X + 12, Y + 16, 7.4, 10, 2.6); F(X + 10, Y + 14, 4, 4, "2b4a8c"); F(X + 11, Y + 15, 2, 2, "f2d27a"); }
-          else { roue(X + 12, Y + 16, 5.2, 8, 1.8); }
+          F(X, Y, 24, 2, "d9a441"); F(X, Y, 24, 1, "f2d27a");
+          if (c === "avant") roue(X + 12, Y + 17, 7, 10, { axe: 1 });
+          else roue(X + 12, Y + 17, 5, 8, { axe: .8 });
         });
-        // ceinture de cuir à boucle
-        { const [bx, by] = p.face("torse", "avant"), X = bx * HD, Y = (by + 9) * HD; F(X, Y, 32, 4, "5a3a22"); F(X, Y, 32, 1, "7a5232"); F(X, Y + 3, 32, 1, "3a2414"); F(X + 13, Y - 1, 6, 6, "d9a441"); F(X + 14, Y, 4, 4, "5a3a22"); F(X + 15, Y + 1, 2, 2, "f2d27a"); }
-        // flancs du torse : plates rivetées
-        ["gauche", "droite"].forEach((c) => { const [x, y, w] = p.faceEntiere("torse", c), X = x * HD, Y = y * HD; lames(X, Y, w * HD, 34, 8); rivet(X + 2, Y + 3); rivet(X + w * HD - 4, Y + 3); });
-        // bras : épaulière à lames, maille, coude, gantelet
-        ["brasD", "brasG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h !== 12) return; const X = x * HD, Y = y * HD, W = w * HD;
-          lames(X, Y, W, 16, 5); rivet(X + 1, Y + 1); rivet(X + W - 3, Y + 1);
-          maille(X, Y + 17, W, 6);
-          F(X, Y + 23, W, 5, "b6bfcc"); F(X, Y + 23, W, 1, "e4e9ef"); F(X, Y + 27, W, 1, "5f6773"); rivet(X + W / 2 - 1, Y + 24);
-          p.matiere(x, y + 7, w, 2, "8d97a5"); F(X, Y + 28, W, 8, "8d97a5");
-          p.matiere(x, y + 9, w, 3, sombre); F(X, Y + 36, W, 1, "8d97a5"); for (let i = 3; i < W; i += 4) F(X + i, Y + 40, 1, 8, "2e333c"); F(X, Y + 39, W, 1, "6f7783");
-        }); });
-        // jambes : cuissards, genouillère à engrenage, jambières, solerets
-        ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h], k) => { if (h !== 12) return; const X = x * HD, Y = y * HD, W = w * HD;
-          maille(X, Y, W, 5); lames(X, Y + 5, W, 12, 6);
-          F(X, Y + 17, W, 6, "b6bfcc"); F(X, Y + 17, W, 1, "e4e9ef"); F(X, Y + 22, W, 1, "5f6773");
-          if (k === 0 || W === 16) roue(X + W / 2, Y + 20, 2.6, 6, 0);
-          F(X + W / 2 - 1, Y + 24, 2, 14, "c3cbd6"); F(X + W / 2 + 1, Y + 24, 1, 14, "6f7783");
-          p.matiere(x, y + 10, w, 2, sombre); for (let i = 0; i < 2; i++) F(X, Y + 41 + i * 3, W, 1, "6f7783"); F(X, Y + 47, W, 1, "15161a");
-        }); });
+        // gantelets et bottes simples
+        ["brasD", "brasG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 9, w, 3, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
+        ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 10, w, 2, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
       }
     }, pieces: [["armesChevalier"]] }),
   fixe("Forgeron du futur", "rare", { peau: "c98d5c", sourcils: "2a1a10", regard: "fronce", bouche: "aucune", cheveux: "rase", haut: "2f2a2a", manches: "c98d5c", bas: "3a3330", chaussures: "2a2018", gants: "5a3a1e",
