@@ -580,7 +580,7 @@ const PIECES = {
     for (let x = -3; x < 3; x++) k.push([x, 23, 5]);
     r.T(voxels(k, mat(c)));
   },
-  nez(r, c) { r.T(pave(3, 3, 2, -1.5, 25.6, 5, mat(c))); },
+  nez(r, c) { r.T(pave(3, 3, 2, -1.5, 26.4, 5, mat(c))); },
   lunettesFront(r) {
     const laiton = metal("c9a24a", .3), verreO = lum("ff9a3d", .9);
     [-4.2, .8].forEach((x) => { r.T(pave(3.4, 3, 1, x, 32, 5, laiton)); r.T(pave(2.2, 1.8, .3, x + .6, 32.6, 5.9, verreO)); });
