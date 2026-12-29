@@ -518,11 +518,24 @@ const PIECES = {
     r.P.add(pave(8.4, 1, 4.4, -4.2, 12, -2.2, metal("3a3f4a", .4)));
     [r.jambeG, r.jambeD].forEach((j) => j.add(pave(4.4, 2.4, 1, -2.2, -6, 1.6, metal("8a909c", .3))));
   },
-  golem(r) {
-    // seules les puces en orbite restent en volume ; tout le reste est peint dans le skin
-    const puce = mat("0e0f12", { roughness: .4 }), orbite = new THREE.Group(); orbite.position.y = 2.4; r.P.add(orbite);
-    for (let i = 0; i < 4; i++) { const p = pave(2, .5, 1.4, -1, -.25, -.7, i % 2 ? puce : lum("39e6ff", 1)); const a = i * Math.PI / 2; p.position.set(Math.cos(a) * 1.25, 0, Math.sin(a) * 1.25); orbite.add(p); }
-    r.anims.push((t, dt) => { orbite.rotation.y += dt * .9; orbite.children.forEach((p, i) => { p.rotation.y += dt * 2; p.position.y = Math.sin(t * 1.5 + i) * .22; }); });
+  robotCombat(r) {
+    const acier = metal("4a505c", .38, .7), sombre = metal("2a2e37", .45, .6), jaune = mat("f2c230");
+    // antenne
+    r.T(pave(.7, 4, .7, 3, 34, -2, sombre)); const ant = lum("ff3b3b", 2); r.T(pave(1.2, 1.2, 1.2, 2.75, 38, -2.25, ant));
+    r.anims.push((t) => { ant.emissiveIntensity = (t % 1) < .15 ? 3.2 : .3; });
+    // bras gauche : pince
+    const pince = main(r, "G", -.45, .1);
+    const m1 = new THREE.Group(), m2 = new THREE.Group(); m1.position.set(-1.2 * U, 0, 2 * U); m2.position.set(1.2 * U, 0, 2 * U); pince.add(m1, m2);
+    m1.add(pave(1, 1.4, 5, -.5, -.7, 0, acier), pave(1.6, 1.4, 1, -.3, -.7, 4.4, acier)); m2.add(pave(1, 1.4, 5, -.5, -.7, 0, acier), pave(1.6, 1.4, 1, -1.3, -.7, 4.4, acier));
+    pince.add(pave(4.2, 2, 2.4, -2.1, -1, .2, sombre));
+    r.anims.push((t) => { const o = .25 + Math.abs(Math.sin(t * 1.4)) * .3; m1.rotation.y = o; m2.rotation.y = -o; });
+    // bras droit : scie circulaire
+    const scie = main(r, "D", -.45, .1);
+    scie.add(pave(1.4, 1.4, 4, -.7, -.7, 0, sombre), pave(2.2, 2.2, 1.4, -1.1, -1.1, 3.4, jaune));
+    const lame = new THREE.Group(); lame.position.set(0, 0, 4.4 * U); lame.rotation.x = 0; scie.add(lame);
+    lame.add(voxels(engrenage(3.6, 12, 0).map(([a, b]) => [a - .5, b - .5, -.5]), metal("dfe4ea", .2, .9)), pave(1.4, 1.4, 1.2, -.7, -.7, -.6, jaune));
+    r.anims.push((t, dt) => { lame.rotation.z -= dt * 14; });
+    particules(r, { parent: scie, n: 24, taux: 18, duree: .5, origine: [0, -3.6, 4.6], etendue: [1, .5, 1], vitesse: [0, -6, 8], alea: [14, 6, 8], gravite: -50, taille: .45, c1: "fff0a0", c2: "ff6a1a", additif: true });
   },
   chapeauMagicienne(r) {
     const v = mat("4a2f9a"), or = metal("e0b84a", .3);
@@ -782,26 +795,24 @@ export const AVATARS = [
     lueur: (px) => { px(6, 4, "ff3b3b"); px(7, 4, "ff3b3b"); px(6, 5, "ff3b3b"); px(7, 5, "ff3b3b"); },
     haut: "2a2d36", bas: "2a2d36", chaussures: "17151c", finitions: { haut: { metalness: .5, roughness: .45 } },
     pieces: [["cyborg"], ["brasBionique", "D", "ff3b3b"]] }),
-  fixe("Golem de circuits", "epique", { echelle: 1.1, metal: .2, graine: 31, skin(p) {
-      const pcb = "1f4d38", or = "c9a24a", noir = "121417";
-      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partie(n, pcb));
-      // pistes dorées : droites, en équerre, avec des pastilles
-      const pistes = (x, y, w, h, graine) => { const rnd = alea0(graine); for (let k = 0; k < Math.max(1, Math.floor(w * h / 18)); k++) {
-        const px = x + Math.floor(rnd() * w), py = y + Math.floor(rnd() * h), l = 2 + Math.floor(rnd() * 4), hor = rnd() < .5;
-        for (let q = 0; q < l; q++) { const a = hor ? px + q : px, b = hor ? py : py + q; if (a < x + w && b < y + h) p.px(a, b, or); }
-        p.px(Math.min(px + (hor ? l : 0), x + w - 1), Math.min(py + (hor ? 0 : l), y + h - 1), "f2d27a"); } };
-      ["torse", "brasD", "brasG", "jambeD", "jambeG", "tete"].forEach((n, k) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h], f) => { if (!(n === "tete" && f === 3) && !(n === "torse" && f === 3)) pistes(x, y, w, h, 7 + k * 13 + f); }));
-      // processeur au centre de la poitrine
-      const [bx, by] = p.face("torse", "avant"); p.rect(bx + 1, by + 2, 6, 6, noir);
-      for (let q = 0; q < 6; q += 2) { p.px(bx + 1 + q, by + 1, or); p.px(bx + 1 + q, by + 8, or); }
-      p.rect(bx + 2, by + 3, 4, 4, "24272c");
-      // visage : orbites sombres
-      const [fx, fy] = p.face("tete", "avant"); p.rect(fx, fy + 2, 8, 1, "173a2a"); p.rect(fx + 1, fy + 3, 2, 1, noir); p.rect(fx + 5, fy + 3, 2, 1, noir); p.rect(fx + 2, fy + 6, 4, 1, noir);
-      ["jambeD", "jambeG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) p.matiere(x, y + 10, w, 2, "163a2a"); }));
+  fixe("Robot de combat", "epique", { metal: .5, graine: 41, skin(p) {
+      const acier = "5a616e", sombre = "2f343d", jaune = "f2c230";
+      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partie(n, acier));
+      // bandes de danger jaune / noir
+      const danger = (x, y, w, h) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) p.px(x + i, y + j, ((i + j) % 4) < 2 ? jaune : "1a1a1e"); };
+      const [bx, by] = p.face("torse", "avant"); danger(bx, by + 9, 8, 2); p.rect(bx + 2, by + 1, 4, 5, sombre); p.rect(bx + 3, by + 2, 2, 3, "141418");
+      ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { danger(x, y + 3, w, 2); p.matiere(x, y + 9, w, 3, sombre); } }); });
+      ["brasD", "brasG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.rect(x, y + 3, w, 1, sombre); p.rect(x, y + 7, w, 1, sombre); } }); });
+      // tête : visière rouge et grille
+      const [fx, fy] = p.face("tete", "avant"); p.rect(fx, fy + 2, 8, 3, "141418"); p.rect(fx + 1, fy + 3, 6, 1, "5a0f12");
+      for (let x = 1; x < 7; x += 2) p.rect(fx + x, fy + 6, 1, 1, "141418");
+      const [hx, hy] = p.face("tete", "haut"); danger(hx, hy + 3, 8, 2);
+      // couche extérieure : épaulières
+      [["mancheD", "haut"], ["mancheG", "haut"]].forEach(([n]) => { const f = faces(...PATRONS[n]); [f.haut, f.gauche, f.droite, f.avant, f.arriere].forEach(([x, y, w, h], k) => p.matiere(x, y, w, k ? Math.min(h, 3) : h, sombre)); });
     }, lueurSkin(p) {
-      const [fx, fy] = p.face("tete", "avant"); p.rect(fx + 1, fy + 3, 2, 1, "ffd23a"); p.rect(fx + 5, fy + 3, 2, 1, "ffd23a"); p.rect(fx + 3, fy + 6, 2, 1, "39e6ff");
-      const [bx, by] = p.face("torse", "avant"); p.rect(bx + 3, by + 4, 2, 2, "39e6ff");
-    }, pieces: [["golem"]] }),
+      const [fx, fy] = p.face("tete", "avant"); p.rect(fx + 1, fy + 3, 6, 1, "ff2a2a");
+      const [bx, by] = p.face("torse", "avant"); p.rect(bx + 3, by + 3, 2, 1, "ff2a2a");
+    }, pieces: [["robotCombat"]] }),
   fixe("Magicienne de l'électricité", "epique", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "leve", sourcils: "8fb8d6", cheveux: "long", cheveuxCouleur: "bfe6ff", chapeau: true, haut: "4a2f9a", manches: "4a2f9a", robe: "4a2f9a", ourlet: "e0b84a", finitions: { ourlet: { metalness: .8, roughness: .3 } },
     pieces: [["chapeauMagicienne"], ["baton"]] }),
   fixe("Pilote de méca", "epique", { peau: "9a6440", bouche: "serre", regard: "fronce", sourcils: "0e0a08", haut: "f07b2a", manches: "f07b2a", bas: "f07b2a", chaussures: "2a2d36", gants: "2a2d36", chapeau: true, pieces: [["pilote"]] }),

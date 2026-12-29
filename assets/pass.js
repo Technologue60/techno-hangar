@@ -20,7 +20,7 @@
   var CUBIQUES = true;
   var CUBE = { "apprenti-mecano": ["eco-concepteur", "Éco-concepteur"], electricienne: ["technicienne-energie", "Technicienne énergie"],
     "petit-robot": ["technicien-de-maintenance", "Technicien de maintenance"], soudeuse: ["eleve"], chevalier: ["chevalier-d-engrenages"],
-    forgeron: ["forgeron-du-futur"], golem: ["golem-de-circuits"], magicienne: ["magicienne-de-l-electricite"], "pilote-drone": ["pilote-de-drone"],
+    forgeron: ["forgeron-du-futur"], golem: ["robot-de-combat", "Robot de combat"], magicienne: ["magicienne-de-l-electricite"], "pilote-drone": ["pilote-de-drone"],
     "pilote-meca": ["pilote-de-meca"], samourai: ["ninja", "Ninja"], dragon: ["dragon-mecanique"], ia: ["ia-souveraine"], phenix: ["phenix-a-reacteurs"],
     titan: ["titan-a-vapeur"], gardien: ["gardien-du-hangar"], spectre: ["spectre-quantique"] };
   var COURT = { "terminale-sti2d": "STI2D", "premiere-it": "1ère IT", snt: "SNT", "bts-maintenance": "BTS" };
@@ -44,7 +44,7 @@
     if (rest0) TH.rest = function (ch, op) { var p = rest0.apply(TH, arguments); return (!op || !op.method || op.method === "GET") ? p.then(cubiser) : p; };
   }
   function avatar3D(v, av, classe) {
-    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=10", location.href).href).then(function (M) {
+    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=11", location.href).href).then(function (M) {
       var a = M.AVATARS.filter(function (x) { return x.id === av.cube; })[0]; if (!a) { v.remove(); return; }
       M.vue(v, { distance: 14.5, libre: true }).montrer(a.spec({ genre: "garcon", classe: COURT[classe] ? classe : "terminale-sti2d" }), a.rarete);
     }).catch(function () { v.remove(); });
