@@ -718,6 +718,9 @@ const PIECES = {
     r.T(pave(13.2, .3, .2, -6.6, 33.6, 6.45, vert));
     // le tissu retombe dans le dos et sur les épaules
     r.P.add(pave(9.6, 4, 1.2, -4.8, 20.4, -3.4, m), pave(10.4, 1.4, 5, -5.2, 22.8, -2.6, m));
+    // col de tissu sous la capuche : ferme le bas, plus de peau visible par-dessous
+    r.T(pave(13.2, .8, 11.4, -6.6, 23.2, -6.7, m));
+    r.P.add(pave(13.2, 1.4, 12.6, -6.6, 22.3, -6.7, m));
   },
   ecranCode(r) {
     const tex = canvasTex(24, 16, () => {}); const { g } = tex.userData;
