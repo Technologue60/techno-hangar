@@ -1251,6 +1251,18 @@ export const AVATARS = [
       const rnd = alea0(9);
       ["torse", "brasD", "brasG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { for (let k = 0; k < w * h / 10; k++) { const X = (x + Math.floor(rnd() * w)) * HD, Y = (y + Math.floor(rnd() * h)) * HD, L = 4 + Math.floor(rnd() * 12); if (rnd() < .5) p.finRect(X, Y, Math.min(L, (x + w) * HD - X), 1, "#39b6ff"); else p.finRect(X, Y, 1, Math.min(L, (y + h) * HD - Y), "#39b6ff"); } }));
     }, pieces: [["iaSouveraine"]] }),
+  fixe("Phénix à réacteurs", "legendaire", { metal: .5, graine: 71, skin(p) {
+      const rouge = "c42a1f", or = "f5b74a";
+      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partieP(n, rouge, { t: 3 }));
+      p.partieP("chapeau", rouge, { t: 5, rivets: false });
+      { const [X, Y] = p.origine("chapeau", "avant"); p.finRect(X + 3, Y + 13, 34, 12, "#d99a2a"); p.finRect(X + 4, Y + 14, 32, 3, "#ffe08a"); p.finRect(X + 3, Y + 24, 34, 1, "#7a3a10"); }
+      // plumes en chevrons sur les bras et flammes qui montent des bottes
+      ["brasD", "brasG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) for (let k = 0; k < 4; k++) { const Y = (y + 2 + k * 2) * HD; for (let i = 0; i < w * HD; i++) p.fin(x * HD + i, Y + Math.abs(i - w * HD / 2) / 2, k % 2 ? "#f5b74a" : "#ff8a2a"); } }));
+      ["jambeD", "jambeG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.plaques(x, y + 10, w, 2, or, { rivets: false }); for (let i = 0; i < w * HD; i++) { const H = 6 + ((i * 7) % 11); p.finRect(x * HD + i, (y + 10) * HD - H, 1, H, i % 3 ? "#ff8a2a" : "#ffd23a"); } } }));
+      const [bx, by] = p.faceEntiere("torse", "avant"); for (let k = 0; k < 4; k++) { p.rect(bx + k, by + 2 + k, 1, 1, or); p.rect(bx + 7 - k, by + 2 + k, 1, 1, or); }
+    }, visageHD(f) {}, lueurSkin(p) {
+      const [X, Y] = p.origine("chapeau", "avant"); p.finRect(X + 4, Y + 14, 32, 10, "#f5b74a"); p.finRect(X + 4, Y + 14, 32, 2, "#fff0b0");
+    }, pieces: [["phenix"]] }),
   fixe("Colosse de lave", "legendaire", { echelle: 1.14, graine: 61, lueurI: 1.1, skin(p) {
       const base = new THREE.Color("#3a302c"), c = new THREE.Color();
       ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n, k) => Object.entries(faces(...PATRONS[n])).forEach(([cote, [x, y, w, h]], m) =>
