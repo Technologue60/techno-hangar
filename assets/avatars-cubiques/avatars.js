@@ -1245,12 +1245,13 @@ export const AVATARS = [
       p.partieP("tete", "1a2436", { t: 5, rivets: false });
       ["brasD", "brasG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) p.plaques(x, y + 9, w, 3, "7ff6ff", { rivets: false }); }));
       const [X, Y] = p.origine("torse", "avant"); p.finRect(X, Y, 32, 3, "#f5c518");
-    }, visageHD(f) { f(2, 6, 36, 30, "#0c1320"); f(3, 7, 34, 2, "#1c2a40"); },
+    }, visageHD(f) { f(2, 6, 36, 30, "#0c1320"); f(3, 7, 34, 2, "#1c2a40"); for (let y = 9; y < 35; y += 2) f(3, y, 34, 1, "#101a2a"); },
     lueurHD(f) {
-      // « IA » écrit en lumière sur l'écran du visage
-      const c = "#7ff6ff", b = "#e8fdff";
-      f(8, 12, 10, 3, c); f(11, 15, 4, 12, c); f(8, 27, 10, 3, c); f(12, 15, 2, 12, b);
-      f(24, 12, 6, 3, c); f(22, 14, 3, 16, c); f(29, 14, 3, 16, c); f(25, 20, 4, 3, c); f(23, 15, 1, 15, b); f(30, 15, 1, 15, b);
+      // « IA » en lettres fines, comme un logo sur l'écran du visage
+      const c = "#7ff6ff";
+      f(11, 13, 6, 2, c); f(13, 15, 2, 10, c); f(11, 25, 6, 2, c);
+      for (let k = 0; k < 14; k++) { const y = 13 + k, d = Math.round(k * .36); f(26 - d - 1, y, 2, 1, c); f(26 + d, y, 2, 1, c); }
+      f(23, 22, 7, 2, c);
       f(4, 4, 3, 3, "#f5c518"); f(33, 4, 3, 3, "#f5c518"); },
     lueurSkin(p) {
       const rnd = alea0(9);
