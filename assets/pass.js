@@ -44,7 +44,7 @@
     if (rest0) TH.rest = function (ch, op) { var p = rest0.apply(TH, arguments); return (!op || !op.method || op.method === "GET") ? p.then(cubiser) : p; };
   }
   function avatar3D(v, av, classe) {
-    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=41", location.href).href).then(function (M) {
+    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=42", location.href).href).then(function (M) {
       var a = M.AVATARS.filter(function (x) { return x.id === av.cube; })[0]; if (!a) { v.remove(); return; }
       M.vue(v, { distance: 14.5, libre: true, axe: true, tete: true, bascule: function (t) { v.title = t ? "Clique pour le voir en entier" : "Clique pour revenir à la tête"; } }).montrer(a.spec({ genre: "garcon", classe: COURT[classe] ? classe : "terminale-sti2d" }), a.rarete);
     }).catch(function () { v.remove(); });

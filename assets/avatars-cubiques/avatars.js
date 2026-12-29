@@ -794,8 +794,12 @@ const PIECES = {
     const plaque = metal("8a909c", .3);
     const k = []; for (let y = 24; y < 34; y++) for (let z = -5; z < 5; z++) k.push([5, y, z]);
     for (let x = 0; x < 5; x++) for (let z = -5; z < 5; z++) k.push([x, 34, z]);
+    for (let x = 0; x < 6; x++) for (let y = 24; y < 35; y++) k.push([x, y, -6]);          // arrière du crâne en métal
     r.T(voxels(k, plaque));
-    const ch = []; for (let x = -5; x < 0; x++) for (let z = -5; z < 5; z++) ch.push([x, 34, z]); for (let y = 30; y < 34; y++) for (let z = -5; z < 5; z++) ch.push([-6, y, z]);
+    const riv = []; [[1, 26], [4, 26], [1, 32], [4, 32]].forEach(([x, y]) => riv.push([x, y, -6.35])); r.T(voxels(riv, metal("5a606a", .3), .5));
+    r.T(pave(.4, 6, .3, 2.3, 27, -6.25, lum("39e6ff", 1.2)));
+    const ch = []; for (let x = -5; x < 0; x++) for (let z = -5; z < 5; z++) ch.push([x, 34, z]); for (let y = 27; y < 34; y++) for (let z = -5; z < (y < 30 ? 1 : 5); z++) ch.push([-6, y, z]);
+    for (let x = -6; x < 0; x++) for (let y = 27; y < 35; y++) ch.push([x, y, -6]);          // cheveux à l'arrière
     r.T(voxels(ch, mat("1a1a1f")));
     const tubes = lum("39e6ff", 1.5);
     r.P.add(pave(.6, 9, .4, -3, 13, 2.05, tubes), pave(.6, 6, .4, -1.5, 16, 2.05, tubes), pave(3.6, .6, .4, -3, 22, 2.05, tubes));
