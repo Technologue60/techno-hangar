@@ -1039,20 +1039,6 @@ const PIECES = {
     const DEG = ["6a0c08", "a8140a", "d8280e", "f04a0a", "ff7a0a", "ffa20a", "ffc81a", "ffe066"];
     // une plume = tige + 3 tronçons de couleur qui s'éclaircissent vers la pointe
     const fairePlume = (L, w, depart = 1) => { const g = new THREE.Group(); const n = 4; for (let k = 0; k < n; k++) { const ww = w * (1 - k * .18); g.add(pave(ww, L / n + .05, .4, -ww / 2, k * L / n, -.2, plume(DEG[Math.min(7, depart + k * 2)], .9 + k * .35))); } return g; };
-    // tête : casque rond fermé, grande visière noire brillante, on ne voit pas le visage
-    r.tete.children.forEach((o) => { o.visible = false; });
-    const q = .5, rouge = mat("c42a1f", { roughness: .35, metalness: .25 }), noir = mat("07070a", { roughness: .08, metalness: .6 }), doré = mat("f2b02e", { roughness: .4, emissive: new THREE.Color("#6a3a00"), emissiveIntensity: .4 });
-    const dans = (x, y, z) => y >= 23.8 && Math.pow(x / 6.1, 2) + Math.pow((y - 29.6) / 6.3, 2) + Math.pow(z / 6.2, 2) <= 1;
-    const lots = { rouge: [], noir: [], dore: [], reflet: [] };
-    for (let x = -6.25; x <= 6.25; x += q) for (let y = 23.75; y <= 36.25; y += q) for (let z = -6.25; z <= 6.75; z += q) {
-      if (!dans(x, y, z)) continue;
-      if (![[q, 0, 0], [-q, 0, 0], [0, q, 0], [0, -q, 0], [0, 0, q], [0, 0, -q]].some(([a, b, c]) => !dans(x + a, y + b, z + c))) continue;
-      const c = [x - .25, y - .25, z - .25], vis = z > 1.2 && y > 25.6 && y < 32.4 && Math.abs(x) < 5.6;
-      const bord = z > .8 && ((Math.abs(y - 25.35) < .3 || Math.abs(y - 32.65) < .3) && Math.abs(x) < 5.8);
-      const reflet = vis && Math.abs((x + 2.2) - (y - 30.2) * -.9) < .3 && y > 28.4 && y < 31.8;
-      (y < 24.3 || bord ? lots.dore : reflet ? lots.reflet : vis ? lots.noir : lots.rouge).push(c);
-    }
-    r.T(voxels(lots.rouge, rouge, q)); r.T(voxels(lots.noir, noir, q)); r.T(voxels(lots.dore, doré, q)); r.T(voxels(lots.reflet, mat("4a4a5c", { roughness: .1 }), q));
     // ailes : rangées de plumes en éventail, des rémiges longues aux petites couvertures
     const ailes = [];
     [-1, 1].forEach((s) => {
@@ -1336,16 +1322,28 @@ export const AVATARS = [
   fixe("Phénix à réacteurs", "legendaire", { metal: .5, graine: 71, peau: "e5b48a", regard: "fronce", sourcils: "3a2414", bouche: "serre", skin(p) {
       const rouge = "c42a1f", or = "f5b74a";
       ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partieP(n, rouge, { t: 3 }));
-      // pilote sous la vitre : visage, cagoule de vol sombre
-      p.partie("tete", "2a1a1a");
-      { const [x, y] = p.faceEntiere("tete", "avant"); p.matiere(x + 1, y + 2, 8, 8, "e5b48a"); }
+      // casque cubique fermé : coque rouge, grande visière noire brillante qui fait le tour de l'avant
+      p.partie("tete", "c42a1f");
+      { const F = (x, y, w, h, c) => p.finRect(x, y, w, h, "#" + c);
+        ["avant", "gauche", "droite", "arriere", "haut"].forEach((c) => { const [x, y] = p.faceEntiere("tete", c), X = x * HD, Y = y * HD;
+          if (c === "haut") { F(X + 18, Y, 4, 40, "f2b02e"); return; }
+          F(X, Y + 36, 40, 4, "f2b02e"); F(X, Y + 36, 40, 1, "ffd27a");
+          if (c === "avant") {
+            F(X + 3, Y + 10, 34, 20, "0a0a0e"); F(X + 4, Y + 9, 32, 1, "0a0a0e"); F(X + 4, Y + 30, 32, 1, "0a0a0e");
+            F(X + 3, Y + 8, 34, 1, "f2b02e"); F(X + 3, Y + 31, 34, 1, "f2b02e");
+            for (let k = 0; k < 9; k++) { F(X + 8 + k, Y + 12 + k, 2, 1, "4a4a5c"); F(X + 13 + k, Y + 12 + k, 1, 1, "2e2e3a"); }
+            F(X + 30, Y + 12, 3, 1, "2e2e3a");
+          } else if (c !== "arriere") {
+            const avant = c === "gauche" ? 0 : 40 - 14;   // la visière tourne sur le bord avant des côtés
+            F(X + avant, Y + 10, 14, 20, "0a0a0e"); F(X + avant, Y + 8, 14, 1, "f2b02e"); F(X + avant, Y + 31, 14, 1, "f2b02e");
+            F(X + 18, Y + 18, 4, 4, "8a140c"); F(X + 19, Y + 19, 2, 2, "f2b02e");
+          } else { F(X + 18, Y + 4, 4, 32, "a8200f"); }
+        }); }
       // plumes en chevrons sur les bras et flammes qui montent des bottes
       ["brasD", "brasG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) for (let k = 0; k < 4; k++) { const Y = (y + 2 + k * 2) * HD; for (let i = 0; i < w * HD; i++) p.fin(x * HD + i, Y + Math.abs(i - w * HD / 2) / 2, k % 2 ? "#f5b74a" : "#ff8a2a"); } }));
       ["jambeD", "jambeG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.plaques(x, y + 10, w, 2, or, { rivets: false }); for (let i = 0; i < w * HD; i++) { const H = 6 + ((i * 7) % 11); p.finRect(x * HD + i, (y + 10) * HD - H, 1, H, i % 3 ? "#ff8a2a" : "#ffd23a"); } } }));
       const [bx, by] = p.faceEntiere("torse", "avant"); for (let k = 0; k < 4; k++) { p.rect(bx + k, by + 2 + k, 1, 1, or); p.rect(bx + 7 - k, by + 2 + k, 1, 1, or); }
-    }, visageHD(f) {
-      [[9, 1], [25, -1]].forEach(([x, c]) => { f(x, 17, 7, 5, "#ffffff"); f(x + (c > 0 ? 3 : 1), 17, 3, 5, "#3a5a8a"); f(x + (c > 0 ? 4 : 2), 18, 1, 3, "#0e0a08"); f(x - 1, 14, 9, 2, "#3a2414"); f(x + (c > 0 ? 5 : -1), 13, 3, 1, "#3a2414"); });
-      f(17, 23, 6, 3, "#d09a74"); f(15, 28, 10, 2, "#7a3a2a"); },
+    }, visageHD(f) {},
     pieces: [["phenix"]] }),
   fixe("Colosse de lave", "legendaire", { echelle: 1.14, graine: 61, lueurI: 1.1, skin(p) {
       const base = new THREE.Color("#3a302c"), c = new THREE.Color();
