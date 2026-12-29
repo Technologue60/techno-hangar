@@ -519,28 +519,9 @@ const PIECES = {
     [r.jambeG, r.jambeD].forEach((j) => j.add(pave(4.4, 2.4, 1, -2.2, -6, 1.6, metal("8a909c", .3))));
   },
   golem(r) {
-    const base = mat("173a2c", { roughness: .6, metalness: .2 }), or = metal("d9a441", .3, .7), puce = mat("0e0f12", { roughness: .4 });
-    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete && !o.isInstancedMesh) o.material = base; });
-    r.cubeTete.material = r.cubeTete.material.map((m, i) => i === 4 ? m : base);
-    // pistes dorées nettes sur le torse, les bras et les jambes
-    const k = [];
-    for (let y = 13; y < 23; y++) { k.push([-3, y, 2], [2, y, 2]); }
-    for (let x = -3; x < 3; x++) { k.push([x, 22, 2]); }
-    for (let x = -2; x < 2; x++) { k.push([x, 15, 2]); }
-    r.P.add(voxels(k, or, .55));
-    [r.jambeG, r.jambeD].forEach((j) => { const c = []; for (let y = -10; y < -2; y++) c.push([-.5, y, 2]); c.push([-1.5, -3, 2], [.5, -3, 2]); j.add(voxels(c, or, .55)); });
-    [r.brasG, r.brasD].forEach((g) => { g.add(pave(7, 5, 7, -3.5, -2.5, -3.5, base), pave(7.2, .6, 7.2, -3.6, -2.6, -3.6, or), pave(5.4, 4.4, 5.4, -2.7, -13.4, -2.7, base)); const c = []; for (let y = -9; y < -3; y++) c.push([-.5, y, 2]); g.add(voxels(c, or, .55)); });
-    // puces sur la poitrine avec leurs pattes
-    const leds = [];
-    [[-2.6, 18], [.6, 18]].forEach(([x, y], i) => {
-      r.P.add(pave(2, 2, .5, x, y, 2, puce));
-      for (let q = 0; q < 3; q++) r.P.add(pave(.3, .6, .3, x + .2 + q * .7, y - .6, 2.1, or), pave(.3, .6, .3, x + .2 + q * .7, y + 2, 2.1, or));
-      const l = lum(i ? "ffd23a" : "39e6ff", 2); r.P.add(pave(.6, .6, .3, x + .7, y + .7, 2.5, l)); leds.push(l);
-    });
-    r.anims.push((t) => { leds.forEach((m, i) => { m.emissiveIntensity = ((t * 1.6 + i * .8) % 1.6) < .4 ? 3 : .6; }); });
-    r.T(pave(3, 2, .5, -1.5, 32, 5, puce)); r.T(pave(3.4, .4, .3, -1.7, 31.6, 5.2, or));
-    const orbite = new THREE.Group(); orbite.position.y = 2.4; r.P.add(orbite);
-    for (let i = 0; i < 4; i++) { const p = pave(2, .5, 1.4, -1, -.25, -.7, i % 2 ? puce : lum("39e6ff", 1)); const a = i * Math.PI / 2; p.position.set(Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2); orbite.add(p); }
+    // seules les puces en orbite restent en volume ; tout le reste est peint dans le skin
+    const puce = mat("0e0f12", { roughness: .4 }), orbite = new THREE.Group(); orbite.position.y = 2.4; r.P.add(orbite);
+    for (let i = 0; i < 4; i++) { const p = pave(2, .5, 1.4, -1, -.25, -.7, i % 2 ? puce : lum("39e6ff", 1)); const a = i * Math.PI / 2; p.position.set(Math.cos(a) * 1.25, 0, Math.sin(a) * 1.25); orbite.add(p); }
     r.anims.push((t, dt) => { orbite.rotation.y += dt * .9; orbite.children.forEach((p, i) => { p.rotation.y += dt * 2; p.position.y = Math.sin(t * 1.5 + i) * .22; }); });
   },
   chapeauMagicienne(r) {
@@ -801,7 +782,26 @@ export const AVATARS = [
     lueur: (px) => { px(6, 4, "ff3b3b"); px(7, 4, "ff3b3b"); px(6, 5, "ff3b3b"); px(7, 5, "ff3b3b"); },
     haut: "2a2d36", bas: "2a2d36", chaussures: "17151c", finitions: { haut: { metalness: .5, roughness: .45 } },
     pieces: [["cyborg"], ["brasBionique", "D", "ff3b3b"]] }),
-  fixe("Golem de circuits", "epique", { peau: "173a2c", haut: "173a2c", bas: "173a2c", chaussures: "173a2c", gants: "173a2c", echelle: 1.1, regard: "aucun", bouche: "aucune", visage: verreFace("173a2c", (px) => { for (const x of [1, 2, 3, 6, 7, 8]) px(x, 4, "0a0c0b"); px(2, 5, "0a0c0b"); px(7, 5, "0a0c0b"); for (let x = 3; x < 7; x++) px(x, 7, "0a0c0b"); }), lueur: (px) => { px(2, 4, "ffd23a"); px(7, 4, "ffd23a"); for (let x = 4; x < 6; x++) px(x, 7, "39e6ff"); }, lueurI: 2.4, pieces: [["golem"]] }),
+  fixe("Golem de circuits", "epique", { echelle: 1.1, metal: .2, graine: 31, skin(p) {
+      const pcb = "1f4d38", or = "c9a24a", noir = "121417";
+      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partie(n, pcb));
+      // pistes dorées : droites, en équerre, avec des pastilles
+      const pistes = (x, y, w, h, graine) => { const rnd = alea0(graine); for (let k = 0; k < Math.max(1, Math.floor(w * h / 18)); k++) {
+        const px = x + Math.floor(rnd() * w), py = y + Math.floor(rnd() * h), l = 2 + Math.floor(rnd() * 4), hor = rnd() < .5;
+        for (let q = 0; q < l; q++) { const a = hor ? px + q : px, b = hor ? py : py + q; if (a < x + w && b < y + h) p.px(a, b, or); }
+        p.px(Math.min(px + (hor ? l : 0), x + w - 1), Math.min(py + (hor ? 0 : l), y + h - 1), "f2d27a"); } };
+      ["torse", "brasD", "brasG", "jambeD", "jambeG", "tete"].forEach((n, k) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h], f) => { if (!(n === "tete" && f === 3) && !(n === "torse" && f === 3)) pistes(x, y, w, h, 7 + k * 13 + f); }));
+      // processeur au centre de la poitrine
+      const [bx, by] = p.face("torse", "avant"); p.rect(bx + 1, by + 2, 6, 6, noir);
+      for (let q = 0; q < 6; q += 2) { p.px(bx + 1 + q, by + 1, or); p.px(bx + 1 + q, by + 8, or); }
+      p.rect(bx + 2, by + 3, 4, 4, "24272c");
+      // visage : orbites sombres
+      const [fx, fy] = p.face("tete", "avant"); p.rect(fx, fy + 2, 8, 1, "173a2a"); p.rect(fx + 1, fy + 3, 2, 1, noir); p.rect(fx + 5, fy + 3, 2, 1, noir); p.rect(fx + 2, fy + 6, 4, 1, noir);
+      ["jambeD", "jambeG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) p.matiere(x, y + 10, w, 2, "163a2a"); }));
+    }, lueurSkin(p) {
+      const [fx, fy] = p.face("tete", "avant"); p.rect(fx + 1, fy + 3, 2, 1, "ffd23a"); p.rect(fx + 5, fy + 3, 2, 1, "ffd23a"); p.rect(fx + 3, fy + 6, 2, 1, "39e6ff");
+      const [bx, by] = p.face("torse", "avant"); p.rect(bx + 3, by + 4, 2, 2, "39e6ff");
+    }, pieces: [["golem"]] }),
   fixe("Magicienne de l'électricité", "epique", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "leve", sourcils: "8fb8d6", cheveux: "long", cheveuxCouleur: "bfe6ff", chapeau: true, haut: "4a2f9a", manches: "4a2f9a", robe: "4a2f9a", ourlet: "e0b84a", finitions: { ourlet: { metalness: .8, roughness: .3 } },
     pieces: [["chapeauMagicienne"], ["baton"]] }),
   fixe("Pilote de méca", "epique", { peau: "9a6440", bouche: "serre", regard: "fronce", sourcils: "0e0a08", haut: "f07b2a", manches: "f07b2a", bas: "f07b2a", chaussures: "2a2d36", gants: "2a2d36", chapeau: true, pieces: [["pilote"]] }),
