@@ -972,9 +972,38 @@ export const AVATARS = [
       ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partie(n, acier));
       // casque (couche extérieure de la tête)
       p.partie("chapeau", acier);
-      const [hx, hy] = p.face("chapeau", "avant");
-      p.rect(hx + 1, hy + 3, 6, 1, "15161a"); p.rect(hx + 3, hy + 4, 2, 3, "15161a"); p.px(hx + 1, hy + 6, sombre); p.px(hx + 6, hy + 6, sombre);
-      const [tx, ty] = p.face("chapeau", "haut"); p.rect(tx + 3, ty, 2, 8, or);
+      { const F = (x, y, w, h, c) => p.finRect(x, y, w, h, "#" + c);
+        const rivet = (x, y) => { F(x, y, 2, 2, "4a505c"); F(x, y, 1, 1, "e4e9ef"); };
+        const roue = (cx, cy, R, n, trou) => engrenage(R, n, trou).forEach(([a, b]) => { const d = Math.hypot(a, b); F(cx + a, cy + b, 1, 1, d > R - .5 ? "8a6420" : (a + b < -1 ? "f2d27a" : "d9a441")); });
+        ["avant", "arriere", "gauche", "droite"].forEach((c) => { const [x, y] = p.faceEntiere("chapeau", c), X = x * HD, Y = y * HD;
+          // rebord bas et joints de plaques
+          F(X, Y + 37, 40, 3, "5f6773"); F(X, Y + 37, 40, 1, "c3cbd6");
+          if (c === "avant") {
+            // visière en T qui descend jusqu'en bas
+            F(X + 4, Y + 12, 32, 1, "d9a441"); F(X + 4, Y + 19, 13, 1, "8a6420"); F(X + 23, Y + 19, 13, 1, "8a6420");
+            F(X + 3, Y + 12, 1, 8, "d9a441"); F(X + 36, Y + 12, 1, 8, "8a6420");
+            F(X + 16, Y + 19, 1, 21, "d9a441"); F(X + 23, Y + 19, 1, 21, "8a6420");
+            F(X + 4, Y + 13, 32, 6, "0b0c0f"); F(X + 17, Y + 19, 6, 21, "0b0c0f");
+            F(X + 4, Y + 18, 13, 1, "22252c"); F(X + 23, Y + 18, 13, 1, "22252c"); F(X + 17, Y + 38, 6, 2, "22252c");
+            F(X + 9, Y + 15, 3, 1, "3a2a10"); F(X + 28, Y + 15, 3, 1, "3a2a10");
+            [[3, 11], [36, 11], [3, 20], [36, 20], [14, 26], [24, 26], [14, 34], [24, 34]].forEach(([u, v]) => rivet(X + u, Y + v));
+            // trous d'aération sur les joues
+            for (let j = 0; j < 3; j++) for (let i = 0; i < 3; i++) { [[6, 24], [27, 24]].forEach(([u, v]) => { F(X + u + i * 3, Y + v + j * 3, 2, 2, "0b0c0f"); F(X + u + i * 3, Y + v + j * 3 + 2, 2, 1, "c3cbd6"); }); }
+            // engrenage sur le front
+            roue(X + 20, Y + 6, 4.2, 8, 1.4); F(X + 19, Y + 5, 2, 2, "2a2e36");
+            // éraflures
+            [[8, 4], [9, 5], [10, 6], [30, 30], [31, 31], [33, 8], [34, 9]].forEach(([u, v]) => F(X + u, Y + v, 1, 1, "d7dee6"));
+          } else if (c === "arriere") {
+            [12, 27].forEach((u) => { F(X + u, Y, 1, 37, "5f6773"); F(X + u + 1, Y, 1, 37, "c3cbd6"); [6, 18, 30].forEach((v) => rivet(X + u + 3, Y + v)); });
+          } else {
+            F(X, Y + 22, 40, 1, "5f6773"); F(X, Y + 23, 40, 1, "c3cbd6");
+            roue(X + 20, Y + 22, 6.2, 8, 2.2); F(X + 18, Y + 20, 4, 4, "2a2e36"); F(X + 18, Y + 20, 2, 1, "8d97a5");
+            [[4, 6], [34, 6], [4, 32], [34, 32]].forEach(([u, v]) => rivet(X + u, Y + v));
+          }
+        });
+        const [tx, ty] = p.faceEntiere("chapeau", "haut"), TX = tx * HD, TY = ty * HD;
+        F(TX + 17, TY, 6, 40, "d9a441"); F(TX + 17, TY, 1, 40, "f2d27a"); F(TX + 22, TY, 1, 40, "8a6420"); for (let j = 4; j < 40; j += 9) rivet(TX + 19, TY + j);
+      }
       // tabard bleu avec engrenage
       [["veste", "avant"], ["veste", "arriere"]].forEach(([n, c]) => { const [x, y] = p.face(n, c); p.matiere(x + 1, y, 6, 12, bleu); p.rect(x + 1, y, 6, 1, or);
         if (c === "avant") { [[3, 3], [4, 3], [2, 4], [5, 4], [2, 5], [5, 5], [3, 6], [4, 6], [3, 2], [4, 7], [1.99, 4.5]].forEach(([a, b]) => p.px(x + Math.floor(a), y + b, or)); p.px(x + 3, y + 4, "f2d27a"); p.px(x + 4, y + 5, "f2d27a"); } });
