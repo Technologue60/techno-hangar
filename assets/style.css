@@ -427,3 +427,40 @@ a.lien-eleve:hover { color: var(--accent); }
 .apercu-bande .ap-comme { display: inline-flex; align-items: center; gap: .4rem; font-size: .8rem; }
 .apercu-bande .ap-eleve { font: inherit; font-size: .8rem; padding: .15rem .4rem; border-radius: 6px; background: #1a1205; color: #f5b74a; border: 1px solid #1a1205; max-width: 11rem; }
 @media (max-width: 560px) { .apercu-bande .ap-comme > span { display: none; } .apercu-bande .ap-eleve { max-width: 7.5rem; } }
+
+/* En-tête sobre (proposition du 29/12) : onglets texte soulignés, marque sans boîte, compte discret */
+header.top .top-in { gap: 1.6rem; }
+header.top .brand { gap: .6rem; font-family: "Chakra Petch", var(--font, sans-serif); font-weight: 600; font-size: 1.05rem; letter-spacing: .01em; }
+header.top .brand .marque { width: 22px; height: 22px; background: none; border: 0; box-shadow: none; border-radius: 0; }
+header.top .brand .marque svg { width: 22px; height: 22px; }
+header.top .brand:hover { color: var(--text); opacity: .85; }
+
+/* Onglets : du texte, et un trait sous l'onglet ouvert, collé au bas de la barre */
+header.top .nav { gap: 1.4rem; align-self: stretch; align-items: stretch; }
+header.top .nav a { display: flex; align-items: center; padding: 0; border-radius: 0; background: none !important; box-shadow: none !important;
+  color: var(--muted); font-weight: 500; position: relative; transition: color .15s; }
+header.top .nav a:hover { color: var(--text); }
+header.top .nav a.actif { color: var(--text); }
+header.top .nav a.actif::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--text); }
+header.top .nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+
+/* Mode clair/sombre : simple icône, à droite avec le compte */
+header.top .amb { order: 5; }
+header.top .amb-btn { background: none; border: 0; box-shadow: none; color: var(--muted); }
+header.top .amb-btn:hover { color: var(--text); }
+header.top .tools { order: 6; gap: .9rem; }
+
+/* Compte : avatar + prénom sans pilule ; déconnexion en lien discret */
+header.top .pa-bulle { background: none; border: 0; box-shadow: none; padding: 0; gap: .5rem; }
+header.top .pa-bulle-pts { display: none; }
+header.top .tools > .btn { background: none; border: 0; box-shadow: none; color: var(--muted); padding: .3rem 0; font-weight: 500; }
+header.top .tools > .btn:hover { color: var(--text); }
+
+/* Fil d'Ariane et puce devant le titre de classe : retirés (les onglets disent déjà où on est) */
+.fil { display: none; }
+
+@media (max-width: 700px) {
+  header.top .amb, header.top .tools { order: 0; }
+  header.top .tools { margin-left: auto; }
+  header.top .nav { order: 9; flex-basis: 100%; align-self: auto; min-height: 40px; }
+}

@@ -247,7 +247,7 @@
       visibles = [];
     }
     visibles.forEach(function (c) {
-      var a = el("a", { href: racine + c.id + "/index.html", texte: c.court });
+      var a = el("a", { href: racine + c.id + "/index.html", texte: acces.role === "eleve" ? "Activités" : c.court });
       if (c.id === classeCourante) a.className = "actif";
       nav.appendChild(a);
     });
