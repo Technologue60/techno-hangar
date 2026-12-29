@@ -657,7 +657,7 @@
         cad,
         el("div", { class: "pr-id" }, [
           el("h1", { texte: (eleve.prenom || "") + " " + (eleve.nom || "") }),
-          ti ? el("div", { class: "pr-titre r-" + ti.rarete, texte: ti.nom }) : el("div", { class: "pr-titre vide-t", texte: moiMeme ? "Choisis un titre dans ta collection" : "Sans titre" }),
+          ti ? el("div", { class: "pr-titre r-" + ti.rarete, texte: ti.nom }) : null,
           el("div", { class: "pr-classe", texte: classeNom })
         ]),
         el("div", { class: "pr-trophees" }, [
@@ -679,7 +679,7 @@
       var nbB = (p.recompenses || []).filter(function (r) { return r.type === "badge"; }).length;
       var nbO = (p.recompenses || []).filter(function (r) { return r.type === "badge" && possede(r.id); }).length;
       cov.appendChild(el("div", { class: "pr-bas" }, [
-        el("div", {}, [el("div", { class: "pr-lab", texte: "Vitrine · " + nbO + " / " + nbB + " badges" }), vit]),
+        el("div", {}, [vit]),
         moiMeme ? el("button", { class: "btn pr-perso", type: "button", texte: "🎨 Personnaliser" }) : null
       ]));
       var bp = cov.querySelector(".pr-perso"); if (bp) bp.onclick = function () { ongletColl = "banniere"; aller("collection"); };
@@ -740,10 +740,9 @@
       var sec = el("section", { class: "ps-bq" + (j.dispo ? " bq-dispo" : ""), id: "boutique" });
       sec.appendChild(el("div", { class: "bq-tete" }, [jetonIco(44), el("div", {}, [
         el("b", { texte: "Boutique" }),
-        el("small", { texte: moiMeme ? (j.dispo ? "Tu as " + j.dispo + " jeton" + (j.dispo > 1 ? "s" : "") + " à échanger." : "Gagne des jetons sur certains paliers du pass.") + " Tes points ne sont jamais dépensés."
-          : j.dispo + " jeton" + (j.dispo > 1 ? "s" : "") + " disponible" + (j.dispo > 1 ? "s" : "") })]),
+      ]),
         el("span", { class: "bq-solde" + (j.dispo ? " on" : "") }, [el("b", { texte: j.dispo }), el("small", { texte: j.dispo > 1 ? "jetons" : "jeton" })])]));
-      if (!arts.length) { sec.appendChild(el("p", { class: "bq-vide", texte: "La boutique ouvre bientôt. Tes jetons se gagnent en avançant dans ton pass : garde-les, tu pourras les échanger dès l'arrivée des premiers articles." })); return sec; }
+      if (!arts.length) { sec.appendChild(el("p", { class: "bq-vide", texte: "Bientôt disponible" })); return sec; }
       var filtres = el("div", { class: "bq-filtres" }), grille = el("div", { class: "bq-grille" }), etat = el("p", { class: "ps-info bq-etat" });
       etat.hidden = true;
       function puces(titre, cle, liste) {
@@ -876,8 +875,7 @@
       var vitrine = (p.vitrine || []).slice();
       var obt = badges.filter(function (b) { return possede(b.id); }).length;
       corps.appendChild(el("div", { class: "bg-tete" }, [
-        el("div", {}, [el("h2", { texte: obt + " / " + badges.length + " badges" }),
-          el("small", { texte: moiMeme ? "Clique sur un badge obtenu pour l'ajouter ou le retirer de ta vitrine (5 maximum)." : "Badges obtenus par l'élève." })]),
+        el("div", {}, [el("h2", { texte: obt + " / " + badges.length + " badges" })]),
         el("div", { class: "pa-barre bg-barre" }, [el("i", { style: "width:" + (badges.length ? obt / badges.length * 100 : 0) + "%" })])
       ]));
       var groupes = {}, ordre = [];
@@ -927,7 +925,7 @@
       });
       corps.appendChild(ob);
       var aides = { avatar: "ton portrait, visible par toute la classe", titre: "affiché sous ton nom, il donne aussi ton curseur de souris de la même rareté", ornement: "le cadre autour de ton avatar et de ta fiche quand on te survole", banniere: "le fond de ton profil et de ta fiche ; elle donne aussi le cadre de ton avatar, de la même rareté" };
-      if (moiMeme) corps.appendChild(el("p", { class: "aide", texte: "Clique sur un objet débloqué pour l'équiper : " + aides[ongletColl] + "." }));
+
       var grille = el("div", { class: "pa-grille" + (ongletColl === "banniere" ? " larges" : "") });
       var ordreR = { commun: 0, rare: 1, epique: 2, legendaire: 3, holo: 4 };
       (p.recompenses || []).filter(function (r) { return r.type === ongletColl; })
@@ -1136,7 +1134,7 @@
     function compteurSerie() {
       var act = D.hud && D.hud.serie != null ? D.hud.serie : 0, rec = Math.max(act, Number(((D.pass || {}).stats || {}).serie) || 0);
       return el("div", { class: "ps-serie" }, [el("span", { class: "ps-serie-f", texte: "🔥" }),
-        el("span", {}, [el("b", { texte: act + " jour" + (act > 1 ? "s" : "") + " de série" }), el("small", { texte: "question du jour · record " + rec + " j" })])]);
+        el("span", {}, [el("b", { texte: act + " jour" + (act > 1 ? "s" : "") + " de série" })])]);
     }
     function dessinerNouveau() {
       zone.innerHTML = "";
@@ -1187,7 +1185,7 @@
         el("span", { class: "ps-tx" }, [
           el("span", { class: "ps-h" }, [el("b", { texte: "Rang " + (ri + 1) + " · " + NOMS_RANGS[ri] }), el("span", { class: "ps-chiffre", texte: suiv ? nb(perf) + " / " + nb(suiv) : nb(perf) + " pts" })]),
           el("span", { class: "ps-jauge" }, [el("i", { style: "width:" + (suiv ? Math.min(100, (perf - se[ri]) / (suiv - se[ri]) * 100) : 100) + "%" })]),
-          el("small", { texte: suiv ? "Performance · encore " + nb(suiv - perf) + " pts pour " + NOMS_RANGS[ri + 1] : "Rang maximum atteint" })]),
+        ]),
         chev()]);
       tR.onclick = function () { ouvrir("rang"); };
       if (!SANS_RANG) zone.appendChild(tR);
@@ -1203,8 +1201,7 @@
       var tA = el("button", { class: "ps-tuile", type: "button" }, [anneau,
         el("span", { class: "ps-tx" }, [
           el("span", { class: "ps-h" }, [el("b", { texte: ANNUEL ? "Activités de l'année" : "Activités de la saison" }), el("span", { class: "ps-chiffre", texte: fait + " / " + tot })]),
-          el("span", { class: "ps-jauge" }, [el("i", { style: "width:" + (tot ? fait / tot * 100 : 0) + "%" })]),
-          ANNUEL ? null : el("small", { texte: (resume.join(" · ") || "Aucune activité en ligne pour cette saison") + (s.points != null ? " · pass " + nb(s.points) + " pts" : "") })]),
+          el("span", { class: "ps-jauge" }, [el("i", { style: "width:" + (tot ? fait / tot * 100 : 0) + "%" })])]),
         chev()]);
       tA.onclick = function () { ouvrir("saison"); };
       zone.appendChild(tA);
@@ -1216,8 +1213,7 @@
         el("span", { class: "ps-ic-t" }, [dern ? badge(dern, 50) : badge({ rarete: "commun", symbole: "ic:etoile" }, 50, true)]),
         el("span", { class: "ps-tx" }, [
           el("span", { class: "ps-h" }, [el("b", { texte: "Badges" }), el("span", { class: "ps-chiffre", texte: ob.length + " / " + bs.length })]),
-          dern ? el("small", { class: "ps-dern" }, [document.createTextNode("Dernier : " + dern.nom + " "), el("span", { class: "ps-rar r-" + dern.rarete, texte: (RARETES[dern.rarete] || "") + " · " + dern.pct + " %" })])
-            : el("small", { texte: mode().badges === "pass-perf" ? "Pas encore de badge" : "Pas encore de badge : termine une activité !" })]),
+        ]),
         chev()]);
       tB.onclick = function () { ouvrir("badges"); };
       if (BADGES_BIENTOT) {
