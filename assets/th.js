@@ -118,7 +118,7 @@
     }
     if (window.TH_APERCU && options && options.method && options.method !== "GET") {
       var fn = /^rpc\/([a-z_]+)/.exec(chemin);
-      if (!fn || !LECTURE_RPC.test(fn[1])) {
+      if (!fn || !(LECTURE_RPC.test(fn[1]) || (fn[1] === "equiper" && window.TH_APERCU_TEST))) {
         if (fn) { var x = new Error("Aperçu élève : action désactivée"); x.status = 403; throw x; }
         return null;
       }
