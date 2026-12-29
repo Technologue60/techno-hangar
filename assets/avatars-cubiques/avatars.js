@@ -707,8 +707,17 @@ const PIECES = {
   },
   capucheRelevee(r, c) {
     const m = mat(c);
-    r.T(pave(12, 2, 12.5, -6, 34, -6.5, m)); r.T(pave(1, 10, 12.5, -7, 25, -6.5, m)); r.T(pave(1, 10, 12.5, 6, 25, -6.5, m)); r.T(pave(12, 11, 1, -6, 24, -7.5, m));
-    r.T(pave(12.2, .35, .4, -6.1, 35.7, 5.9, lum("2fd39a", 1.6)));
+    const ombre = mat("101118"), vert = lum("2fd39a", 1.4);
+    // coque qui enveloppe la tête et les cheveux (intérieur 11,4 > couche de cheveux 10,6)
+    r.T(pave(12.6, 1.2, 12.4, -6.3, 34.7, -6.4, m));
+    r.T(pave(.9, 11.2, 12.4, -6.6, 23.5, -6.4, m)); r.T(pave(.9, 11.2, 12.4, 5.7, 23.5, -6.4, m));
+    r.T(pave(12.6, 11.2, .9, -6.3, 23.5, -6.7, m));
+    // bord avant épais qui encadre le visage, ombre à l'intérieur
+    r.T(pave(1.4, 11.2, 1, -6.6, 23.5, 5.5, m)); r.T(pave(1.4, 11.2, 1, 5.2, 23.5, 5.5, m)); r.T(pave(13.2, 1.8, 1, -6.6, 33.6, 5.5, m));
+    r.T(pave(.3, 9.6, .9, -5.25, 23.9, 5.4, ombre)); r.T(pave(.3, 9.6, .9, 4.95, 23.9, 5.4, ombre)); r.T(pave(10.2, .3, .9, -5.1, 33.3, 5.4, ombre));
+    r.T(pave(13.2, .3, .2, -6.6, 33.6, 6.45, vert));
+    // le tissu retombe dans le dos et sur les épaules
+    r.P.add(pave(9.6, 4, 1.2, -4.8, 20.4, -3.4, m), pave(10.4, 1.4, 5, -5.2, 22.8, -2.6, m));
   },
   ecranCode(r) {
     const tex = canvasTex(24, 16, () => {}); const { g } = tex.userData;
