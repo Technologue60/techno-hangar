@@ -339,40 +339,27 @@ const PIECES = {
   },
   bandesBras(r, c) { [r.brasG, r.brasD].forEach((g) => g.add(pave(4.3, 1, 4.3, -2.15, -3, -2.15, mat(c)))); r.P.add(pave(2, 2, .3, 1.6, 20.4, 2, mat("2a62c9")), pave(1, 1, .4, 2.1, 20.9, 2.05, mat("f4f4f2"))); },
   heaumeEngrenages(r) {
-    const acier = metal("6f7884", .32), laiton = metal("d9a441", .3, .7);
+    const acier = metal("8a929e", .35, .75), laiton = metal("c9963a", .35, .6);
     r.T(pave(11, 11, 11, -5.5, 23.5, -5.5, acier));
-    r.T(pave(9, 1.2, .4, -4.5, 29, 5.5, mat("0d0d10"))); r.T(pave(1, 4, .4, -.5, 25, 5.5, mat("0d0d10")));
-    r.T(pave(11.2, .8, 11.2, -5.6, 32, -5.6, laiton)); r.T(pave(11.2, .8, 11.2, -5.6, 24, -5.6, laiton));
-    const cimier = new THREE.Group(); cimier.position.set(0, 38.5 * U, -.5 * U); cimier.rotation.y = Math.PI / 2;
-    const roue = new THREE.Group(); roue.add(voxels(engrenage(4, 8, 1.4).map(([a, b]) => [a - .5, b - .5, -.5]), laiton)); cimier.add(roue);
-    r.T(cimier);
-    r.anims.push((t, dt) => { roue.rotation.z += dt * .8; });
+    r.T(pave(8, 1, .4, -4, 29, 5.5, mat("141418"))); r.T(pave(1, 3.4, .4, -.5, 25.6, 5.5, mat("141418")));
+    r.T(pave(1.2, 2, 9, -.6, 34.5, -4.5, laiton));
   },
   armureEngrenages(r) {
-    const acier = metal("6f7884", .32), sombre = metal("3a3f48", .45, .6), laiton = metal("d9a441", .3, .7);
-    // plastron sombre + grand engrenage qui tourne
-    r.P.add(pave(8.4, 9, .6, -4.2, 14, 2, sombre));
-    const coeur = new THREE.Group(); coeur.position.set(0, 18.5 * U, 2.7 * U); r.P.add(coeur);
-    coeur.add(voxels(engrenage(3.4, 8, 1.2).map(([a, b]) => [a - .5, b - .5, -.5]), laiton), pave(1.6, 1.6, 1, -.8, -.8, -.2, lum("ffb03a", 1.4)));
-    r.anims.push((t, dt) => { coeur.rotation.z -= dt * .6; });
-    r.P.add(pave(8.2, 1, 4.2, -4.1, 12, -2.1, laiton));
-    // épaulières avec engrenage sur le côté
-    [[r.brasG, -1], [r.brasD, 1]].forEach(([g, s]) => {
-      g.add(pave(6, 3, 6, -3, -1, -3, acier), pave(6.2, .6, 6.2, -3.1, -1.2, -3.1, laiton));
-      const roue = new THREE.Group(); roue.position.set(s * 3.2 * U, .5 * U, 0); roue.rotation.y = Math.PI / 2;
-      roue.add(voxels(engrenage(2.4, 6, .9).map(([a, b]) => [a - .5, b - .5, -.5]), laiton)); g.add(roue);
-      r.anims.push((t, dt) => { roue.rotation.z += s * dt * 1.2; });
-    });
-    // bouclier rond sur l'avant-bras gauche, tourné vers l'avant
+    const acier = metal("8a929e", .35, .75), laiton = metal("c9963a", .35, .6), tissu = mat("2a3f6e");
+    // tabard bleu avec un engrenage en laiton
+    r.P.add(pave(6, 15, .5, -3, 8, 2, tissu), pave(6, 15, .5, -3, 8, -2.5, tissu));
+    r.P.add(voxels(engrenage(2.2, 6, .9).map(([a, b]) => [a - .5, b + 18 - .5, 2.4]), laiton));
+    r.P.add(pave(8.4, 1, 4.4, -4.2, 13, -2.2, mat("3a2a1e")));
+    [r.brasG, r.brasD].forEach((g) => g.add(pave(5.4, 3, 5.4, -2.7, -1.2, -2.7, acier)));
+    // bouclier rond simple
     const b = new THREE.Group(); b.position.set(-.5 * U, -6.5 * U, 2.4 * U); b.rotation.y = -.25;
-    b.add(voxels(engrenage(5.6, 0, 0).map(([a, c]) => [a - .5, c - .5, -.6]), sombre));
-    b.add(voxels(engrenage(5, 8, 2.2).map(([a, c]) => [a - .5, c - .5, .4]), laiton));
-    b.add(pave(3.4, 3.4, 1.4, -1.7, -1.7, .2, acier), pave(1.4, 1.4, 1, -.7, -.7, 1.4, laiton));
+    b.add(voxels(engrenage(4.6, 0, 0).map(([a, c]) => [a - .5, c - .5, -.5]), tissu));
+    const bord = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; bord.push([Math.round(Math.cos(a) * 4.8) - .5, Math.round(Math.sin(a) * 4.8) - .5, -.3]); }
+    b.add(voxels(bord, acier), voxels(engrenage(1.8, 6, .7).map(([a, c]) => [a - .5, c - .5, .4]), laiton));
     r.brasG.add(b); r.poseG = -.15; r.tientG = true;
-    // épée tenue dans la main droite, lame vers l'avant
-    const m = main(r, "D", -.35, .25);
-    m.add(pave(1, 4, 1, -.5, -2.5, 2.2, mat("3a2418")), pave(1.6, 1.4, 1.6, -.8, -3.6, 1.9, laiton), pave(5, 1.2, 1.4, -2.5, 1.5, 2, laiton));
-    m.add(pave(1.4, 14, .5, -.7, 2.7, 2.45, metal("e8edf2", .18)), pave(.5, 12, .55, -.25, 3.2, 2.43, metal("ffffff", .1)));
+    // épée droite
+    const m = main(r, "D", -.35, .2);
+    m.add(pave(1, 4, 1, -.5, -2.5, 2.2, mat("3a2418")), pave(4, 1, 1.2, -2, 1.5, 2.1, laiton), pave(1.2, 12, .5, -.6, 2.5, 2.45, metal("dfe4ea", .2)));
   },
   barbe(r, c) {
     const k = []; for (let x = -5; x < 5; x++) { k.push([x, 24, 5], [x, 25, 5]); if (x < -2 || x > 1) k.push([x, 26, 5], [x, 27, 5]); }
@@ -551,19 +538,16 @@ const PIECES = {
     for (let i = 0; i < 4; i++) r.T(pave(1, 2.4 - i * .4, 1.4, -.5, 34.4 - i * 2.4, -6.8, or));
     r.P.add(pave(6, 6, .6, -3, 15, 2, or), pave(4, 2, .7, -2, 19, 2, feu));
     [r.brasG, r.brasD].forEach((g) => g.add(pave(6, 3.6, 6, -3, -1.6, -3, cr), pave(1, 2.4, 1, -.5, 2, -.5, or)));
-    const voileM = mat("ff5a2a", { emissive: new THREE.Color("#ff3a1a"), emissiveIntensity: .45, transparent: true, opacity: .78, side: THREE.DoubleSide });
-    const ailes = [];
-    [-1, 1].forEach((s) => {
-      const a = new THREE.Group(); a.position.set(s * 2.5 * U, 21 * U, -2.6 * U); r.P.add(a);
-      const bras = pave(14, 1.2, 1.2, s > 0 ? 0 : -14, -.6, -.6, or); a.add(bras);
-      for (let k = 0; k < 4; k++) {
-        const os = pave(1, 12 - k * 2, 1, -.5, -(12 - k * 2), -.5, or); os.position.x = s * (3 + k * 3.5) * U; os.rotation.z = s * (.15 + k * .12); a.add(os);
-        const voile = pave(3.4, 10 - k * 2, .3, s > 0 ? 0 : -3.4, -(10 - k * 2), -.15, voileM);
-        voile.position.x = s * (3.2 + k * 3.5) * U + (s > 0 ? 0 : 0); voile.position.y = -.6 * U; voile.rotation.z = s * (.15 + k * .12); a.add(voile);
-      }
-      ailes.push([a, s]);
+    const memb = mat("9a1f2a", { side: THREE.DoubleSide, roughness: .7 }), ailes = [];
+    [-1, 1].forEach((sg) => {
+      const a = new THREE.Group(); a.position.set(sg * 2 * U, 21 * U, -2.8 * U); r.P.add(a);
+      const x0 = (w) => sg > 0 ? 0 : -w;
+      a.add(pave(15, 1.4, 1.2, x0(15), -.2, -.6, or));
+      a.add(pave(14, 4, .6, x0(14), -4, -.3, memb), pave(11, 3, .6, x0(11) + sg * 1, -7, -.3, memb), pave(7, 3, .6, x0(7) + sg * 2, -10, -.3, memb));
+      a.add(pave(1.4, 1.4, 1.4, sg > 0 ? 14.6 : -16, .4, -.7, or));
+      ailes.push([a, sg]);
     });
-    r.anims.push((t) => { ailes.forEach(([a, s]) => { a.rotation.y = -s * (.15 + Math.sin(t * 2.2) * .25); a.rotation.z = s * Math.sin(t * 2.2) * .12; }); });
+    r.anims.push((t) => { ailes.forEach(([a, sg]) => { a.rotation.y = -sg * (.35 + Math.sin(t * 2) * .25); }); });
     const queue = new THREE.Group(); queue.position.set(0, 13 * U, -2 * U); r.P.add(queue);
     let parent = queue; const segs = [];
     for (let i = 0; i < 6; i++) { const sg = new THREE.Group(); sg.position.set(0, 0, i === 0 ? 0 : -3.2 * U); const w = 3.2 - i * .4; sg.add(pave(w, w, 3.4, -w / 2, -w / 2, -3.4, cr), pave(.8, 1.2, 1.6, -.4, w / 2, -2.4, or)); parent.add(sg); parent = sg; segs.push(sg); }
