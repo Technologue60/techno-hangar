@@ -1130,28 +1130,38 @@ const PIECES = {
   },
   samouraiMecha(r) {
     const sombre = mat("1c1f2a", { roughness: .45, metalness: .3 }), rouge = mat("b81d24", { roughness: .35, metalness: .15 }), or = mat("d9a441", { roughness: .35, metalness: .45 }), lame = lum("8ff4ff", 1.8);
-    // kabuto : bombe, visière, couvre-nuque en lames qui s'évasent
-    r.T(pave(11.4, 1.4, 11.4, -5.7, 34, -5.7, sombre)); r.T(pave(8.6, 1, 8.6, -4.3, 35.4, -4.3, sombre)); r.T(pave(1, .6, 9, -.5, 36.4, -4.5, or));
-    r.T(pave(12, .8, 2.2, -6, 33.4, 4.8, sombre)); r.T(pave(12, .3, 2.25, -6, 33.4, 4.8, or));
-    [[-6.2, 31.6, 12.4, 10.4], [-6.7, 29.8, 13.4, 11.2], [-7.2, 28, 14.4, 12]].forEach(([x, y, w, d], k) => {
-      r.T(pave(w, 1.6, 1, x, y, -d / 2 - .8, k % 2 ? rouge : sombre));
-      [-1, 1].forEach((sg) => r.T(pave(1, 1.6, d * .7, sg > 0 ? x + w - 1 : x, y, -d / 2 - .8, k % 2 ? rouge : sombre)));
+    // kabuto : bombe en gradins, couvre-nuque évasé, rabats latéraux retournés (fukigaeshi)
+    const sombre2 = mat("1c1f2a", { roughness: .5, metalness: .1 });
+    r.T(pave(11.2, 1.2, 11.2, -5.6, 34, -5.6, sombre2)); r.T(pave(9, 1, 9, -4.5, 35.2, -4.5, sombre2)); r.T(pave(6.4, .8, 6.4, -3.2, 36.2, -3.2, sombre2));
+    for (let k = 0; k < 5; k++) r.T(pave(.4, .4, .2, -.2 + (k - 2) * 2, 34.6, 5.6, or));             // rivets sur la bombe
+    r.T(pave(11.8, .7, 2.4, -5.9, 33.3, 4.6, sombre2)); r.T(pave(11.8, .25, 2.45, -5.9, 33.3, 4.6, or)); // visière
+    [[-6, 31.8, 12, 1], [-6.6, 30.1, 13.2, 1.6], [-7.2, 28.4, 14.4, 2.2]].forEach(([x, y, w, o], k) => {
+      const c = k % 2 ? rouge : sombre2; r.T(pave(w, 1.6, 1, x, y, -6.2 - o * .6, c));
+      [-1, 1].forEach((sg) => r.T(pave(1, 1.6, 9.5, sg > 0 ? x + w - 1 : x, y, -6.2 - o * .6, c)));
+      r.T(pave(w, .25, 1.05, x, y + 1.35, -6.2 - o * .6, or));
     });
-    // cimier : deux cornes plates dorées en V et un disque au centre
-    [-1, 1].forEach((sg) => { const g = new THREE.Group(); g.position.set(sg * .8 * U, 34.6 * U, 6 * U); g.rotation.z = -sg * .6; g.add(pave(.8, 7, .35, -.4, 0, -.17, or), pave(1.3, 1.3, .35, -.65, 6.6, -.17, or)); r.T(g); });
-    r.T(pave(2.6, 2.6, .5, -1.3, 33.8, 6.2, or)); r.T(pave(1.2, 1.2, .3, -.6, 34.5, 6.65, rouge));
+    [-1, 1].forEach((sg) => { const f = new THREE.Group(); f.position.set(sg * 6 * U, 30.6 * U, 3.6 * U); f.rotation.y = sg * .7; f.add(pave(sg > 0 ? 3.2 : -3.2, 3.4, .7, sg > 0 ? 0 : 0, 0, 0, rouge)); f.add(pave(sg > 0 ? 3.2 : -3.2, .3, .75, 0, 3.1, 0, or)); r.T(f); }); // fukigaeshi
+    // menpo : masque laqué rouge avec arête du nez et menton
+    r.T(pave(9, 5.4, .6, -4.5, 24, 5.1, rouge)); r.T(pave(1.6, 2.4, 1.2, -.8, 27, 5.5, rouge)); r.T(pave(6, 1, 1, -3, 24, 5.5, rouge));
+    for (let k = 0; k < 3; k++) r.T(pave(4, .3, .2, -2, 25.3 + k * .7, 5.72, mat("3a060a")));
+    [-1, 1].forEach((sg) => r.T(pave(1.8, .4, .3, sg > 0 ? 1.2 : -3, 26.6, 5.7, or)));
+    // kuwagata : deux longues cornes dorées recourbées et un disque
+    [-1, 1].forEach((sg) => { let g = new THREE.Group(); g.position.set(sg * 1 * U, 34.4 * U, 6.1 * U); g.rotation.z = -sg * .35; r.T(g);
+      [[.9, 3], [.75, 3], [.6, 2.6]].forEach(([w, L]) => { g.add(pave(w, L, .35, -w / 2, 0, -.17, or)); const n = new THREE.Group(); n.position.y = L * U; n.rotation.z = -sg * .3; g.add(n); g = n; }); });
+    r.T(pave(2.4, 2.4, .5, -1.2, 33.9, 6.3, or)); r.T(pave(1.1, 1.1, .3, -.55, 34.55, 6.75, rouge));
     // sode : grandes plaques d'épaule en lamelles
     [r.brasG, r.brasD].forEach((g, k) => { const sx = k ? 1 : -1, sode = new THREE.Group(); sode.position.set(sx * 2.4 * U, .6 * U, 0); sode.rotation.z = sx * .18; g.add(sode);
       for (let j = 0; j < 4; j++) { sode.add(pave(1, 1.7, 5.8, sx > 0 ? 0 : -1, -j * 1.8 - 1.7, -2.9, j % 2 ? rouge : sombre)); sode.add(pave(1.05, .25, 5.85, sx > 0 ? 0 : -1.05, -j * 1.8 - .25, -2.92, or)); } });
     // kusazuri : jupe de plaques autour des hanches
     [[-4.2, 2.1, 4, .7], [.2, 2.1, 4, .7], [-4.2, -2.8, 8.4, .7]].forEach(([x, z, w, d]) => { r.P.add(pave(w, 4.6, d, x, 7.6, z, rouge), pave(w, .5, d + .05, x, 11.7, z, or), pave(w, .3, d + .05, x, 9.6, z, sombre)); });
     [-1, 1].forEach((sg) => r.P.add(pave(.7, 4.6, 4, sg > 0 ? 4 : -4.7, 7.6, -2, rouge)));
-    // katana à lame d'énergie, tenu vers l'avant
-    const m = main(r, "D", -.35, 1.3);
-    m.add(pave(1, 4.4, 1, -.5, -2.8, 2.2, mat("2a1418")), pave(2.6, .5, 2.6, -1.3, 1.5, 1.4, or), pave(.6, 1, 1.2, -.3, 2, 2.1, sombre));
-    const lm = new THREE.Group(); lm.position.set(0, 3 * U, 2.7 * U); m.add(lm);
-    lm.add(pave(.45, 7, 1, -.22, 0, -.5, lame)); const lm2 = new THREE.Group(); lm2.position.y = 7 * U; lm2.rotation.x = .12; lm.add(lm2); lm2.add(pave(.45, 6, .9, -.22, 0, -.5, lame), pave(.45, 1.2, .5, -.22, 6, -.5, lame));
-    pulse(r, lame, 1.8, .5, 3.4);
+    // katana : lame d'acier légèrement courbe, fil clair (hamon), poignée tressée, tsuba dorée
+    const m = main(r, "D", -.35, 1.3), acier = mat("c9d2dc", { roughness: .2, metalness: .7 }), fil = mat("eef6ff", { emissive: new THREE.Color("#8fe8ff"), emissiveIntensity: .5, roughness: .15 });
+    for (let k = 0; k < 5; k++) m.add(pave(1, .8, 1, -.5, -2.8 + k * .9, 2.2, k % 2 ? mat("e8e4dc") : mat("16141a")));
+    m.add(pave(.8, .6, .8, -.4, -3.4, 2.3, or), pave(2.6, .4, 2.6, -1.3, 1.6, 1.4, or), pave(1, .8, 1.1, -.5, 2, 2.15, or));
+    let seg = new THREE.Group(); seg.position.set(0, 2.8 * U, 2.7 * U); m.add(seg);
+    [5, 5, 4].forEach((L, k) => { seg.add(pave(.35, L, .9, -.17, 0, -.55, acier), pave(.36, L, .25, -.18, 0, .3, fil)); const n = new THREE.Group(); n.position.y = L * U; n.rotation.x = .07; seg.add(n); seg = n; });
+    seg.add(pave(.35, 1.2, .6, -.17, 0, -.25, acier), pave(.36, 1, .25, -.18, 0, .3, fil));
     // réacteurs dorsaux et étincelles
     [-1.8, 1.8].forEach((x) => r.P.add(pave(2.4, 6, 2, x - 1.2, 15, -4.4, sombre), pave(2.6, .6, 2.2, x - 1.3, 14.6, -4.5, or), pave(1.6, 1, .3, x - .8, 18, -4.55, lum("39e6ff", 1.4))));
     particules(r, { parent: r.P, n: 14, taux: 8, duree: 1, origine: [0, 16, 5], etendue: [10, 10, 3], vitesse: [0, 2, 0], alea: [3, 3, 3], taille: .35, c1: "e0fbff", c2: "39b6ff", additif: true });
@@ -1473,7 +1483,7 @@ export const AVATARS = [
       ["brasD", "brasG", "jambeD", "jambeG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h !== 12) return; const X = x * HD, Y = y * HD, W = w * HD;
         F(X, Y + 20, W, 1, rouge); F(X, Y + 30, W, 1, rouge); F(X + W / 2 - 1, Y + 22, 2, 6, or); }));
       // tête : masque de métal sur le bas du visage
-      { const [x, y] = p.faceEntiere("tete", "avant"), X = x * HD, Y = y * HD; F(X, Y, 40, 40, "151821"); F(X + 4, Y + 22, 32, 14, "2a2e38"); for (let k = 0; k < 4; k++) F(X + 10, Y + 25 + k * 3, 20, 1, "0e1016"); F(X + 4, Y + 22, 32, 1, "4a4e5a"); }
+      { const [x, y] = p.faceEntiere("tete", "avant"), X = x * HD, Y = y * HD; F(X, Y, 40, 40, "151821"); }
     }, visageHD(f) { f(6, 14, 28, 5, "#050608"); },
     lueurHD(f) { f(8, 15, 9, 3, "#ff2a3a"); f(23, 15, 9, 3, "#ff2a3a"); f(10, 16, 4, 1, "#ffb0b8"); f(26, 16, 4, 1, "#ffb0b8"); },
     lueurSkin(p) { ["brasD", "brasG", "jambeD", "jambeG"].forEach((n) => { const [x, y] = faces(...PATRONS[n]).avant; p.finRect(x * HD + 2, y * HD + 40, 12, 1, "#39e6ff"); }); },
