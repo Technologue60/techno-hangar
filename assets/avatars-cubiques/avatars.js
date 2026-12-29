@@ -271,6 +271,7 @@ function corpsSkin(s) {
   P.add(boite(8, 12, 4, -4, 12, -2, "torse", base), boite(8, 12, 4, -4, 12, -2, "veste", ext, 1.05));
   const bras = (cote, nb, nm) => { const gr = new THREE.Group(); gr.position.set(cote * 6.15 * U, 23 * U, 0); gr.add(boite(4, 12, 4, -2, -12, -2, nb, base), boite(4, 12, 4, -2, -12, -2, nm, ext, 1.06)); P.add(gr); return gr; };
   r.brasG = bras(-1, "brasD", "mancheD"); r.brasD = bras(1, "brasG", "mancheG");
+  r.brasG.rotation.z = -.13; r.brasD.rotation.z = .13;   // bras légèrement écartés du corps
   const tete = new THREE.Group(); tete.position.y = 24 * U; P.add(tete); r.tete = tete;
   r.cubeTete = boite(10, 10, 10, -5, 0, -5, "tete", base); tete.add(r.cubeTete, boite(10, 10, 10, -5, 0, -5, "chapeau", ext, 1.1));
   r.T = (o) => { o.position.y -= 24 * U; tete.add(o); return o; };
@@ -383,6 +384,7 @@ function corps(s) {
     P.add(g); return g;
   };
   r.brasG = bras(-1); r.brasD = bras(1);
+  r.brasG.rotation.z = -.13; r.brasD.rotation.z = .13;
   const tete = new THREE.Group(); tete.position.y = 24 * U; P.add(tete); r.tete = tete;
   const face = materiauVisage(s, peau);
   const cube = new THREE.Mesh(geoPave(10, 10, 10), [peau, peau, peau, peau, face, peau]);
@@ -798,8 +800,8 @@ const PIECES = {
     const rnd = alea(61);
     // rochers empilés sur les épaules, joints de lave
     [[r.brasG, -1], [r.brasD, 1]].forEach(([g, sx]) => {
-      g.add(pave(6, 3.2, 6, -3, -.6, -3, roc[0]), pave(4.2, 2.4, 4.4, -2.4 + sx * .6, 2.4, -2.2, roc[1]), pave(2.4, 1.8, 2.6, -1.2 + sx * 1.2, 4.6, -1.5, roc[2]));
-      g.add(pave(6.1, .35, 6.1, -3.05, 2.3, -3.05, lave), pave(4.3, .3, 4.5, -2.45 + sx * .6, 4.5, -2.25, coeur));
+      g.add(pave(5, 2.4, 5, -2.5, -.4, -2.5, roc[0]), pave(3.2, 1.6, 3.4, -1.6 + sx * .4, 1.9, -1.7, roc[1]));
+      g.add(pave(5.1, .3, 5.1, -2.55, 1.8, -2.55, lave));
       // poings de pierre
       g.add(pave(5, 4.4, 5, -2.5, -12.6, -2.5, roc[0]), pave(5.1, .35, 5.1, -2.55, -10.4, -2.55, lave));
     });
