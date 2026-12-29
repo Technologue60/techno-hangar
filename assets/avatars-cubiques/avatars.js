@@ -782,6 +782,38 @@ const PIECES = {
     eclairs(r, b, [0, 22.9, 1.4], 9, "bfefff", 3);
     particules(r, { parent: b, n: 20, taux: 12, duree: .9, origine: [0, 22.9, 1.4], etendue: [3, 3, 3], vitesse: [0, 3, 0], alea: [10, 8, 10], taille: .45, c1: "e8faff", c2: "3a8cff", additif: true });
   },
+  roiTempetes(r) {
+    const eclat = lum("ffe14a", 2), argent = metal("d9a441", .3, .55), nuage = [mat("2e3442"), mat("444c5c"), mat("5d6678")], barbe = mat("7d8696");
+    // couronne d'éclairs
+    r.T(pave(10.8, 1, 10.8, -5.4, 33.4, -5.4, argent));
+    // éclair en pixels (de bas en haut), cases d'un demi-bloc
+    const ECLAIR = [[1], [1, 2], [0, 1, 2], [0, 1], [1, 2], [2, 3]];
+    const eclair = (k) => { const c = []; ECLAIR.forEach((l, y) => l.forEach((x) => c.push([x * k, y * k]))); return c; };
+    const couronne = [];
+    [[-3.4, 5.1], [0, 5.2], [3.4, 5.1], [-5.2, 0], [5.2, 0], [-2.6, -5.2], [2.6, -5.2]].forEach(([x, z], i) => {
+      const k = .5;
+      eclair(k).forEach(([a, b]) => { const lat = Math.abs(x) > 5; couronne.push(lat ? [x - .25, 34.4 + b - .25, z + (a - 1.5 * k) - .25] : [x + (a - 1.5 * k) - .25, 34.4 + b - .25, z - .25]); });
+    });
+    r.T(voxels(couronne, eclat, .5));
+    // éclair doré brodé sur la poitrine
+    r.P.add(voxels(eclair(.5).map(([a, b]) => [a - 1 - .25, 15.5 + b - .25, 2.05]), metal("d9a441", .3, .55), .5));
+    pulse(r, eclat, 2.2, .8, 5);
+    // barbe de nuage
+    const rnd = alea(91), bc = [];
+    for (let x = -4; x < 4; x++) for (let y = 19; y < 25; y++) { const w = 4 - (24 - y) * .55; if (Math.abs(x + .5) < w + rnd() * .8) bc.push([x, y, 5 + (rnd() > .6 ? 1 : 0)]); }
+    r.T(voxels(bc, barbe));
+    // cape de nuages d'orage
+    const lots = [[], [], []];
+    const boule = (cx, cy, cz, R) => { for (let x = -R; x <= R; x++) for (let y = -R; y <= R; y++) for (let z = -R; z <= R; z++) if (Math.hypot(x, y, z) <= R + .3 && rnd() > .15) lots[(y > 0 ? 2 : y < 0 ? 0 : 1)].push([cx + x - .5, cy + y - .5, cz + z - .5]); };
+    [[-4, 22, -3.5, 2], [0, 23, -4, 2], [4, 22, -3.5, 2], [-5.5, 24, 0, 2], [5.5, 24, 0, 2], [-5.5, 24, 2.5, 1], [5.5, 24, 2.5, 1], [-3, 17, -4.5, 2], [2, 16, -4.8, 2], [-1, 11, -5, 2], [3, 9, -4.6, 1], [-4, 7, -4.5, 1]].forEach(([x, y, z, R]) => boule(x, y, z, R));
+    const cape = new THREE.Group(); lots.forEach((l, k) => cape.add(voxels(l, nuage[k]))); r.P.add(cape);
+    r.anims.push((t) => { cape.position.y = Math.sin(t * 1.3) * .03; cape.position.z = Math.sin(t * .9) * .02; });
+    eclairs(r, r.P, [0, 16, -6], 5, "fff3a0", 2);
+    particules(r, { parent: r.P, n: 24, taux: 14, duree: .8, origine: [0, 7, -5], etendue: [9, 2, 2], vitesse: [0, -9, 0], alea: [1, 2, 1], taille: .3, c1: "cfe6ff", c2: "6f8fb8" });
+    // éclairs dans les mains
+    [["D", -.55], ["G", -.35]].forEach(([c, pose]) => { const m = main(r, c, pose); [[0, 0], [.5, 1.1], [0, 2.2], [.5, 3.3]].forEach(([x, y]) => m.add(pave(.9, 1.2, .9, x - .7, y - .2, 1.5, eclat))); eclairs(r, m, [0, 2, 2], 3.2, "fff3a0", 3); });
+    particules(r, { parent: r.P, n: 14, taux: 10, duree: .5, origine: [0, 10, 3], etendue: [11, 3, 2], vitesse: [0, 1, 0], alea: [4, 4, 4], taille: .3, c1: "fff6c0", c2: "ffb02e", additif: true });
+  },
   plasma(r) {
     const gris = metal("3a3f4a", .5, .45), gant = mat("e0b84a", { roughness: .7 }), ceram = mat("eef0f2", { roughness: .35 }), violet = lum("b06bff", 1.6);
     // gros gants isolants
@@ -1167,18 +1199,8 @@ export const AVATARS = [
       const rnd = alea0(9);
       ["torse", "brasD", "brasG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { for (let k = 0; k < w * h / 10; k++) { const X = (x + Math.floor(rnd() * w)) * HD, Y = (y + Math.floor(rnd() * h)) * HD, L = 4 + Math.floor(rnd() * 12); if (rnd() < .5) p.finRect(X, Y, Math.min(L, (x + w) * HD - X), 1, "#39b6ff"); else p.finRect(X, Y, 1, Math.min(L, (y + h) * HD - Y), "#39b6ff"); } }));
     }, pieces: [["iaSouveraine"]] }),
-  fixe("Phénix à réacteurs", "legendaire", { metal: .5, graine: 71, skin(p) {
-      const rouge = "c42a1f", or = "f5b74a";
-      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partieP(n, rouge, { t: 3 }));
-      p.partieP("chapeau", rouge, { t: 5, rivets: false });
-      { const [X, Y] = p.origine("chapeau", "avant"); p.finRect(X + 3, Y + 13, 34, 12, "#d99a2a"); p.finRect(X + 4, Y + 14, 32, 3, "#ffe08a"); p.finRect(X + 3, Y + 24, 34, 1, "#7a3a10"); }
-      // plumes en chevrons sur les bras et flammes qui montent des bottes
-      ["brasD", "brasG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) for (let k = 0; k < 4; k++) { const Y = (y + 2 + k * 2) * HD; for (let i = 0; i < w * HD; i++) p.fin(x * HD + i, Y + Math.abs(i - w * HD / 2) / 2, k % 2 ? "#f5b74a" : "#ff8a2a"); } }));
-      ["jambeD", "jambeG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.plaques(x, y + 10, w, 2, or, { rivets: false }); for (let i = 0; i < w * HD; i++) { const H = 6 + ((i * 7) % 11); p.finRect(x * HD + i, (y + 10) * HD - H, 1, H, i % 3 ? "#ff8a2a" : "#ffd23a"); } } }));
-      const [bx, by] = p.faceEntiere("torse", "avant"); for (let k = 0; k < 4; k++) { p.rect(bx + k, by + 2 + k, 1, 1, or); p.rect(bx + 7 - k, by + 2 + k, 1, 1, or); }
-    }, visageHD(f) {}, lueurSkin(p) {
-      const [X, Y] = p.origine("chapeau", "avant"); p.finRect(X + 4, Y + 14, 32, 10, "#f5b74a"); p.finRect(X + 4, Y + 14, 32, 2, "#fff0b0");
-    }, pieces: [["phenix"]] }),
+  fixe("Roi des tempêtes", "legendaire", { peau: "d2b49a", bouche: "serre", regard: "fronce", sourcils: "3a4150", cheveux: "long", cheveuxCouleur: "4a5262", haut: "1f2a44", manches: "1f2a44", bas: "1f2a44", robe: "1f2a44", ourlet: "d9a441", chaussures: "141a28", iris: "dff8ff", finitions: { ourlet: { metalness: .7, roughness: .35 } },
+    lueurHD(f) { f(9, 17, 8, 6, "#bff4ff"); f(23, 17, 8, 6, "#bff4ff"); }, pieces: [["roiTempetes"]] }),
   fixe("Titan à vapeur", "legendaire", { echelle: 1.12, metal: .6, graine: 81, skin(p) {
       ["tete", "torse", "brasD", "brasG"].forEach((n) => p.partieP(n, "b8653a", { t: 3 }));
       ["jambeD", "jambeG"].forEach((n) => p.partieP(n, "3a3530", { t: 3 }));
