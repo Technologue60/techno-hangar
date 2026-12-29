@@ -551,17 +551,47 @@ const PIECES = {
     const m = main(r, "D", -.35, 1.3);
     m.add(pave(1, 4, 1, -.5, -2.5, 2.2, mat("3a2418")), pave(4, 1, 1.2, -2, 1.5, 2.1, laiton), pave(1.2, 12, .5, -.6, 2.5, 2.45, metal("dfe4ea", .2)));
   },
-  cimierEngrenage(r) {
-    const laiton = mat("e0aa45"), fonce = mat("8a6420"), acier = mat("5f6773"), q = .5;
-    // roue dentée fine (cases d'un demi-bloc)
-    const roue = (R, n, trou, f) => { const c = engrenage(R, n, trou); return [voxels(c.filter(([a, b]) => Math.hypot(a, b) <= R - .5).map(([a, b]) => f(a * q, b * q)).filter(Boolean), laiton, q), voxels(c.filter(([a, b]) => Math.hypot(a, b) > R - .5).map(([a, b]) => f(a * q, b * q)).filter(Boolean), fonce, q)]; };
-    // cimier : demi-roue de l'avant vers l'arrière
-    roue(7.4, 10, 2.2, (a, b) => b >= 0 ? [-.5, 33.8 + b - .25, a - .25] : null).forEach((m) => r.T(m));
-    r.T(pave(1.6, 1.6, 1.6, -.8, 33.2, -.8, acier));
-    // roues sur les tempes
+  // heaume « bec de passereau » (bassinet à visière pointue), modelé en demi-blocs
+  heaumeReel(r) {
+    const q = .5, acier = metal("b9c1cc", .42, .3), sombre = mat("16171c"), laiton = mat("d9a441"), fonce = mat("8a6420");
+    r.tete.children.forEach((o) => { o.visible = false; });   // la tête disparaît sous le heaume
+    r.T(pave(9.6, 2.6, .5, -4.8, 28.9, 4.4, sombre));          // fond noir derrière la fente
+    const y0 = 30.2;
+    const dedans = (x, y, z) => {
+      if (y < 22.9 || y > 36.4) return false;
+      let k = 1; if (y > y0) { const t = (y - y0) / 6.1; if (t >= 1) return false; k = Math.sqrt(1 - t * t); }
+      const P = 2.6, rx = 5.8 * k, rz = (z > 0 ? 5.9 : 6.1) * k;
+      if (Math.pow(Math.abs(x) / rx, P) + Math.pow(Math.abs(z) / rz, P) <= 1) return true;
+      // visière pointue
+      if (z > 0 && y >= 23.4 && y <= 32.2) {
+        const v = Math.max(0, 1 - Math.pow((y - 27.2) / 5.2, 2)), avance = 2.8 * Math.max(0, 1 - Math.abs(x) / 5.4) * v;
+        if (Math.pow(Math.abs(x) / 5.8, P) + Math.pow(z / (5.9 + avance), P) <= 1) return true;
+      }
+      return false;
+    };
+    const fente = (x, y, z) => z > 1.5 && y > 29.5 && y < 30.6 && Math.abs(x) < 4.4 && Math.abs(x) > .6;
+    const plein = (x, y, z) => dedans(x, y, z) && !fente(x, y, z);
+    const cas = { acier: [], laiton: [], sombre: [] };
+    for (let x = -6.25; x <= 6.25; x += q) for (let y = 22.75; y <= 36.5; y += q) for (let z = -6.75; z <= 9; z += q) {
+      if (!plein(x, y, z)) continue;
+      const surf = [[q, 0, 0], [-q, 0, 0], [0, q, 0], [0, -q, 0], [0, 0, q], [0, 0, -q]].some(([a, b, c]) => !plein(x + a, y + b, z + c));
+      if (!surf) continue;
+      const c = [x - .25, y - .25, z - .25];
+      if (y < 23.5) cas.laiton.push(c);                                   // bordure basse
+      else if (z > 2 && (Math.abs(y - 26.25) < .3 || Math.abs(y - 27.25) < .3) && [1.75, 2.75, 3.75].some((u) => Math.abs(Math.abs(x) - u) < .3)) cas.sombre.push(c); // trous d'aération
+      else cas.acier.push(c);
+    }
+    // crête dorée sur le dessus, de l'avant vers l'arrière
+    for (let z = -5.75; z <= 5.75; z += q) { let haut = null; for (let y = 36.5; y > 30; y -= q) if (dedans(.25, y, z)) { haut = y; break; } if (haut) [-.25, .25].forEach((x) => cas.laiton.push([x - .25, haut + q - .25, z - .25])); }
+    // bord doré de la fente
+    for (let x = -4.25; x <= 4.25; x += q) if (Math.abs(x) > .6) { let zz = null; for (let z = 9; z > 0; z -= q) if (dedans(x, 31, z)) { zz = z; break; } if (zz) cas.laiton.push([x - .25, 30.75 - .25, zz - .25]); }
+    r.T(voxels(cas.acier, acier, q)); r.T(voxels(cas.laiton, laiton, q)); r.T(voxels(cas.sombre, sombre, q));
+    // pivot de la visière : une roue dentée de chaque côté
     [-1, 1].forEach((sx) => {
-      roue(5.2, 8, 1.6, (a, b) => [sx > 0 ? 5.2 : -5.7, 28.6 + b - .25, a - .25]).forEach((m) => r.T(m));
-      r.T(pave(.8, 1.4, 1.4, sx > 0 ? 5.5 : -6.3, 27.9, -.7, acier));
+      const c = engrenage(4.6, 8, 1.4), X = sx * 6.15;
+      r.T(voxels(c.filter(([a, b]) => Math.hypot(a, b) <= 4.1).map(([a, b]) => [X - .25, 29.4 + a * q - .25, 1.2 + b * q - .25]), laiton, q));
+      r.T(voxels(c.filter(([a, b]) => Math.hypot(a, b) > 4.1).map(([a, b]) => [X - .25, 29.4 + a * q - .25, 1.2 + b * q - .25]), fonce, q));
+      r.T(pave(.6, 1, 1, X + (sx > 0 ? .1 : -.7), 28.9, .7, metal("5f6773", .4, .5)));
     });
   },
   heaumeEngrenages(r) {
@@ -919,34 +949,8 @@ export const AVATARS = [
   fixe("Chevalier d'engrenages", "rare", { metal: .35, graine: 11, skin(p) {
       const acier = "8d97a5", sombre = "4a505c", bleu = "2b4a8c", or = "d9a441", cuir = "5a3a22";
       ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partie(n, acier));
-      // heaume (couche extérieure de la tête), peint au pixel fin
-      p.partie("chapeau", acier);
-      const F = (x, y, w, h, c) => p.finRect(x, y, w, h, "#" + c);
-      const roue = (cx, cy, R, n, trou, c, cl, cs) => engrenage(R, n, trou).forEach(([a, b]) => { const d = Math.hypot(a, b); F(cx + a, cy + b, 1, 1, d > R - .5 ? cs : (a + b < -1 ? cl : c)); });
-      const rivet = (x, y) => { F(x, y, 2, 2, "5a4520"); F(x, y, 1, 1, "f2d27a"); };
-      const bandeau = (X, Y) => { F(X, Y + 6, 40, 4, or); F(X, Y + 6, 40, 1, "f2d27a"); F(X, Y + 9, 40, 1, "8a6420"); for (let i = 3; i < 40; i += 8) rivet(X + i, Y + 7); };
-      ["avant", "arriere", "gauche", "droite"].forEach((c) => { const [x, y] = p.faceEntiere("chapeau", c); const X = x * HD, Y = y * HD;
-        F(X, Y + 37, 40, 3, "5f6773"); F(X, Y + 37, 40, 1, "c3cbd6"); for (let i = 2; i < 40; i += 6) F(X + i, Y + 38, 1, 1, "2a2e36");
-        bandeau(X, Y);
-        if (c === "avant") {
-          // arête centrale
-          F(X + 19, Y + 10, 1, 27, "c3cbd6"); F(X + 20, Y + 10, 1, 27, "a9b2be"); F(X + 21, Y + 10, 1, 27, "5f6773");
-          // fente de vision
-          [[5, 13], [22, 13]].forEach(([u, w]) => { F(X + u, Y + 15, w, 4, "0b0c0f"); F(X + u, Y + 14, w, 1, "5f6773"); F(X + u, Y + 19, w, 1, "c3cbd6"); });
-          F(X + 9, Y + 16, 2, 1, "6a4a1a"); F(X + 28, Y + 16, 2, 1, "6a4a1a");
-          // trous de respiration en éventail
-          for (let j = 0; j < 5; j++) [8, 26].forEach((u) => { F(X + u, Y + 23 + j * 3, 6, 1, "0b0c0f"); F(X + u, Y + 24 + j * 3, 6, 1, "c3cbd6"); });
-          // engrenage frontal
-          roue(X + 20, Y + 8, 4.2, 8, 1.4, or, "f2d27a", "8a6420"); F(X + 19, Y + 7, 2, 2, "2a2e36");
-        } else if (c === "gauche" || c === "droite") {
-          engrenage(10.4, 10, 0).forEach(([a, b]) => F(X + 20 + a, Y + 23 + b, 1, 1, "3a2a10"));
-          roue(X + 20, Y + 23, 9.2, 10, 3.4, "e0aa45", "f6d888", "a8761f"); engrenage(6, 0, 5).forEach(([a, b]) => F(X + 20 + a, Y + 23 + b, 1, 1, "8a6420"));
-        } else {
-          for (let i = 6; i < 40; i += 9) { F(X + i, Y + 10, 1, 27, "5f6773"); F(X + i + 1, Y + 10, 1, 27, "c3cbd6"); }
-          roue(X + 20, Y + 24, 5.2, 8, 1.6, or, "f2d27a", "8a6420");
-        }
-      });
-      const [tx, ty] = p.faceEntiere("chapeau", "haut"); F(tx * HD + 17, ty * HD, 6, 40, or); F(tx * HD + 17, ty * HD, 1, 40, "f2d27a"); for (let j = 3; j < 40; j += 8) rivet(tx * HD + 19, ty * HD + j);
+      // le heaume est modelé en volume : la tête dessous reste sombre (vue par la fente)
+      p.partie("tete", "1c1e24");
       // tabard bleu avec engrenage
       [["veste", "avant"], ["veste", "arriere"]].forEach(([n, c]) => { const [x, y] = p.face(n, c); p.matiere(x + 1, y, 6, 12, bleu); p.rect(x + 1, y, 6, 1, or);
         if (c === "avant") { [[3, 3], [4, 3], [2, 4], [5, 4], [2, 5], [5, 5], [3, 6], [4, 6], [3, 2], [4, 7], [1.99, 4.5]].forEach(([a, b]) => p.px(x + Math.floor(a), y + b, or)); p.px(x + 3, y + 4, "f2d27a"); p.px(x + 4, y + 5, "f2d27a"); } });
@@ -954,7 +958,7 @@ export const AVATARS = [
       // gantelets et bottes
       ["brasD", "brasG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 9, w, 3, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
       ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 10, w, 2, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
-    }, pieces: [["cimierEngrenage"], ["armesChevalier"]] }),
+    }, pieces: [["heaumeReel"], ["armesChevalier"]] }),
   fixe("Forgeron du futur", "rare", { peau: "c98d5c", sourcils: "2a1a10", regard: "fronce", bouche: "aucune", cheveux: "rase", haut: "2f2a2a", manches: "c98d5c", bas: "3a3330", chaussures: "2a2018", gants: "5a3a1e",
     pieces: [["barbe", "3a2414"], ["nez", "c98d5c"], ["lunettesFront"], ["tablier"], ["marteauRougeoyant"]] }),
   fixe("Hackeuse", "rare", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "fronce", sourcils: "c83f9a", cheveux: "long", cheveuxCouleur: "ff5fc8", chapeau: true, haut: "1b1d26", bas: "1d1f2a", chaussures: "2fd39a", semelles: "0d3b24",
