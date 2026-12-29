@@ -120,8 +120,73 @@ function cheveux(type, chapeau) {
   return c;
 }
 
+/* ---------- Skins au format Minecraft (64 × 64, couche de base + couche extérieure) ---------- */
+// Rectangles des 6 faces d'une partie dont le patron commence en (u, v)
+function faces(u, v, w, h, d) {
+  return { haut: [u + d, v, w, d], bas: [u + d + w, v, w, d], droite: [u, v + d, d, h], avant: [u + d, v + d, w, h], gauche: [u + d + w, v + d, d, h], arriere: [u + 2 * d + w, v + d, w, h] };
+}
+const PATRONS = {
+  tete: [0, 0, 8, 8, 8], chapeau: [32, 0, 8, 8, 8], torse: [16, 16, 8, 12, 4], veste: [16, 32, 8, 12, 4],
+  brasD: [40, 16, 4, 12, 4], mancheD: [40, 32, 4, 12, 4], brasG: [32, 48, 4, 12, 4], mancheG: [48, 48, 4, 12, 4],
+  jambeD: [0, 16, 4, 12, 4], pantalonD: [0, 32, 4, 12, 4], jambeG: [16, 48, 4, 12, 4], pantalonG: [0, 48, 4, 12, 4]
+};
+function palette(hex) { const c = new THREE.Color("#" + hex); return [-.13, -.06, 0, .06].map((k) => { const d = c.clone(); d.offsetHSL(0, 0, k); return "#" + d.getHexString(); }); }
+function peintre(g, graine = 5) {
+  const rnd = alea0(graine);
+  const P = {
+    px(x, y, c) { g.fillStyle = c[0] === "#" ? c : "#" + c; g.fillRect(x, y, 1, 1); },
+    rect(x, y, w, h, c) { g.fillStyle = c[0] === "#" ? c : "#" + c; g.fillRect(x, y, w, h); },
+    // matière ombrée : haut plus clair, bas plus sombre, grain
+    matiere(x, y, w, h, hex, o = {}) {
+      const p = palette(hex);
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+        const r = rnd(); let k = r < .14 ? 0 : r < .42 ? 1 : r < .93 ? 2 : 3;
+        if (o.ombre !== false) { if (j === 0) k = Math.min(3, k + 1); if (j === h - 1) k = Math.max(0, k - 1); }
+        if (o.ecailles && (i + (j % 2) * 2) % 4 === 0) k = Math.min(k, 1);
+        P.px(x + i, y + j, p[k]);
+      }
+    },
+    // remplit toutes les faces d'une partie
+    partie(nom, hex, o) { const [u, v, w, h, d] = PATRONS[nom], f = faces(u, v, w, h, d); Object.values(f).forEach(([x, y, ww, hh]) => P.matiere(x, y, ww, hh, hex, o)); return f; },
+    face(nom, cote) { const [u, v, w, h, d] = PATRONS[nom]; return faces(u, v, w, h, d)[cote]; }
+  };
+  return P;
+}
+// Boîte texturée avec les UV du patron
+function geoSkin(w, h, d, nom, taille = 1) {
+  const [u, v, pw, ph, pd] = PATRONS[nom], f = faces(u, v, pw, ph, pd);
+  const geo = new THREE.BoxGeometry(w * U * taille, h * U * taille, d * U * taille), uv = geo.attributes.uv;
+  [f.gauche, f.droite, f.haut, f.bas, f.avant, f.arriere].forEach(([x, y, fw, fh], fi) => {
+    for (let k = 0; k < 4; k++) { const i = fi * 4 + k; uv.setXY(i, (x + uv.getX(i) * fw) / 64, 1 - (y + (1 - uv.getY(i)) * fh) / 64); }
+  });
+  return geo;
+}
+function corpsSkin(s) {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+  const g = cv.getContext("2d"); s.skin(peintre(g, s.graine || 5), g);
+  const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
+  const base = new THREE.MeshStandardMaterial({ map: tex, roughness: .7, metalness: s.metal || 0 });
+  const ext = new THREE.MeshStandardMaterial({ map: tex, roughness: .6, metalness: s.metal || 0, transparent: true, alphaTest: .5, side: THREE.DoubleSide });
+  const boite = (w, h, d, x0, y0, z0, nom, m, taille) => { const b = new THREE.Mesh(geoSkin(w, h, d, nom, taille), m); b.position.set((x0 + w / 2) * U, (y0 + h / 2) * U, (z0 + d / 2) * U); return b; };
+  const P = new THREE.Group(), r = { P, anims: [], holo: [], s };
+  r.jambeD = new THREE.Group(); r.jambeG = new THREE.Group();
+  r.jambeD.position.set(-2 * U, 12 * U, 0); r.jambeG.position.set(2 * U, 12 * U, 0);
+  r.jambeD.add(boite(4, 12, 4, -2, -12, -2, "jambeD", base), boite(4, 12, 4, -2, -12, -2, "pantalonD", ext, 1.1));
+  r.jambeG.add(boite(4, 12, 4, -2, -12, -2, "jambeG", base), boite(4, 12, 4, -2, -12, -2, "pantalonG", ext, 1.1));
+  P.add(r.jambeD, r.jambeG);
+  P.add(boite(8, 12, 4, -4, 12, -2, "torse", base), boite(8, 12, 4, -4, 12, -2, "veste", ext, 1.08));
+  const bras = (cote, nb, nm) => { const gr = new THREE.Group(); gr.position.set(cote * 6 * U, 23 * U, 0); gr.add(boite(4, 12, 4, -2, -12, -2, nb, base), boite(4, 12, 4, -2, -12, -2, nm, ext, 1.1)); P.add(gr); return gr; };
+  r.brasG = bras(-1, "brasD", "mancheD"); r.brasD = bras(1, "brasG", "mancheG");
+  const tete = new THREE.Group(); tete.position.y = 24 * U; P.add(tete); r.tete = tete;
+  r.cubeTete = boite(10, 10, 10, -5, 0, -5, "tete", base); tete.add(r.cubeTete, boite(10, 10, 10, -5, 0, -5, "chapeau", ext, 1.1));
+  r.T = (o) => { o.position.y -= 24 * U; tete.add(o); return o; };
+  if (s.echelle) P.scale.setScalar(s.echelle);
+  return r;
+}
+
 /* ---------- Corps de base ---------- */
 function corps(s) {
+  if (s.skin) return corpsSkin(s);
   const P = new THREE.Group();
   const F = s.finitions || {};
   const peau = mat(s.peau, F.peau), haut = mat(s.haut, F.haut), bas = mat(s.bas || "34507a", F.bas), pied = mat(s.chaussures || "17151c", F.pieds);
@@ -338,6 +403,16 @@ const PIECES = {
     r.P.add(pave(3, .6, .3, -1.5, 16.9, 3, mat("1d1f26")));
   },
   bandesBras(r, c) { [r.brasG, r.brasD].forEach((g) => g.add(pave(4.3, 1, 4.3, -2.15, -3, -2.15, mat(c)))); r.P.add(pave(2, 2, .3, 1.6, 20.4, 2, mat("2a62c9")), pave(1, 1, .4, 2.1, 20.9, 2.05, mat("f4f4f2"))); },
+  armesChevalier(r) {
+    const acier = metal("8a929e", .35, .75), laiton = metal("c9963a", .35, .6), bleu = mat("2b4a8c");
+    const b = new THREE.Group(); b.position.set(-.5 * U, -6.5 * U, 2.6 * U); b.rotation.y = -.25;
+    b.add(voxels(engrenage(4.6, 0, 0).map(([a, c]) => [a - .5, c - .5, -.5]), bleu));
+    const bord = []; for (let k = 0; k < 28; k++) { const a = k / 28 * Math.PI * 2; bord.push([Math.round(Math.cos(a) * 4.8) - .5, Math.round(Math.sin(a) * 4.8) - .5, -.3]); }
+    b.add(voxels(bord, acier), voxels(engrenage(1.8, 6, .7).map(([a, c]) => [a - .5, c - .5, .4]), laiton));
+    r.brasG.add(b); r.poseG = -.15; r.tientG = true;
+    const m = main(r, "D", -.35, .2);
+    m.add(pave(1, 4, 1, -.5, -2.5, 2.2, mat("3a2418")), pave(4, 1, 1.2, -2, 1.5, 2.1, laiton), pave(1.2, 12, .5, -.6, 2.5, 2.45, metal("dfe4ea", .2)));
+  },
   heaumeEngrenages(r) {
     const acier = metal("8a929e", .35, .75), laiton = metal("c9963a", .35, .6);
     r.T(pave(11, 11, 11, -5.5, 23.5, -5.5, acier));
@@ -529,15 +604,10 @@ const PIECES = {
   /* ----- légendaires ----- */
   dragon(r) {
     const cr = metal("7a1622", .35, .55), or = metal("e0b84a", .25), feu = lum("ff7a1a", 2.2);
-    r.T(pave(11, 11, 11, -5.5, 23.5, -5.5, cr));
-    r.T(pave(7, 4.5, 6, -3.5, 26, 5.5, cr)); r.T(pave(6, 1.6, 5.5, -3, 24.4, 5.5, metal("5a0f18", .4, .5)));
-    for (let x = -2.5; x <= 1.5; x += 1) { r.T(pave(.6, .9, .6, x, 25.8, 10.4, mat("f2efe6"))); }
-    const nez = lum("ff4a1a", 2); r.T(pave(1, .8, .4, -2.4, 29.4, 11.4, nez)); r.T(pave(1, .8, .4, 1.4, 29.4, 11.4, nez));
-    r.T(pave(3, 1, .4, -5, 31, 5.6, feu)); r.T(pave(3, 1, .4, 2, 31, 5.6, feu));
+    r.T(pave(4, 3, 3, -2, 25, 5.5, cr)); r.T(pave(4, .8, .4, -2, 26.6, 8.5, mat("2a0508")));
     [-1, 1].forEach((s) => { const c = pave(1.4, 1.4, 8, -.7, -.7, -8, or); c.position.set(s * 3.6 * U, 35 * U, -2 * U); c.rotation.x = .55; c.rotation.y = s * .25; r.T(c); });
     for (let i = 0; i < 4; i++) r.T(pave(1, 2.4 - i * .4, 1.4, -.5, 34.4 - i * 2.4, -6.8, or));
-    r.P.add(pave(6, 6, .6, -3, 15, 2, or), pave(4, 2, .7, -2, 19, 2, feu));
-    [r.brasG, r.brasD].forEach((g) => g.add(pave(6, 3.6, 6, -3, -1.6, -3, cr), pave(1, 2.4, 1, -.5, 2, -.5, or)));
+    r.P.add(pave(2, 2, .5, -1, 19, 2.3, feu));
     const memb = mat("9a1f2a", { side: THREE.DoubleSide, roughness: .7 }), ailes = [];
     [-1, 1].forEach((sg) => {
       const a = new THREE.Group(); a.position.set(sg * 2 * U, 21 * U, -2.8 * U); r.P.add(a);
@@ -552,7 +622,7 @@ const PIECES = {
     let parent = queue; const segs = [];
     for (let i = 0; i < 6; i++) { const sg = new THREE.Group(); sg.position.set(0, 0, i === 0 ? 0 : -3.2 * U); const w = 3.2 - i * .4; sg.add(pave(w, w, 3.4, -w / 2, -w / 2, -3.4, cr), pave(.8, 1.2, 1.6, -.4, w / 2, -2.4, or)); parent.add(sg); parent = sg; segs.push(sg); }
     r.anims.push((t) => { segs.forEach((sg, i) => { sg.rotation.y = Math.sin(t * 1.8 - i * .6) * .22; sg.rotation.x = i ? -.12 : .5; }); });
-    particules(r, { parent: r.tete, n: 34, taux: 45, actif: (t) => (t % 4) > 2.9, duree: .75, origine: [0, 3.5, 12], etendue: [2, 1, 1], vitesse: [0, 1, 16], alea: [6, 5, 4], taille: .9, grossit: 2.2, c1: "ffe08a", c2: "ff2a0a", additif: true });
+    particules(r, { parent: r.tete, n: 34, taux: 45, actif: (t) => (t % 4) > 2.9, duree: .75, origine: [0, 2.6, 9], etendue: [2, 1, 1], vitesse: [0, 1, 16], alea: [6, 5, 4], taille: .9, grossit: 2.2, c1: "ffe08a", c2: "ff2a0a", additif: true });
   },
   iaSouveraine(r) {
     const corpsVerre = new THREE.MeshPhysicalMaterial({ color: 0xbfeaff, roughness: .08, metalness: .1, transparent: true, opacity: .55, emissive: new THREE.Color(0x39b6ff), emissiveIntensity: .35, clearcoat: 1 });
@@ -690,8 +760,22 @@ export const AVATARS = [
     haut: "eef1f5", bas: "eef1f5", gants: "3a3f4a", chaussures: "3a3f4a", pieces: [["androide"]] }),
   fixe("Astronaute", "rare", { peau: "e5b48a", regard: "leve", sourcils: "3a2a1e", cheveux: "court", cheveuxCouleur: "6b4423", chapeau: true, haut: "f4f4f2", bas: "f4f4f2", gants: "d8d8dc", chaussures: "9a9aa2",
     pieces: [["sacVie"], ["panneauTorse"], ["bandesBras", "f07b2a"], ["casqueSpatial"]] }),
-  fixe("Chevalier d'engrenages", "rare", { peau: "e5b48a", haut: "9aa3ad", bas: "8a929c", gants: "6a717c", chaussures: "5a6068", finitions: { haut: { metalness: .8, roughness: .32 }, bas: { metalness: .8, roughness: .32 }, gants: { metalness: .8, roughness: .35 } },
-    pieces: [["heaumeEngrenages"], ["armureEngrenages"]] }),
+  fixe("Chevalier d'engrenages", "rare", { metal: .35, graine: 11, skin(p) {
+      const acier = "8d97a5", sombre = "4a505c", bleu = "2b4a8c", or = "d9a441", cuir = "5a3a22";
+      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partie(n, acier));
+      // casque (couche extérieure de la tête)
+      p.partie("chapeau", acier);
+      const [hx, hy] = p.face("chapeau", "avant");
+      p.rect(hx + 1, hy + 3, 6, 1, "15161a"); p.rect(hx + 3, hy + 4, 2, 3, "15161a"); p.px(hx + 1, hy + 6, sombre); p.px(hx + 6, hy + 6, sombre);
+      const [tx, ty] = p.face("chapeau", "haut"); p.rect(tx + 3, ty, 2, 8, or);
+      // tabard bleu avec engrenage
+      [["veste", "avant"], ["veste", "arriere"]].forEach(([n, c]) => { const [x, y] = p.face(n, c); p.matiere(x + 1, y, 6, 12, bleu); p.rect(x + 1, y, 6, 1, or);
+        if (c === "avant") { [[3, 3], [4, 3], [2, 4], [5, 4], [2, 5], [5, 5], [3, 6], [4, 6], [3, 2], [4, 7], [1.99, 4.5]].forEach(([a, b]) => p.px(x + Math.floor(a), y + b, or)); p.px(x + 3, y + 4, "f2d27a"); p.px(x + 4, y + 5, "f2d27a"); } });
+      const [bx, by] = p.face("torse", "avant"); p.rect(bx, by + 9, 8, 1, cuir); p.rect(bx + 3, by + 9, 2, 1, or);
+      // gantelets et bottes
+      ["brasD", "brasG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 9, w, 3, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
+      ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { if (h === 12) { p.matiere(x, y + 10, w, 2, sombre); p.rect(x, y + 4, w, 1, "b6bfcc"); } }); });
+    }, pieces: [["armesChevalier"]] }),
   fixe("Forgeron du futur", "rare", { peau: "c98d5c", sourcils: "2a1a10", regard: "fronce", bouche: "aucune", cheveux: "rase", haut: "2f2a2a", manches: "c98d5c", bas: "3a3330", chaussures: "2a2018", gants: "5a3a1e",
     pieces: [["barbe", "3a2414"], ["lunettesFront"], ["tablier"], ["marteauRougeoyant"]] }),
   fixe("Hackeuse", "rare", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "fronce", sourcils: "c83f9a", cheveux: "long", cheveuxCouleur: "ff5fc8", chapeau: true, haut: "1b1d26", bas: "1d1f2a", chaussures: "2fd39a", semelles: "0d3b24",
@@ -714,8 +798,21 @@ export const AVATARS = [
     pieces: [["ninja"]] }),
 
   /* légendaires */
-  fixe("Dragon mécanique", "legendaire", { peau: "e5b48a", haut: "7a1622", bas: "5a0f18", chaussures: "e0b84a", gants: "e0b84a", finitions: { haut: { metalness: .55, roughness: .35 }, bas: { metalness: .55, roughness: .35 }, gants: { metalness: .9, roughness: .25 }, pieds: { metalness: .9, roughness: .25 } },
-    pieces: [["dragon"]] }),
+  fixe("Dragon mécanique", "legendaire", { metal: .25, graine: 23, skin(p) {
+      const rouge = "8e1b26", sombre = "5a0f18", or = "d9a441", ventre = "e0b84a";
+      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partie(n, rouge, { ecailles: true }));
+      const [fx, fy] = p.face("tete", "avant");
+      p.rect(fx, fy + 2, 8, 1, sombre);
+      [[1, 3], [2, 3], [5, 3], [6, 3]].forEach(([a, b]) => p.px(fx + a, fy + b, "ffb03a")); p.px(fx + 2, fy + 3, "fff0a0"); p.px(fx + 5, fy + 3, "fff0a0");
+      p.px(fx + 1, fy + 2, "ff7a1a"); p.px(fx + 6, fy + 2, "ff7a1a");
+      p.px(fx + 2, fy + 5, "2a0508"); p.px(fx + 5, fy + 5, "2a0508");
+      p.rect(fx + 1, fy + 6, 6, 1, "2a0508"); [1, 3, 4, 6].forEach((a) => p.px(fx + a, fy + 6, "f2efe6")); p.rect(fx + 1, fy + 7, 6, 1, sombre);
+      const [hx, hy] = p.face("tete", "haut"); for (let k = 1; k < 8; k += 2) p.px(hx + 3, hy + k, or), p.px(hx + 4, hy + k, or);
+      const [bx, by] = p.face("torse", "avant"); for (let y = 1; y < 12; y += 2) p.matiere(bx + 2, by + y, 4, 1, ventre, { ombre: false });
+      const [dx, dy] = p.face("torse", "arriere"); for (let y = 0; y < 12; y += 3) { p.px(dx + 3, dy + y, or); p.px(dx + 4, dy + y, or); p.px(dx + 3, dy + y + 1, "a87a2a"); p.px(dx + 4, dy + y + 1, "a87a2a"); }
+      ["brasD", "brasG"].forEach((n) => { const [x, y] = p.face(n, "avant"); p.rect(x, y + 11, 4, 1, "f2efe6"); p.px(x + 1, y + 11, sombre); });
+      ["jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, hh]) => { if (hh === 12) p.matiere(x, y + 10, w, 2, or); }); });
+    }, pieces: [["dragon"]] }),
   fixe("IA souveraine", "legendaire", { peau: "0c1320", sansJambes: true, haut: "bfeaff", gants: "7ff6ff",
     visage: verreFace("0c1320"), lueur: (px) => { [[2, 4], [3, 4], [6, 4], [7, 4], [2, 5], [3, 5], [6, 5], [7, 5], [3, 7], [4, 7], [5, 7], [6, 7]].forEach(([x, y]) => px(x, y, "7ff6ff")); px(1, 1, "f5c518"); px(8, 1, "f5c518"); }, lueurI: 2.4,
     finitions: { peau: { metalness: .4, roughness: .15 } }, pieces: [["iaSouveraine"]] }),
