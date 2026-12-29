@@ -8,13 +8,13 @@ const geoU = new THREE.BoxGeometry(U, U, U);
 const geo1 = new THREE.BoxGeometry(1, 1, 1);
 // Grain de pixels (comme un skin) : 8 × 8 nuances de gris qui multiplient la couleur
 const GRAIN = (() => {
-  const cv = document.createElement("canvas"); cv.width = cv.height = 16;
+  const cv = document.createElement("canvas"); cv.width = cv.height = 32;
   const g = cv.getContext("2d"), rnd = alea0(1234);
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const v = Math.round(255 * (.86 + rnd() * .14 - (rnd() < .1 ? .06 : 0)));
+  for (let y = 0; y < 32; y++) for (let x = 0; x < 32; x++) {
+    const v = Math.round(255 * (.9 + rnd() * .1 - (rnd() < .08 ? .04 : 0)));
     g.fillStyle = "rgb(" + v + "," + v + "," + v + ")"; g.fillRect(x, y, 1, 1);
   }
-  const t = new THREE.CanvasTexture(cv); t.magFilter = t.minFilter = THREE.NearestFilter;
+  const t = new THREE.CanvasTexture(cv); t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8;
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
 })();
 function alea0(graine) { let s = graine >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
@@ -56,7 +56,7 @@ function canvasTex(n, m, dessin) {
   const g = cv.getContext("2d");
   dessin(g, (x, y, c) => { g.fillStyle = "#" + c; g.fillRect(x, y, 1, 1); });
   const t = new THREE.CanvasTexture(cv);
-  t.magFilter = t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace;
+  t.magFilter = THREE.NearestFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.colorSpace = THREE.SRGBColorSpace;
   t.userData = { cv, g };
   return t;
 }
@@ -138,8 +138,17 @@ function peintre(g, graine = 5) {
   const rnd = alea0(graine);
   const coul = (c) => c[0] === "#" ? c : "#" + c;
   const P = {
-    px(x, y, c) { g.fillStyle = coul(c); g.fillRect(Math.round(x * HD), Math.round(y * HD), HD, HD); },
-    rect(x, y, w, h, c) { g.fillStyle = coul(c); g.fillRect(Math.round(x * HD), Math.round(y * HD), w * HD, h * HD); },
+    px(x, y, c) { P.modele(Math.round(x * HD), Math.round(y * HD), HD, HD, c); },
+    rect(x, y, w, h, c) { P.modele(Math.round(x * HD), Math.round(y * HD), Math.round(w * HD), Math.round(h * HD), c); },
+    // remplissage au pixel fin : léger dégradé vertical et grain doux
+    modele(X, Y, W, H, c) {
+      const b = new THREE.Color(coul(c)), t = new THREE.Color();
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        const f = 1 + (rnd() - .5) * .06 + (H > 2 ? .05 - .1 * (j / (H - 1)) : 0);
+        t.copy(b).multiplyScalar(f); t.r = Math.min(1, t.r); t.g = Math.min(1, t.g); t.b = Math.min(1, t.b);
+        g.fillStyle = "#" + t.getHexString(); g.fillRect(X + i, Y + j, 1, 1);
+      }
+    },
     // matière ombrée en haute définition : dégradé vertical, bords assombris, grain fin
     matiere(x, y, w, h, hex, o = {}) {
       const base = new THREE.Color("#" + hex), c = new THREE.Color(), W = w * HD, H = h * HD;
@@ -175,13 +184,13 @@ function corpsSkin(s) {
   const cv = document.createElement("canvas"); cv.width = PL * HD; cv.height = PH * HD;
   const g = cv.getContext("2d"); const peint = peintre(g, s.graine || 5);
   if (s.skin) s.skin(peint, g); else skinAuto(s, peint);
-  const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
+  const tex = new THREE.CanvasTexture(cv); tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 8; tex.colorSpace = THREE.SRGBColorSpace;
   const o = { map: tex, roughness: .7, metalness: s.metal || 0 };
   if (s.lueurSkin || s.lueur) {
     const cl = document.createElement("canvas"); cl.width = PL * HD; cl.height = PH * HD; const gl = cl.getContext("2d"); gl.fillStyle = "#000"; gl.fillRect(0, 0, PL * HD, PH * HD);
     const pl = peintre(gl, 1);
     if (s.lueurSkin) s.lueurSkin(pl);
-    if (s.lueur) { const [fx, fy] = pl.faceEntiere("tete", "avant"); s.lueur((x, y, c) => pl.px(fx + x, fy + y, c)); } const tl = new THREE.CanvasTexture(cl); tl.magFilter = tl.minFilter = THREE.NearestFilter; tl.colorSpace = THREE.SRGBColorSpace;
+    if (s.lueur) { const [fx, fy] = pl.faceEntiere("tete", "avant"); s.lueur((x, y, c) => pl.px(fx + x, fy + y, c)); } const tl = new THREE.CanvasTexture(cl); tl.magFilter = THREE.NearestFilter; tl.minFilter = THREE.LinearMipmapLinearFilter; tl.colorSpace = THREE.SRGBColorSpace;
     Object.assign(o, { emissiveMap: tl, emissive: new THREE.Color(0xffffff), emissiveIntensity: s.lueurI || 1.8 });
   }
   const base = new THREE.MeshStandardMaterial(o);
@@ -208,6 +217,40 @@ function corpsSkin(s) {
   if (cc.length) r.T(voxels(cc, mat(s.cheveuxCouleur || "2a1a10")));
   if (s.echelle) P.scale.setScalar(s.echelle);
   return r;
+}
+
+/* ---------- Visage HD (40 × 40 pixels fins sur la face avant de la tête) ---------- */
+function visageHD(s, p, fx, fy) {
+  const F = HD, X0 = fx * F, Y0 = fy * F, f = (x, y, w, h, c) => p.finRect(X0 + x, Y0 + y, w, h, c);
+  const peau = new THREE.Color("#" + s.peau), ton = (k) => "#" + peau.clone().multiplyScalar(k).getHexString();
+  const N = "1b1420", sc = "#" + (s.sourcils || "2a1a10"), iris = "#" + (s.iris || "5a3a22");
+  // modelé du visage : joues un peu plus chaudes, ombre sous le menton
+  f(2, 37, 36, 3, ton(.9));
+  if (typeof s.joues === "string") { f(4, 26, 5, 2, "#" + s.joues); f(31, 26, 5, 2, "#" + s.joues); }
+  // yeux
+  if (s.yeux === "contents") {
+    [[8, 1], [24, -1]].forEach(([x]) => { f(x, 21, 2, 2, N); f(x + 2, 19, 4, 2, N); f(x + 6, 21, 2, 2, N); });
+  } else if (s.yeux !== "aucun") {
+    [[8, 1], [24, -1]].forEach(([x, cote]) => {
+      f(x, 16, 8, 8, "#f4f1ea"); f(x, 16, 8, 1, ton(.7)); f(x, 23, 8, 1, ton(.92));
+      const ix = cote > 0 ? x + 4 : x; f(ix, 17, 4, 6, iris); f(ix + 1, 18, 2, 4, "#120c0a"); f(ix + (cote > 0 ? 0 : 3), 17, 1, 1, "#ffffff"); f(ix + 1, 18, 1, 1, "#ffffff");
+      f(x - 1, 15, 10, 1, N);
+      if (s.cils) { f(cote > 0 ? x - 2 : x + 8, 14, 2, 2, N); }
+    });
+  }
+  // sourcils
+  if (s.regard === "fronce") { f(8, 11, 3, 2, sc); f(11, 12, 3, 2, sc); f(14, 13, 2, 2, sc); f(24, 13, 2, 2, sc); f(26, 12, 3, 2, sc); f(29, 11, 3, 2, sc); }
+  else if (s.regard === "leve") { f(8, 12, 8, 2, sc); f(24, 10, 3, 2, sc); f(27, 9, 5, 2, sc); }
+  else if (s.regard !== "aucun") { f(8, 12, 8, 2, sc); f(24, 12, 8, 2, sc); }
+  // nez
+  f(18, 27, 4, 1, ton(.82)); f(19, 28, 2, 1, ton(.75));
+  // bouche
+  const b = s.bouche;
+  if (b === "grand") { f(13, 31, 14, 5, "#3a1018"); f(14, 31, 12, 2, "#f4f1ea"); f(16, 34, 8, 2, "#c2455a"); }
+  else if (b === "malin") { f(14, 33, 10, 2, N); f(24, 31, 2, 2, N); }
+  else if (b === "sourire") { f(15, 33, 10, 2, N); f(13, 31, 2, 2, N); f(25, 31, 2, 2, N); }
+  else if (b === "serre") { f(13, 33, 14, 2, N); f(13, 32, 14, 1, ton(.85)); }
+  else if (b !== "aucune") { f(16, 33, 8, 2, N); }
 }
 
 /* ---------- Skin automatique HD à partir des couleurs de l'avatar ---------- */
@@ -250,14 +293,7 @@ function skinAuto(s, p) {
   const px = (x, y, c) => p.px(fx + x, fy + y, c);
   const g0 = { fillStyle: "", fillRect: (x, y, w, h) => p.rect(fx + x, fy + y, w, h, g0.fillStyle) };
   const d = () => visageDefaut(s, px);
-  if (s.visage) s.visage(px, g0, d); else {
-    d();
-    // reflets dans les yeux, iris, ombre du nez
-    if (s.yeux !== "contents" && s.yeux !== "aucun") {
-      [[3, 4], [6, 4]].forEach(([ex, ey]) => { const X = (fx + ex) * F, Y = (fy + ey) * F; p.finRect(X, Y, F, 2 * F, s.iris || "3a2a1e"); p.finRect(X + 1, Y + 2, F - 2, 2 * F - 4, "120c0a"); p.fin(X + 1, Y + 1, "ffffff"); });
-    }
-    p.finRect((fx + 4) * F + 1, (fy + 6) * F + 1, 2 * F - 2, 2, fonce(peau, .82));
-  }
+  if (s.visage) s.visage(px, g0, d); else visageHD(s, p, fx, fy);
 }
 
 /* ---------- Corps de base ---------- */
@@ -990,7 +1026,7 @@ export function photos(spec, rarete) {
 /* ---------- Vue 3D interactive ---------- */
 export function vue(conteneur, o = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   conteneur.appendChild(renderer.domElement);
   const cam = new THREE.PerspectiveCamera(28, 1, .1, 50); cam.position.set(0, 3.4, o.distance || 13.2);
   const ctrl = new OrbitControls(cam, renderer.domElement);
