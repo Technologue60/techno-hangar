@@ -103,8 +103,7 @@
     if (document.querySelector(".top .amb")) return true;
     var g = document.createElement("div"); g.className = "amb";
     g.appendChild(boutonTheme());
-    if (role === "prof") g.appendChild(menuProf());
-    else if (role === "eleve") g.appendChild(lienEleve());
+    // (29/12) plus de choix de décor : la bannière ne s'affiche que sur le profil et la fiche
     var tel = window.matchMedia && matchMedia("(max-width: 560px)").matches, nav = brand.parentNode.querySelector(".nav");
     if (tel && nav) { g.classList.add("amb-tel"); nav.appendChild(g); }   // téléphone : dans la ligne des onglets, à droite
     else brand.parentNode.insertBefore(g, brand.nextSibling);
@@ -113,23 +112,14 @@
 
   /* Décor connu d'avance (cache) : affiché dès le chargement, puis vérifié auprès du serveur */
   function auChargement() {
-    poserDecor(lireS("th-decor"));
+    poserDecor("");
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", auChargement); else auChargement();
 
   /* Appelé par site.js quand on sait qui est connecté */
   function demarrer(acces) {
     role = acces && acces.role;
-    if (role === "eleve") {
-      if (window.TH && TH.rpc) TH.rpc("mon_decor").then(function (style) {
-        style = typeof style === "string" ? style : (style && style.style) || "";
-        ecrireS("th-decor", style); poserDecor(style);
-      }).catch(function () {});
-    } else if (role === "prof") {
-      var p = lire("th-decor-prof", ""); ecrireS("th-decor", p); poserDecor(p);
-    } else {
-      poserDecor("");
-    }
+    poserDecor("");   // la bannière n'est plus utilisée en fond de page (29/12)
     if (!installerBoutons()) {
       var mo = new MutationObserver(function () { if (installerBoutons()) mo.disconnect(); });
       mo.observe(document.body, { childList: true, subtree: true });

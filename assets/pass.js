@@ -926,7 +926,7 @@
         ob.appendChild(b);
       });
       corps.appendChild(ob);
-      var aides = { avatar: "ton portrait, visible par toute la classe", titre: "affiché sous ton nom, il donne aussi ton curseur de souris de la même rareté", ornement: "le cadre autour de ton avatar et de ta fiche quand on te survole", banniere: "le fond de ton espace de travail, de ton profil et de ta fiche ; elle donne aussi le cadre de ton avatar, de la même rareté" };
+      var aides = { avatar: "ton portrait, visible par toute la classe", titre: "affiché sous ton nom, il donne aussi ton curseur de souris de la même rareté", ornement: "le cadre autour de ton avatar et de ta fiche quand on te survole", banniere: "le fond de ton profil et de ta fiche ; elle donne aussi le cadre de ton avatar, de la même rareté" };
       if (moiMeme) corps.appendChild(el("p", { class: "aide", texte: "Clique sur un objet débloqué pour l'équiper : " + aides[ongletColl] + "." }));
       var grille = el("div", { class: "pa-grille" + (ongletColl === "banniere" ? " larges" : "") });
       var ordreR = { commun: 0, rare: 1, epique: 2, legendaire: 3, holo: 4 };
