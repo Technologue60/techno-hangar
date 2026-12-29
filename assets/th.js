@@ -132,6 +132,11 @@
     if (window.TH_APERCU_ELEVE) {
       if (fn === "mon_equipement") fn = "mon_hud";   // même forme (avatar, titre, ornement, total)
       if (RPC_ELEVE.test(fn) && !(args && args.p_eleve)) args = Object.assign({}, args || {}, { p_eleve: window.TH_APERCU_ELEVE });
+      // Équipement : seulement sur un compte test (jamais sur un vrai élève)
+      if (fn === "equiper") {
+        if (!window.TH_APERCU_TEST) return Promise.reject(new Error("En aperçu, choisis le compte Test dans « Voir comme » pour changer l'équipement."));
+        args = Object.assign({}, args || {}, { p_eleve: window.TH_APERCU_ELEVE });
+      }
     }
     return rest("rpc/" + fn, { method: "POST", body: args || {} });
   }
@@ -194,6 +199,7 @@
         tem = (liste || []).filter(function (x) { return x.id === choix; })[0] || (liste || [])[0] || null;
       } catch (e) {}
       if (tem) window.TH_APERCU_ELEVE = tem.id;
+      window.TH_APERCU_TEST = !!(tem && /^test$/i.test(tem.prenom || ""));
       a = Object.assign({}, a, { role: "eleve", role_reel: "prof", classe: ap, prenom: tem ? tem.prenom : "Aperçu", nom: tem ? tem.nom : "élève",
                                  ouvert: true, apercu: true, temoin: tem ? tem.id : null });
     }

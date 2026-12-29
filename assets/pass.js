@@ -955,7 +955,7 @@
           if (ok && moiMeme) b.onclick = async function () {
             b.disabled = true; b.classList.add("pa-clic");
             try { await TH.rpc("equiper", { p_type: ongletColl, p_recompense: equipe ? null : r.id }); await recharger();
-              if (ongletColl === "banniere" && window.TH_AMB) TH_AMB.rafraichir(); } catch (e) { b.disabled = false; }
+              if (ongletColl === "banniere" && window.TH_AMB) TH_AMB.rafraichir(); } catch (e) { b.disabled = false; if (window.TH_APERCU_ELEVE) alert(e.message); }
           };
           if (!moiMeme) b.disabled = true;
           grille.appendChild(b);
