@@ -1323,10 +1323,10 @@
         : (val != null && seuil > 0 && !cache) ? el("span", { class: "ps-bl-n", texte: nb(Math.min(val, seuil)) + " / " + nb(seuil) }) : el("span", { class: "ps-bl-n", texte: "—" });
       var jauge = (!b.obtenu && val != null && seuil > 0 && !cache) ? el("span", { class: "ps-bl-j" }, [el("i", { style: "width:" + Math.min(100, val / seuil * 100) + "%" })]) : null;
       var x = el("button", { class: "ps-bl" + (b.obtenu ? " ok" : " verr"), type: "button" }, [
-        el("span", { class: "ps-bl-ic" }, [badge(b, 38, cache)]),
+        el("span", { class: "ps-bl-ic" }, [b.banniere ? el("span", { class: "ps-bl-bn bn bn-" + (b.style || "atelier") }) : badge(b, 38, cache)]),
         el("span", { class: "ps-bl-tx" }, [el("b", { texte: cache ? "???" : b.nom }), el("small", { texte: cond }), jauge]),
         etat]);
-      x.onclick = function () { ouvrir("badge", b.id); };
+      x.onclick = function () { if (b.banniere) { ongletColl = "banniere"; ouvrir("collection"); } else ouvrir("badge", b.id); };
       return x;
     }
     function vueBadges2(c) {
@@ -1370,6 +1370,11 @@
       var an = reste.filter(function (b) { return !b.saison || b.saison > l.length; });
       if (an.length) c.appendChild(pli("Toute l'année", compte(an), groupe(an), "", !reste.some(function (b) { return Number(b.saison) === n; })));
       if (!bs.length) c.appendChild(el("p", { class: "aide", texte: "Aucun badge pour l'instant." }));
+      // Bannières qui se débloquent par un succès
+      var obt = (D.pass && D.pass.obtenues) || [];
+      var bans = ((D.pass && D.pass.recompenses) || []).filter(function (r) { return r.type === "banniere" && r.regle && r.regle.type; })
+        .map(function (r) { return { id: r.id, nom: r.nom, rarete: r.rarete, regle: r.regle, style: r.style, obtenu: obt.indexOf(r.id) >= 0, banniere: true }; });
+      if (bans.length) c.appendChild(pli("Bannières à débloquer", compte(bans), [el("div", { class: "ps-liste" }, bans.map(ligneBadge))], "", false));
     }
     function vueFiche(c, id) {
       var b = badgesVisibles().filter(function (x) { return x.id === id; })[0];

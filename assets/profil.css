@@ -234,3 +234,5 @@ a.ps-act:hover { border-color: var(--border2); }
 .ps-serie-cov .ps-serie-f { font-size: 1.05rem; }
 .ps-serie-cov b { font-size: .82rem; }
 .ps-serie-cov small { font-size: .7rem; }
+.ps-bl-bn { display: block; width: 40px; height: 28px; border-radius: 6px; border: 1px solid var(--border2); background-size: cover; }
+.ps-bl.verr .ps-bl-bn { filter: grayscale(.8) brightness(.6); }
