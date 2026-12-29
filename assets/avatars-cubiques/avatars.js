@@ -6,18 +6,39 @@ import { THREE, OrbitControls, RoomEnvironment } from "./lib.js?v=1";
 const U = 0.125;
 const geoU = new THREE.BoxGeometry(U, U, U);
 const geo1 = new THREE.BoxGeometry(1, 1, 1);
+// Grain de pixels (comme un skin) : 8 × 8 nuances de gris qui multiplient la couleur
+const GRAIN = (() => {
+  const cv = document.createElement("canvas"); cv.width = cv.height = 8;
+  const g = cv.getContext("2d"), rnd = alea0(1234);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    const v = Math.round(255 * (.8 + rnd() * .2 - (rnd() < .12 ? .08 : 0)));
+    g.fillStyle = "rgb(" + v + "," + v + "," + v + ")"; g.fillRect(x, y, 1, 1);
+  }
+  const t = new THREE.CanvasTexture(cv); t.magFilter = t.minFilter = THREE.NearestFilter;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+function alea0(graine) { let s = graine >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
 const cacheMat = new Map();
 function mat(c, o) {
   if (!o && cacheMat.has(c)) return cacheMat.get(c);
-  const m = new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color("#" + c), roughness: .82 }, o || {}));
+  const lisse = o && (o.emissive || o.transparent || o.lisse);
+  const opt = Object.assign({ color: new THREE.Color("#" + c), roughness: .82 }, lisse ? {} : { map: GRAIN }, o || {});
+  delete opt.lisse;
+  const m = new THREE.MeshStandardMaterial(opt);
   if (!o) cacheMat.set(c, m);
   return m;
 }
 const metal = (c, r = .32, m = .85) => mat(c, { metalness: m, roughness: r });
 const lum = (c, i = 1.2) => mat(c, { emissive: new THREE.Color("#" + c), emissiveIntensity: i, roughness: .4 });
 const verre = (c, op = .28) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color("#" + c), roughness: .05, metalness: 0, transparent: true, opacity: op, depthWrite: false });
+function geoPave(w, h, d) {
+  const geo = new THREE.BoxGeometry(w * U, h * U, d * U), uv = geo.attributes.uv;
+  const tailles = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; uv.setXY(i, uv.getX(i) * tailles[f][0] / 8, uv.getY(i) * tailles[f][1] / 8); }
+  return geo;
+}
 function pave(w, h, d, x0, y0, z0, m) {
-  const b = new THREE.Mesh(new THREE.BoxGeometry(w * U, h * U, d * U), m);
+  const b = new THREE.Mesh(geoPave(w, h, d), m);
   b.position.set((x0 + w / 2) * U, (y0 + h / 2) * U, (z0 + d / 2) * U);
   return b;
 }
@@ -25,7 +46,8 @@ function voxels(cases, m, taille = 1) {
   const g = taille === 1 ? geoU : new THREE.BoxGeometry(U * taille, U * taille, U * taille);
   const im = new THREE.InstancedMesh(g, m, Math.max(1, cases.length));
   const t = new THREE.Matrix4();
-  cases.forEach(([x, y, z], i) => { t.makeTranslation((x + .5) * U, (y + .5) * U, (z + .5) * U); im.setMatrixAt(i, t); });
+  const c = new THREE.Color(), rnd = alea0(cases.length * 7 + 3);
+  cases.forEach(([x, y, z], i) => { t.makeTranslation((x + .5) * U, (y + .5) * U, (z + .5) * U); im.setMatrixAt(i, t); const v = .8 + rnd() * .2; im.setColorAt(i, c.setRGB(v, v, v)); });
   im.count = cases.length;
   return im;
 }
@@ -71,7 +93,11 @@ function visageDefaut(s, px) {
   else if (s.bouche !== "aucune") { px(4, 8, N); px(5, 8, N); px(6, 8, N); }
 }
 function materiauVisage(s, peau) {
-  const tex = canvasTex(10, 10, (g, px) => { g.fillStyle = "#" + s.peau; g.fillRect(0, 0, 10, 10); const d = () => visageDefaut(s, px); s.visage ? s.visage(px, g, d) : d(); });
+  const tex = canvasTex(10, 10, (g, px) => {
+    g.fillStyle = "#" + s.peau; g.fillRect(0, 0, 10, 10);
+    const rnd = alea0(99); for (let y = 0; y < 10; y++) for (let x = 0; x < 10; x++) { g.fillStyle = "rgba(0,0,0," + (rnd() * .1).toFixed(3) + ")"; g.fillRect(x, y, 1, 1); }
+    const d = () => visageDefaut(s, px); s.visage ? s.visage(px, g, d) : d();
+  });
   const o = { map: tex, roughness: peau.roughness, metalness: peau.metalness };
   if (s.lueur) { o.emissiveMap = canvasTex(10, 10, (g, px) => { g.fillStyle = "#000"; g.fillRect(0, 0, 10, 10); s.lueur(px); }); o.emissive = new THREE.Color(0xffffff); o.emissiveIntensity = s.lueurI || 1.6; }
   return new THREE.MeshStandardMaterial(o);
@@ -120,7 +146,8 @@ function corps(s) {
   r.brasG = bras(-1); r.brasD = bras(1);
   const tete = new THREE.Group(); tete.position.y = 24 * U; P.add(tete); r.tete = tete;
   const face = materiauVisage(s, peau);
-  const cube = new THREE.Mesh(new THREE.BoxGeometry(10 * U, 10 * U, 10 * U), [peau, peau, peau, peau, face, peau]);
+  const cube = new THREE.Mesh(geoPave(10, 10, 10), [peau, peau, peau, peau, face, peau]);
+  { const uv = cube.geometry.attributes.uv; for (let k = 16; k < 20; k++) uv.setXY(k, uv.getX(k) * .8, uv.getY(k) * .8); }
   cube.position.y = 5 * U; tete.add(cube); r.cubeTete = cube;
   r.T = (o) => { o.position.y -= 24 * U; tete.add(o); return o; };
   const cc = cheveux(s.cheveux, !!s.chapeau);
@@ -381,13 +408,14 @@ const PIECES = {
     const C = ["0d3b24", "2fd39a", "b6ffd9"];
     const dessiner = () => { g.fillStyle = "#04110b"; g.fillRect(0, 0, 24, 16); lignes.forEach((l, y) => l.forEach((v, x) => { if (v >= 0) { g.fillStyle = "#" + C[v]; g.fillRect(x, y, 1, 1); } })); tex.needsUpdate = true; };
     dessiner();
-    const ecran = new THREE.Mesh(new THREE.PlaneGeometry(12 * U, 8 * U), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .92, side: THREE.DoubleSide }));
-    ecran.position.set(-.55, 2.25, .9); ecran.rotation.y = .5; r.P.add(ecran);
-    const cadre = new THREE.Mesh(new THREE.PlaneGeometry(12.8 * U, 8.8 * U), new THREE.MeshBasicMaterial({ color: 0x2fd39a, transparent: true, opacity: .25, side: THREE.DoubleSide }));
-    cadre.position.copy(ecran.position); cadre.position.z -= .01; cadre.rotation.copy(ecran.rotation); r.P.add(cadre);
+    const m = main(r, "G", -.75), holo = new THREE.Group(); holo.position.set(0, 6 * U, 5 * U); holo.rotation.y = .45; m.add(holo);
+    const cadre = new THREE.Mesh(new THREE.PlaneGeometry(11 * U, 7.6 * U), new THREE.MeshBasicMaterial({ color: 0x2fd39a, transparent: true, opacity: .28 }));
+    const ecran = new THREE.Mesh(new THREE.PlaneGeometry(10 * U, 6.6 * U), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .95 }));
+    ecran.position.z = .004; holo.add(cadre, ecran);
+    const faisceau = new THREE.Mesh(new THREE.ConeGeometry(2.6 * U, 3 * U, 4, 1, true), new THREE.MeshBasicMaterial({ color: 0x2fd39a, transparent: true, opacity: .18, side: THREE.DoubleSide, depthWrite: false }));
+    faisceau.position.set(0, 2 * U, 3 * U); faisceau.rotation.x = Math.PI; m.add(faisceau);
     let proch = 0;
-    r.anims.push((t) => { ecran.position.y = 2.25 + Math.sin(t * 1.5) * .04; cadre.position.y = ecran.position.y; if (t > proch || t < proch - 1) { proch = t + .12; lignes.shift(); lignes.push(Array.from({ length: 24 }, () => Math.random() < .55 ? Math.floor(Math.random() * 3) : -1)); dessiner(); } });
-    r.poseG = -.9; r.poseD = -.9;
+    r.anims.push((t) => { holo.position.y = (6 + Math.sin(t * 1.5) * .4) * U; if (t > proch || t < proch - 1) { proch = t + .12; lignes.shift(); lignes.push(Array.from({ length: 24 }, () => Math.random() < .55 ? Math.floor(Math.random() * 3) : -1)); dessiner(); } });
   },
   oeilCyber(r) {
     const m = metal("8a909c", .3); r.T(voxels([[0, 27, 5], [1, 27, 5], [2, 27, 5], [3, 27, 5], [4, 27, 5], [0, 30, 5], [1, 30, 5], [2, 30, 5], [3, 30, 5], [4, 30, 5], [0, 28, 5], [0, 29, 5], [4, 28, 5], [4, 29, 5]], m));
@@ -486,22 +514,31 @@ const PIECES = {
     // jambes mécaniques
     [r.jambeG, r.jambeD].forEach((j) => { j.add(pave(5, 4, 5, -2.5, -4, -2.5, joint), pave(6, 6, 6, -3, -10, -3, blanc), pave(6.2, 1.4, 6.4, -3.1, -6.5, -3.2, orange), pave(6, 2, 8, -3, -12, -3, joint)); });
   },
-  samourai(r) {
-    const noir = mat("15151c", { roughness: .5, metalness: .3 }), rose = lum("ff3fb4", 1.8), cyan = lum("39e6ff", 1.8);
-    r.T(pave(11, 4, 11, -5.5, 33, -5.5, noir)); r.T(pave(11.4, .6, 11.4, -5.7, 33, -5.7, cyan));
-    for (let i = 0; i < 3; i++) { r.T(pave(12 + i * 1.4, 1.2, 1, -6 - i * .7, 31 - i * 1.6, -6.5 - i * .3, noir)); r.T(pave(1, 1.2, 10, -6.6 - i * .7, 31 - i * 1.6, -5.5, noir)); r.T(pave(1, 1.2, 10, 5.6 + i * .7, 31 - i * 1.6, -5.5, noir)); }
-    const cornes = new THREE.Group(); cornes.position.set(0, 36 * U, 5.6 * U);
-    [-1, 1].forEach((s) => { const c = pave(.8, 7, .6, -.4, 0, -.3, metal("e0b84a", .25)); c.rotation.z = -s * .55; cornes.add(c); const p = pave(.9, 1.4, .7, -.45, 0, -.35, rose); p.position.set(-s * 6 * Math.sin(.55) * U, 6 * Math.cos(.55) * U, 0); p.rotation.z = -s * .55; cornes.add(p); });
-    r.T(cornes);
-    r.T(pave(10.4, 3.6, .6, -5.2, 24, 5, noir)); r.T(pave(10.4, .4, .7, -5.2, 26.6, 5, rose)); r.T(pave(.4, 2.6, .7, -2.6, 24.4, 5, rose)); r.T(pave(.4, 2.6, .7, 2.2, 24.4, 5, rose));
-    for (let i = 0; i < 4; i++) { r.P.add(pave(8.6, 2.4, 4.6, -4.3, 13 + i * 2.6, -2.3, noir), pave(8.6, .3, .3, -4.3, 13 + i * 2.6, 2.3, i % 2 ? rose : cyan)); }
-    [r.brasG, r.brasD].forEach((g) => { g.add(pave(6, 5, 6, -3, -4, -3, noir), pave(6.2, .4, .4, -3.1, -4, 3, rose), pave(.4, .4, 6.2, -3.1, -4, -3.1, rose)); });
-    [r.jambeG, r.jambeD].forEach((j) => j.add(pave(5, 9, 5, -2.5, -10, -2.5, mat("1d1d2a")), pave(5.2, .4, .4, -2.6, -10, 2.4, cyan)));
-    const lame = lum("8ff3ff", 2.2), m = main(r, "D", -.35, .35);
-    m.add(pave(1, 5, 1, -.5, -3, 2, mat("2a1a2a")), pave(3, .8, 3, -1.5, 2, .5, metal("e0b84a", .25)), pave(.7, 16, 1.3, -.35, 2.8, 1.85, lame));
-    pulse(r, lame, 2, .9, 3);
+  ninja(r) {
+    const nuit = mat("1b1e2b"), gris = mat("3a3f52"), rouge = mat("c4262e"), or = metal("d9a441", .3, .7);
+    // cagoule
+    r.T(pave(11, 1.4, 11, -5.5, 34, -5.5, nuit)); r.T(pave(1, 10.4, 11, -6, 24, -5.5, nuit)); r.T(pave(1, 10.4, 11, 5, 24, -5.5, nuit)); r.T(pave(11, 10.4, 1, -5.5, 24, -6, nuit));
+    // bandeau rouge et ses pans qui flottent
+    r.T(pave(11.6, 1, .5, -5.8, 31.6, 5.2, rouge)); r.T(pave(.5, 1, 11.6, -6.3, 31.6, -5.8, rouge)); r.T(pave(.5, 1, 11.6, 5.8, 31.6, -5.8, rouge)); r.T(pave(11.6, 1, .5, -5.8, 31.6, -6.4, rouge));
+    const pans = new THREE.Group(); pans.position.set(0, 32 * U, -6.6 * U);
+    const p1 = pave(1.2, 6, .4, -1.4, -6, -.2, rouge), p2 = pave(1.2, 5, .4, .3, -5, -.2, rouge); pans.add(p1, p2); r.T(pans);
+    r.anims.push((t) => { pans.rotation.x = -.35 + Math.sin(t * 3) * .15; p1.rotation.z = Math.sin(t * 2.6) * .15; p2.rotation.z = -Math.sin(t * 2.2) * .15; });
+    // ceinture rouge, bandages
+    r.P.add(pave(8.4, 1.6, 4.4, -4.2, 15, -2.2, rouge), pave(1.6, 3, .6, 2.2, 12.4, 2.2, rouge));
+    [r.brasG, r.brasD].forEach((g) => g.add(pave(4.3, 3, 4.3, -2.15, -9, -2.15, gris)));
+    [r.jambeG, r.jambeD].forEach((j) => j.add(pave(4.3, 4, 4.3, -2.15, -9, -2.15, gris)));
+    // katana dans le dos
+    const dos = new THREE.Group(); dos.position.set(0, 18 * U, -2.7 * U); dos.rotation.z = .75; r.P.add(dos);
+    dos.add(pave(1.4, 15, .9, -.7, -9, -.45, mat("101018")), pave(1.6, .6, 1, -.8, -9.4, -.5, rouge), pave(2.6, .7, 2, -1.3, 6, -1, or), pave(1, 4.6, 1, -.5, 6.7, -.5, mat("5a1a1e")));
+    // shuriken qui tourne dans la main
+    const m = main(r, "D", -.6), sh = new THREE.Group(); sh.position.set(0, 0, 3.2 * U); m.add(sh);
+    const acier = metal("c9ced6", .25);
+    sh.add(pave(1.4, 1.4, .5, -.7, -.7, -.25, metal("6f7884", .3)));
+    for (let k = 0; k < 4; k++) { const b = pave(1, 3.6, .4, -.5, .5, -.2, acier); const piv = new THREE.Group(); piv.rotation.z = k * Math.PI / 2; piv.add(b); sh.add(piv); }
+    r.anims.push((t, dt) => { sh.rotation.z -= dt * 7; });
+    // fumée au sol
+    particules(r, { n: 18, taux: 5, duree: 1.6, origine: [0, 1, 0], etendue: [10, 1, 6], vitesse: [0, 3, 0], alea: [4, 2, 4], taille: 1.4, grossit: 2.4, c1: "8a8fa3", c2: "3a3f52", opacite: .45 });
   },
-
   /* ----- légendaires ----- */
   dragon(r) {
     const cr = metal("7a1622", .35, .55), or = metal("e0b84a", .25), feu = lum("ff7a1a", 2.2);
@@ -688,7 +725,9 @@ export const AVATARS = [
   fixe("Magicienne de l'électricité", "epique", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "leve", sourcils: "8fb8d6", cheveux: "long", cheveuxCouleur: "bfe6ff", chapeau: true, haut: "4a2f9a", manches: "4a2f9a", robe: "4a2f9a", ourlet: "e0b84a", finitions: { ourlet: { metalness: .8, roughness: .3 } },
     pieces: [["chapeauMagicienne"], ["baton"]] }),
   fixe("Pilote de méca", "epique", { peau: "9a6440", bouche: "serre", regard: "fronce", sourcils: "0e0a08", haut: "f07b2a", manches: "f07b2a", bas: "f07b2a", chaussures: "2a2d36", gants: "2a2d36", chapeau: true, pieces: [["pilote"]] }),
-  fixe("Samouraï néon", "epique", { peau: "e5b48a", sourcils: "1a1a1a", regard: "fronce", haut: "15151c", bas: "15151c", chaussures: "15151c", gants: "2a1a2a", chapeau: true, pieces: [["samourai"]] }),
+  fixe("Ninja", "epique", { peau: "e5b48a", haut: "1b1e2b", bas: "1b1e2b", chaussures: "101018", gants: "1b1e2b", chapeau: true,
+    visage: (px, g) => { g.fillStyle = "#1b1e2b"; g.fillRect(0, 0, 10, 10); for (let x = 1; x < 9; x++) for (let y = 3; y < 6; y++) px(x, y, "e5b48a"); px(2, 4, "ffffff"); px(3, 4, "1b1420"); px(6, 4, "1b1420"); px(7, 4, "ffffff"); px(2, 3, "1a1a1a"); px(3, 3, "1a1a1a"); px(6, 3, "1a1a1a"); px(7, 3, "1a1a1a"); },
+    pieces: [["ninja"]] }),
 
   /* légendaires */
   fixe("Dragon mécanique", "legendaire", { peau: "e5b48a", haut: "7a1622", bas: "5a0f18", chaussures: "e0b84a", gants: "e0b84a", finitions: { haut: { metalness: .55, roughness: .35 }, bas: { metalness: .55, roughness: .35 }, gants: { metalness: .9, roughness: .25 }, pieds: { metalness: .9, roughness: .25 } },
