@@ -32,8 +32,8 @@
       var c = CUBE[m[1]] || [m[1]], cl = (window.TH_ACCES && window.TH_ACCES.classe) || "terminale-sti2d";
       if (!COURT[cl]) cl = "terminale-sti2d";
       o.cube = c[0];
-      if (c[0] === "eleve") { o.image = "assets/avatars-cubiques/eleve-" + cl + ".png?v=36"; o.nom = "Élève de " + COURT[cl]; }
-      else { o.image = "assets/avatars-cubiques/" + c[0] + ".png?v=36"; if (c[1]) o.nom = c[1]; }
+      if (c[0] === "eleve") { o.image = "assets/avatars-cubiques/eleve-" + cl + ".png?v=37"; o.nom = "Élève de " + COURT[cl]; }
+      else { o.image = "assets/avatars-cubiques/" + c[0] + ".png?v=37"; if (c[1]) o.nom = c[1]; }
     }
     for (var k in o) if (o[k] && typeof o[k] === "object") cubiser(o[k]);
     return o;
@@ -44,7 +44,7 @@
     if (rest0) TH.rest = function (ch, op) { var p = rest0.apply(TH, arguments); return (!op || !op.method || op.method === "GET") ? p.then(cubiser) : p; };
   }
   function avatar3D(v, av, classe) {
-    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=43", location.href).href).then(function (M) {
+    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=44", location.href).href).then(function (M) {
       var a = M.AVATARS.filter(function (x) { return x.id === av.cube; })[0]; if (!a) { v.remove(); return; }
       M.vue(v, { distance: 14.5, libre: true, axe: true, tete: true, bascule: function (t) { v.title = t ? "Clique pour le voir en entier" : "Clique pour revenir à la tête"; } }).montrer(a.spec({ genre: "garcon", classe: COURT[classe] ? classe : "terminale-sti2d" }), a.rarete);
     }).catch(function () { v.remove(); });
