@@ -1128,6 +1128,28 @@ const PIECES = {
     particules(r, { n: 30, taux: 14, duree: 1.4, origine: [0, 18, -6], etendue: [24, 12, 4], vitesse: [0, 4, 0], alea: [3, 3, 3], taille: .45, c1: "ffe08a", c2: "ff2a0a", additif: true });
     r.flotte = .3;
   },
+  roi(r) {
+    const or = mat("e8b33a", { roughness: .4, metalness: .15, emissive: new THREE.Color("#5a3a00"), emissiveIntensity: .35 }), velours = mat("9a1424", { roughness: .85 }), hermine = mat("f4f2ec", { roughness: .9 }), noir = mat("15151a");
+    const rubis = mat("5a0010", { emissive: new THREE.Color("#ff2a4a"), emissiveIntensity: 1.2 }), saphir = mat("001a5a", { emissive: new THREE.Color("#3a8aff"), emissiveIntensity: 1.2 });
+    // couronne
+    r.T(pave(10.8, 1.6, 10.8, -5.4, 33.8, -5.4, or));
+    [[-5, 5.1], [-1, 5.1], [3, 5.1], [-5, -5.6], [-1, -5.6], [3, -5.6]].forEach(([x, z]) => r.T(pave(2, 2, .5, x, 35.4, z, or)));
+    [[-5.6, -5], [-5.6, -1], [-5.6, 3], [5.1, -5], [5.1, -1], [5.1, 3]].forEach(([x, z]) => r.T(pave(.5, 2, 2, x, 35.4, z, or)));
+    [[-1.2, 5.45, rubis], [-4.2, 5.45, saphir], [2.4, 5.45, saphir]].forEach(([x, z, m]) => r.T(pave(1.2, 1, .3, x, 34.1, z, m)));
+    r.T(pave(1.4, 1.4, .4, -.7, 36.2, 5.2, rubis));
+    // cape de velours, col d'hermine tacheté
+    r.P.add(pave(9.6, 22, .8, -4.8, 1.5, -3.2, velours), pave(.8, 22, 4, -5.2, 1.5, -2.8, velours), pave(.8, 22, 4, 4.4, 1.5, -2.8, velours));
+    r.P.add(pave(10.4, 2.2, 5.4, -5.2, 22.4, -3, hermine));
+    [[-4, -2.2], [-1, -2.2], [2, -2.2], [3.6, 1], [-4.6, 1]].forEach(([x, z]) => r.P.add(pave(.6, .8, .3, x, 23.2, z === 1 ? 2.45 : z - .82, noir)));
+    r.P.add(pave(.8, 22, .3, -4.8, 1.5, -3.45, hermine), pave(.8, 22, .3, 4, 1.5, -3.45, hermine));
+    // ceinture dorée
+    r.P.add(pave(8.4, 1, 4.4, -4.2, 12, -2.2, or), pave(1.6, 1.4, .3, -.8, 11.8, 2.2, rubis));
+    // sceptre dans la main droite
+    const m = main(r, "D", -.35), b = new THREE.Group(); b.rotation.x = -.2; b.position.z = .6 * U; m.add(b);
+    b.add(pave(.8, 16, .8, -.4, -4, 1.8, or), pave(2, .6, 2, -1, 11.6, .2, or), pave(1.6, 1.6, 1.6, -.8, 12.2, .4, saphir), pave(.6, 1.4, .6, -.3, 13.8, .9, or), pave(2, .6, .6, -1, 14.6, .9, or));
+    pulse(r, saphir, 1.2, .5, 2.4); pulse(r, rubis, 1.2, .4, 1.8);
+    particules(r, { parent: b, n: 10, taux: 6, duree: 1, origine: [0, 13, 1.2], etendue: [2, 2, 2], vitesse: [0, 2, 0], alea: [2, 2, 2], taille: .35, c1: "e0f0ff", c2: "3a8aff", additif: true });
+  },
   maitreTemps(r) {
     const manteau = mat("232036", { roughness: .7 }), or = mat("d9a441", { roughness: .35, metalness: .45 }), bleu = mat("0a1a3a", { emissive: new THREE.Color("#3a8aff"), emissiveIntensity: 1.2 }), blanc = mat("f2efe6");
     // long manteau avec col relevé et liserés dorés
@@ -1496,9 +1518,8 @@ export const AVATARS = [
       const [tx, ty] = p.faceEntiere("torse", "avant"); const cx = tx * HD + 16, cy = ty * HD + 18;
       for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i, j); if (d <= 6.5) p.fin(cx + i, cy + j, d < 2.5 ? "#ffa000" : d < 4.5 ? "#e86000" : "#b82a00"); }
     }, pieces: [["colosseLave"]] }),
-  fixe("Maître du temps", "legendaire", { peau: "e5b48a", regard: "fronce", bouche: "serre", sourcils: "d8d8dc", cheveux: "court", cheveuxCouleur: "e6e6ea", haut: "232036", manches: "232036", bas: "1a1828", chaussures: "141220", iris: "3a8aff",
-    lueurHD(f) { f(10, 18, 3, 3, "#5aa8ff"); f(27, 18, 3, 3, "#5aa8ff"); },
-    pieces: [["maitreTemps"]] }),
+  fixe("Roi", "legendaire", { peau: "e5b48a", regard: "fronce", bouche: "serre", sourcils: "6a4428", cheveux: "court", cheveuxCouleur: "8a5a30", haut: "7a1420", manches: "7a1420", bas: "2a1a30", chaussures: "1a1018", gants: "d9a441", iris: "3a5a8a",
+    pieces: [["barbe", "8a5a30"], ["roi"]] }),
 
   /* holo */
   fixe("Gardien du Hangar", "holo", { metal: .3, graine: 91, skin(p) {
