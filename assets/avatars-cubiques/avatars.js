@@ -8,10 +8,10 @@ const geoU = new THREE.BoxGeometry(U, U, U);
 const geo1 = new THREE.BoxGeometry(1, 1, 1);
 // Grain de pixels (comme un skin) : 8 × 8 nuances de gris qui multiplient la couleur
 const GRAIN = (() => {
-  const cv = document.createElement("canvas"); cv.width = cv.height = 8;
+  const cv = document.createElement("canvas"); cv.width = cv.height = 16;
   const g = cv.getContext("2d"), rnd = alea0(1234);
-  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
-    const v = Math.round(255 * (.8 + rnd() * .2 - (rnd() < .12 ? .08 : 0)));
+  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+    const v = Math.round(255 * (.86 + rnd() * .14 - (rnd() < .1 ? .06 : 0)));
     g.fillStyle = "rgb(" + v + "," + v + "," + v + ")"; g.fillRect(x, y, 1, 1);
   }
   const t = new THREE.CanvasTexture(cv); t.magFilter = t.minFilter = THREE.NearestFilter;
@@ -131,19 +131,23 @@ const PATRONS = {
   jambeD: [0, 16, 4, 12, 4], pantalonD: [0, 32, 4, 12, 4], jambeG: [16, 48, 4, 12, 4], pantalonG: [0, 48, 4, 12, 4]
 };
 function palette(hex) { const c = new THREE.Color("#" + hex); return [.8, .9, 1, 1.1].map((k) => { const d = c.clone().multiplyScalar(k); d.r = Math.min(1, d.r); d.g = Math.min(1, d.g); d.b = Math.min(1, d.b); return "#" + d.getHexString(); }); }
+const HD = 2;
 function peintre(g, graine = 5) {
   const rnd = alea0(graine);
+  const coul = (c) => c[0] === "#" ? c : "#" + c;
   const P = {
-    px(x, y, c) { g.fillStyle = c[0] === "#" ? c : "#" + c; g.fillRect(x, y, 1, 1); },
-    rect(x, y, w, h, c) { g.fillStyle = c[0] === "#" ? c : "#" + c; g.fillRect(x, y, w, h); },
-    // matière ombrée : haut plus clair, bas plus sombre, grain
+    px(x, y, c) { g.fillStyle = coul(c); g.fillRect(Math.round(x * HD), Math.round(y * HD), HD, HD); },
+    rect(x, y, w, h, c) { g.fillStyle = coul(c); g.fillRect(Math.round(x * HD), Math.round(y * HD), w * HD, h * HD); },
+    // matière ombrée en haute définition : dégradé vertical, bords assombris, grain fin
     matiere(x, y, w, h, hex, o = {}) {
-      const p = palette(hex);
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
-        const r = rnd(); let k = r < .14 ? 0 : r < .42 ? 1 : r < .93 ? 2 : 3;
-        if (o.ombre !== false) { if (j === 0) k = Math.min(3, k + 1); if (j === h - 1) k = Math.max(0, k - 1); }
-        if (o.ecailles && (i + (j % 2) * 2) % 4 === 0) k = Math.min(k, 1);
-        P.px(x + i, y + j, p[k]);
+      const base = new THREE.Color("#" + hex), c = new THREE.Color(), W = w * HD, H = h * HD;
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+        let f = 1 + (rnd() - .5) * .14;
+        if (o.ombre !== false) f += .1 - .2 * (j / Math.max(1, H - 1));
+        if (i === 0 || j === 0 || i === W - 1 || j === H - 1) f -= .07;
+        if (o.ecailles && ((Math.floor(i / HD) + (Math.floor(j / HD) % 2) * 2) % 4 === 0) && (j % HD === HD - 1)) f -= .12;
+        c.copy(base).multiplyScalar(f); c.r = Math.min(1, c.r); c.g = Math.min(1, c.g); c.b = Math.min(1, c.b);
+        g.fillStyle = "#" + c.getHexString(); g.fillRect(x * HD + i, y * HD + j, 1, 1);
       }
     },
     // remplit toutes les faces d'une partie
@@ -162,12 +166,12 @@ function geoSkin(w, h, d, nom, taille = 1) {
   return geo;
 }
 function corpsSkin(s) {
-  const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+  const cv = document.createElement("canvas"); cv.width = cv.height = 64 * HD;
   const g = cv.getContext("2d"); s.skin(peintre(g, s.graine || 5), g);
   const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
   const o = { map: tex, roughness: .7, metalness: s.metal || 0 };
   if (s.lueurSkin) {
-    const cl = document.createElement("canvas"); cl.width = cl.height = 64; const gl = cl.getContext("2d"); gl.fillStyle = "#000"; gl.fillRect(0, 0, 64, 64);
+    const cl = document.createElement("canvas"); cl.width = cl.height = 64 * HD; const gl = cl.getContext("2d"); gl.fillStyle = "#000"; gl.fillRect(0, 0, 64 * HD, 64 * HD);
     s.lueurSkin(peintre(gl, 1)); const tl = new THREE.CanvasTexture(cl); tl.magFilter = tl.minFilter = THREE.NearestFilter; tl.colorSpace = THREE.SRGBColorSpace;
     Object.assign(o, { emissiveMap: tl, emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.8 });
   }
@@ -866,12 +870,14 @@ export function studio(renderer) {
   const scene = new THREE.Scene();
   scene.environment = environnement(renderer); scene.environmentIntensity = .5;
   scene.add(new THREE.HemisphereLight(0xf4f2ff, 0x2a2438, 1.1));
-  const cle = new THREE.DirectionalLight(0xfff6ea, 2.6); cle.position.set(3, 5, 6); scene.add(cle);
+  const cle = new THREE.DirectionalLight(0xfff6ea, 2.6); cle.position.set(3, 6, 5); scene.add(cle);
+  cle.castShadow = true; cle.shadow.mapSize.set(1024, 1024); cle.shadow.bias = -.0006; cle.shadow.normalBias = .02;
+  Object.assign(cle.shadow.camera, { left: -3, right: 3, top: 6, bottom: -1, near: 1, far: 20 });
   const rem = new THREE.DirectionalLight(0xdfe8ff, .7); rem.position.set(-4, 2, 3); scene.add(rem);
   const g = new THREE.DirectionalLight(0xff4fd8, .55); g.position.set(-5, 2, -3); scene.add(g);
   const d = new THREE.DirectionalLight(0x39e6ff, .55); d.position.set(5, 1, -3); scene.add(d);
   const socle = new THREE.Group();
-  const disque = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, .12, 48), mat("1a1030", { roughness: .4 })); disque.position.y = -.06; socle.add(disque);
+  const disque = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, .12, 48), mat("1a1030", { roughness: .4 })); disque.position.y = -.06; disque.receiveShadow = true; socle.add(disque);
   const anneau = new THREE.Mesh(new THREE.TorusGeometry(1.55, .028, 8, 72), new THREE.MeshBasicMaterial({ color: 0xff4fd8 })); anneau.rotation.x = Math.PI / 2; socle.add(anneau);
   const ombre = new THREE.Mesh(new THREE.CircleGeometry(.75, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .35 }));
   ombre.rotation.x = -Math.PI / 2; ombre.position.y = .005; socle.add(ombre);
@@ -882,6 +888,7 @@ export function studio(renderer) {
     charger(spec, rar) {
       if (r) scene.remove(r.P);
       r = construire(spec); rarete = rar || "commun"; scene.add(r.P);
+      r.P.traverse((o) => { if (o.isMesh && !(o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending))) { o.castShadow = true; o.receiveShadow = true; } });
       anneau.material.color.set("#" + RARETES[rarete].c);
       r.P.position.y = r.flotte || 0;
       return r;
@@ -897,14 +904,14 @@ export function studio(renderer) {
 /* ---------- Photos (bulle et carte) ---------- */
 let rp = null;
 export function photos(spec, rarete) {
-  if (!rp) { rp = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rp.outputColorSpace = THREE.SRGBColorSpace; rp.toneMapping = THREE.NeutralToneMapping; rp.toneMappingExposure = 1; }
+  if (!rp) { rp = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rp.outputColorSpace = THREE.SRGBColorSpace; rp.toneMapping = THREE.NeutralToneMapping; rp.toneMappingExposure = 1; rp.shadowMap.enabled = true; rp.shadowMap.type = THREE.PCFSoftShadowMap; }
   const st = studio(rp); const r = st.charger(spec, rarete);
   r.P.rotation.y = -.35; r.brasG.rotation.x = r.poseG || 0; r.brasD.rotation.x = r.poseD || 0;
   for (let i = 0; i < 200; i++) { const t = 2.4 + i / 60; r.anims.forEach((f) => f(t, 1 / 60)); st.animer(t); }
   r.P.position.x = 0;
   const ech = spec.echelle || 1, fl = r.flotte || 0;
   const cam = new THREE.PerspectiveCamera(22, 1, .1, 50);
-  st.socle.visible = false; rp.setSize(256, 256, false);
+  st.socle.visible = false; rp.setPixelRatio(1); rp.setSize(320, 320, false);
   const cy = 3.8 * ech + fl;
   cam.position.set(1.5, cy + .3, 7.2 * Math.max(1, ech * .98)); cam.lookAt(0, cy, 0);
   rp.render(st.scene, cam); const tete = rp.domElement.toDataURL("image/png");
@@ -917,7 +924,7 @@ export function photos(spec, rarete) {
 /* ---------- Vue 3D interactive ---------- */
 export function vue(conteneur, o = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   conteneur.appendChild(renderer.domElement);
   const cam = new THREE.PerspectiveCamera(28, 1, .1, 50); cam.position.set(0, 3.4, o.distance || 13.2);
   const ctrl = new OrbitControls(cam, renderer.domElement);
