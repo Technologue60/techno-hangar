@@ -269,12 +269,7 @@ a.pa-act:hover { border-color: var(--border2); transform: translateX(3px); }
 .bn { position: relative; overflow: hidden; background-color: #10131c; }
 .bn-mini { display: block; width: 100%; border-radius: 9px; border: 1px solid rgba(255,255,255,.08); }
 .bn-atelier { background: #14110d url(bannieres/atelier.webp) 70% center / cover no-repeat; }
-.bn-plan { background:
-  linear-gradient(rgba(255,255,255,.14) 1px, transparent 1px) 0 0 / 60px 60px,
-  linear-gradient(90deg, rgba(255,255,255,.14) 1px, transparent 1px) 0 0 / 60px 60px,
-  linear-gradient(rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 12px 12px,
-  linear-gradient(90deg, rgba(255,255,255,.06) 1px, transparent 1px) 0 0 / 12px 12px,
-  linear-gradient(160deg, #1d4fa8, #123271); }
+.bn-plan { background: #10131c url(bannieres/plan.webp) 70% center / cover no-repeat; }
 .bn-foret { background:
   linear-gradient(135deg, transparent 75%, rgba(10,40,25,.9) 75%) 0 100% / 60px 50px repeat-x,
   linear-gradient(225deg, transparent 75%, rgba(10,40,25,.9) 75%) 0 100% / 60px 50px repeat-x,
@@ -540,6 +535,7 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
 .bn-holo-hangar { background: #10131c url(bannieres/holo-hangar.webp) center 35% / cover no-repeat; }
 /* sur la couverture du profil : voile sombre à gauche pour garder le nom et le titre lisibles */
 .pr-cover.bn-atelier { background-image: linear-gradient(90deg, rgba(8,10,16,.6) 0%, rgba(8,10,16,.25) 45%, rgba(8,10,16,0) 70%), url(bannieres/atelier.webp); background-position: center; }
+.pr-cover.bn-plan { background-image: linear-gradient(90deg, rgba(8,10,16,.6) 0%, rgba(8,10,16,.25) 45%, rgba(8,10,16,0) 70%), url(bannieres/plan.webp); background-position: center; }
 .pr-cover.bn-holo-hangar { background-image: linear-gradient(90deg, rgba(8,10,16,.7) 0%, rgba(8,10,16,.35) 45%, rgba(8,10,16,0) 75%), url(bannieres/holo-hangar.webp); }
 .hud-pic-img img { width: 22px; height: 22px; display: block; object-fit: contain; filter: drop-shadow(0 0 4px rgba(245,183,74,.35)); }
 .hud-pic.hud-pic-img { width: 22px; height: 22px; }
