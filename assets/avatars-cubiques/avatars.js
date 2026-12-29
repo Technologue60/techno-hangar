@@ -125,13 +125,15 @@ function cheveux(type, chapeau) {
 function faces(u, v, w, h, d) {
   return { haut: [u + d, v, w, d], bas: [u + d + w, v, w, d], droite: [u, v + d, d, h], avant: [u + d, v + d, w, h], gauche: [u + d + w, v + d, d, h], arriere: [u + 2 * d + w, v + d, w, h] };
 }
+// Planche maison (128 × 40 pixels de patron) : 1 pixel de patron = 1 bloc du personnage
 const PATRONS = {
-  tete: [0, 0, 8, 8, 8], chapeau: [32, 0, 8, 8, 8], torse: [16, 16, 8, 12, 4], veste: [16, 32, 8, 12, 4],
-  brasD: [40, 16, 4, 12, 4], mancheD: [40, 32, 4, 12, 4], brasG: [32, 48, 4, 12, 4], mancheG: [48, 48, 4, 12, 4],
-  jambeD: [0, 16, 4, 12, 4], pantalonD: [0, 32, 4, 12, 4], jambeG: [16, 48, 4, 12, 4], pantalonG: [0, 48, 4, 12, 4]
+  tete: [0, 0, 10, 10, 10], chapeau: [40, 0, 10, 10, 10], torse: [80, 0, 8, 12, 4], veste: [104, 0, 8, 12, 4],
+  brasD: [0, 20, 4, 12, 4], mancheD: [16, 20, 4, 12, 4], brasG: [32, 20, 4, 12, 4], mancheG: [48, 20, 4, 12, 4],
+  jambeD: [64, 20, 4, 12, 4], pantalonD: [80, 20, 4, 12, 4], jambeG: [96, 20, 4, 12, 4], pantalonG: [112, 20, 4, 12, 4]
 };
+const PL = 128, PH = 40;
 function palette(hex) { const c = new THREE.Color("#" + hex); return [.8, .9, 1, 1.1].map((k) => { const d = c.clone().multiplyScalar(k); d.r = Math.min(1, d.r); d.g = Math.min(1, d.g); d.b = Math.min(1, d.b); return "#" + d.getHexString(); }); }
-const HD = 2;
+const HD = 4;
 function peintre(g, graine = 5) {
   const rnd = alea0(graine);
   const coul = (c) => c[0] === "#" ? c : "#" + c;
@@ -152,7 +154,11 @@ function peintre(g, graine = 5) {
     },
     // remplit toutes les faces d'une partie
     partie(nom, hex, o) { const [u, v, w, h, d] = PATRONS[nom], f = faces(u, v, w, h, d); Object.values(f).forEach(([x, y, ww, hh]) => P.matiere(x, y, ww, hh, hex, o)); return f; },
-    face(nom, cote) { const [u, v, w, h, d] = PATRONS[nom]; return faces(u, v, w, h, d)[cote]; }
+    face(nom, cote) { const [u, v, w, h, d] = PATRONS[nom], f = faces(u, v, w, h, d)[cote]; return (nom === "tete" || nom === "chapeau") ? [f[0] + 1, f[1] + 1, f[2] - 2, f[3] - 2] : f; },
+    faceEntiere(nom, cote) { const [u, v, w, h, d] = PATRONS[nom]; return faces(u, v, w, h, d)[cote]; },
+    // détails au pixel fin (coordonnées en pixels fins)
+    fin(x, y, c) { g.fillStyle = coul(c); g.fillRect(x, y, 1, 1); },
+    finRect(x, y, w, h, c) { g.fillStyle = coul(c); g.fillRect(x, y, w, h); }
   };
   return P;
 }
@@ -161,42 +167,102 @@ function geoSkin(w, h, d, nom, taille = 1) {
   const [u, v, pw, ph, pd] = PATRONS[nom], f = faces(u, v, pw, ph, pd);
   const geo = new THREE.BoxGeometry(w * U * taille, h * U * taille, d * U * taille), uv = geo.attributes.uv;
   [f.gauche, f.droite, f.haut, f.bas, f.avant, f.arriere].forEach(([x, y, fw, fh], fi) => {
-    for (let k = 0; k < 4; k++) { const i = fi * 4 + k; uv.setXY(i, (x + uv.getX(i) * fw) / 64, 1 - (y + (1 - uv.getY(i)) * fh) / 64); }
+    for (let k = 0; k < 4; k++) { const i = fi * 4 + k; uv.setXY(i, (x + uv.getX(i) * fw) / PL, 1 - (y + (1 - uv.getY(i)) * fh) / PH); }
   });
   return geo;
 }
 function corpsSkin(s) {
-  const cv = document.createElement("canvas"); cv.width = cv.height = 64 * HD;
-  const g = cv.getContext("2d"); s.skin(peintre(g, s.graine || 5), g);
+  const cv = document.createElement("canvas"); cv.width = PL * HD; cv.height = PH * HD;
+  const g = cv.getContext("2d"); const peint = peintre(g, s.graine || 5);
+  if (s.skin) s.skin(peint, g); else skinAuto(s, peint);
   const tex = new THREE.CanvasTexture(cv); tex.magFilter = tex.minFilter = THREE.NearestFilter; tex.colorSpace = THREE.SRGBColorSpace;
   const o = { map: tex, roughness: .7, metalness: s.metal || 0 };
-  if (s.lueurSkin) {
-    const cl = document.createElement("canvas"); cl.width = cl.height = 64 * HD; const gl = cl.getContext("2d"); gl.fillStyle = "#000"; gl.fillRect(0, 0, 64 * HD, 64 * HD);
-    s.lueurSkin(peintre(gl, 1)); const tl = new THREE.CanvasTexture(cl); tl.magFilter = tl.minFilter = THREE.NearestFilter; tl.colorSpace = THREE.SRGBColorSpace;
-    Object.assign(o, { emissiveMap: tl, emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.8 });
+  if (s.lueurSkin || s.lueur) {
+    const cl = document.createElement("canvas"); cl.width = PL * HD; cl.height = PH * HD; const gl = cl.getContext("2d"); gl.fillStyle = "#000"; gl.fillRect(0, 0, PL * HD, PH * HD);
+    const pl = peintre(gl, 1);
+    if (s.lueurSkin) s.lueurSkin(pl);
+    if (s.lueur) { const [fx, fy] = pl.faceEntiere("tete", "avant"); s.lueur((x, y, c) => pl.px(fx + x, fy + y, c)); } const tl = new THREE.CanvasTexture(cl); tl.magFilter = tl.minFilter = THREE.NearestFilter; tl.colorSpace = THREE.SRGBColorSpace;
+    Object.assign(o, { emissiveMap: tl, emissive: new THREE.Color(0xffffff), emissiveIntensity: s.lueurI || 1.8 });
   }
   const base = new THREE.MeshStandardMaterial(o);
   const ext = new THREE.MeshStandardMaterial({ map: tex, roughness: .6, metalness: s.metal || 0, transparent: true, alphaTest: .5, side: THREE.DoubleSide });
-  const boite = (w, h, d, x0, y0, z0, nom, m, taille) => { const b = new THREE.Mesh(geoSkin(w, h, d, nom, taille), m); b.position.set((x0 + w / 2) * U, (y0 + h / 2) * U, (z0 + d / 2) * U); return b; };
+  const boite = (w, h, d, x0, y0, z0, nom, m, taille) => { const b = new THREE.Mesh(geoSkin(w, h, d, nom, taille), m); b.position.set((x0 + w / 2) * U, (y0 + h / 2) * U, (z0 + d / 2) * U); if (taille) b.userData.couche = true; return b; };
   const P = new THREE.Group(), r = { P, anims: [], holo: [], s };
-  r.jambeD = new THREE.Group(); r.jambeG = new THREE.Group();
-  r.jambeD.position.set(-2 * U, 12 * U, 0); r.jambeG.position.set(2 * U, 12 * U, 0);
-  r.jambeD.add(boite(4, 12, 4, -2, -12, -2, "jambeD", base), boite(4, 12, 4, -2, -12, -2, "pantalonD", ext, 1.06));
-  r.jambeG.add(boite(4, 12, 4, -2, -12, -2, "jambeG", base), boite(4, 12, 4, -2, -12, -2, "pantalonG", ext, 1.06));
-  P.add(r.jambeD, r.jambeG);
+  if (s.robe) {
+    P.add(pave(10, 12, 6, -5, 0, -3, mat(s.robe)));
+    if (s.ourlet) P.add(pave(10.3, 1.2, 6.3, -5.15, 0, -3.15, mat(s.ourlet, (s.finitions || {}).ourlet)));
+  } else if (!s.sansJambes) {
+    r.jambeD = new THREE.Group(); r.jambeG = new THREE.Group();
+    r.jambeD.position.set(-2 * U, 12 * U, 0); r.jambeG.position.set(2 * U, 12 * U, 0);
+    r.jambeD.add(boite(4, 12, 4, -2, -12, -2, "jambeD", base), boite(4, 12, 4, -2, -12, -2, "pantalonD", ext, 1.06));
+    r.jambeG.add(boite(4, 12, 4, -2, -12, -2, "jambeG", base), boite(4, 12, 4, -2, -12, -2, "pantalonG", ext, 1.06));
+    P.add(r.jambeD, r.jambeG);
+  }
   P.add(boite(8, 12, 4, -4, 12, -2, "torse", base), boite(8, 12, 4, -4, 12, -2, "veste", ext, 1.05));
   const bras = (cote, nb, nm) => { const gr = new THREE.Group(); gr.position.set(cote * 6.15 * U, 23 * U, 0); gr.add(boite(4, 12, 4, -2, -12, -2, nb, base), boite(4, 12, 4, -2, -12, -2, nm, ext, 1.06)); P.add(gr); return gr; };
   r.brasG = bras(-1, "brasD", "mancheD"); r.brasD = bras(1, "brasG", "mancheG");
   const tete = new THREE.Group(); tete.position.y = 24 * U; P.add(tete); r.tete = tete;
   r.cubeTete = boite(10, 10, 10, -5, 0, -5, "tete", base); tete.add(r.cubeTete, boite(10, 10, 10, -5, 0, -5, "chapeau", ext, 1.1));
   r.T = (o) => { o.position.y -= 24 * U; tete.add(o); return o; };
+  const cc = cheveux(s.cheveux, !!s.chapeau);
+  if (cc.length) r.T(voxels(cc, mat(s.cheveuxCouleur || "2a1a10")));
   if (s.echelle) P.scale.setScalar(s.echelle);
   return r;
 }
 
+/* ---------- Skin automatique HD à partir des couleurs de l'avatar ---------- */
+function skinAuto(s, p) {
+  const F = HD, peau = s.peau || "e5b48a", haut = s.haut || "5b8cff", manches = s.manches || haut, bas = s.bas || "34507a", pied = s.chaussures || "17151c";
+  const fonce = (hex, k) => { const c = new THREE.Color("#" + hex).multiplyScalar(k); return "#" + c.getHexString(); };
+  const peindre = (nom, fn) => { const [u, v, w, h, d] = PATRONS[nom]; Object.entries(faces(u, v, w, h, d)).forEach(([cote, r]) => fn(cote, r)); };
+  // tête
+  p.partie("tete", peau);
+  // torse : vêtement, couture latérale, ourlet, encolure
+  peindre("torse", (cote, [x, y, w, h]) => {
+    p.matiere(x, y, w, h, haut);
+    if (cote === "avant" || cote === "arriere") {
+      p.finRect(x * F, (y + h) * F - 2, w * F, 2, fonce(haut, .72));
+      p.finRect(x * F, y * F, 1, h * F, fonce(haut, .8)); p.finRect((x + w) * F - 1, y * F, 1, h * F, fonce(haut, .8));
+      for (let k = 0; k < 3; k++) p.finRect((x + 2 + k * 2) * F + 1, (y + 5 + (k % 2)) * F, 1, F * 3, fonce(haut, .9));
+    }
+    if (cote === "avant") { p.finRect((x + 3) * F, y * F, 2 * F, F + 2, peau); p.finRect((x + 3) * F - 1, y * F, 1, F + 3, fonce(haut, .7)); p.finRect((x + 5) * F, y * F, 1, F + 3, fonce(haut, .7)); }
+  });
+  // bras : manche, pli du coude, poignet, main
+  ["brasD", "brasG"].forEach((n) => peindre(n, (cote, [x, y, w, h]) => {
+    if (cote === "haut") return p.matiere(x, y, w, h, manches);
+    if (cote === "bas") return p.matiere(x, y, w, h, s.gants || peau);
+    p.matiere(x, y, w, 9, manches); p.matiere(x, y + 9, w, 3, s.gants || peau, { ombre: false });
+    p.finRect(x * F, (y + 9) * F - 2, w * F, 2, fonce(manches, .7));
+    p.finRect(x * F + 2, (y + 5) * F, w * F - 4, 1, fonce(manches, .85));
+  }));
+  // jambes : pantalon, couture, genou, chaussures et semelle
+  ["jambeD", "jambeG"].forEach((n) => peindre(n, (cote, [x, y, w, h]) => {
+    if (cote === "haut") return p.matiere(x, y, w, h, bas);
+    if (cote === "bas") return p.matiere(x, y, w, h, s.semelles || fonce(pied, .8).slice(1));
+    p.matiere(x, y, w, 10, bas); p.matiere(x, y + 10, w, 2, pied, { ombre: false });
+    if (s.semelles) p.finRect(x * F, (y + 12) * F - 2, w * F, 2, s.semelles);
+    p.finRect(x * F, (y + 10) * F - 1, w * F, 1, fonce(bas, .65));
+    p.finRect((x + 1) * F, (y + 6) * F, (w - 2) * F, 1, fonce(bas, .85));
+    if (cote === "avant") { for (let k = 0; k < 3; k++) p.fin(x * F + 4 + k * 4, (y + 10) * F + 2, "d8d8d8"); p.finRect(x * F, y * F + 1, 1, 3 * F, fonce(bas, .78)); }
+  }));
+  // visage : dessin habituel en gros pixels, puis détails fins
+  const [fx, fy] = p.faceEntiere("tete", "avant");
+  const px = (x, y, c) => p.px(fx + x, fy + y, c);
+  const g0 = { fillStyle: "", fillRect: (x, y, w, h) => p.rect(fx + x, fy + y, w, h, g0.fillStyle) };
+  const d = () => visageDefaut(s, px);
+  if (s.visage) s.visage(px, g0, d); else {
+    d();
+    // reflets dans les yeux, iris, ombre du nez
+    if (s.yeux !== "contents" && s.yeux !== "aucun") {
+      [[3, 4], [6, 4]].forEach(([ex, ey]) => { const X = (fx + ex) * F, Y = (fy + ey) * F; p.finRect(X, Y, F, 2 * F, s.iris || "3a2a1e"); p.finRect(X + 1, Y + 2, F - 2, 2 * F - 4, "120c0a"); p.fin(X + 1, Y + 1, "ffffff"); });
+    }
+    p.finRect((fx + 4) * F + 1, (fy + 6) * F + 1, 2 * F - 2, 2, fonce(peau, .82));
+  }
+}
+
 /* ---------- Corps de base ---------- */
 function corps(s) {
-  if (s.skin) return corpsSkin(s);
+  if (!s.blocs) return corpsSkin(s);
   const P = new THREE.Group();
   const F = s.finitions || {};
   const peau = mat(s.peau, F.peau), haut = mat(s.haut, F.haut), bas = mat(s.bas || "34507a", F.bas), pied = mat(s.chaussures || "17151c", F.pieds);
@@ -636,7 +702,7 @@ const PIECES = {
   },
   iaSouveraine(r) {
     const corpsVerre = new THREE.MeshPhysicalMaterial({ color: 0xbfeaff, roughness: .08, metalness: .1, transparent: true, opacity: .55, emissive: new THREE.Color(0x39b6ff), emissiveIntensity: .35, clearcoat: 1 });
-    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete) o.material = corpsVerre; });
+    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete && !o.userData.couche) o.material = corpsVerre; });
     const coeur = lum("7ff6ff", 2.6); r.P.add(pave(3, 3, 1.6, -1.5, 17, -.8, coeur)); pulse(r, coeur, 2.4, 1.2, 2.4);
     for (let i = 0; i < 5; i++) { const w = 7 - i * 1.3; const m = new THREE.MeshBasicMaterial({ color: 0x7ff6ff, transparent: true, opacity: .5 - i * .09, blending: THREE.AdditiveBlending, depthWrite: false }); r.P.add(pave(w, 2.2, w * .55, -w / 2, 10 - i * 2.4, -w * .275, m)); }
     const or = metal("f5c518", .25); r.P.add(pave(10, 1, 5, -5, 23, -2.5, or));
@@ -698,7 +764,7 @@ const PIECES = {
   /* ----- holo ----- */
   gardien(r) {
     const H = holo(r), H2 = holo(r, "e6d8ff");
-    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete) o.material = H; });
+    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete && !o.userData.couche) o.material = H; });
     r.T(pave(11, 11, 11, -5.5, 23.5, -5.5, H));
     const vis = lum("7ff6ff", 2.6); r.T(pave(8, 1.2, .5, -4, 29, 5.5, vis)); r.T(pave(1.2, 4, .5, -.6, 25.6, 5.5, vis)); pulse(r, vis, 2.4, .8, 2);
     r.T(pave(1.4, 4, 9, -.7, 34.5, -4.5, H2));
@@ -713,7 +779,7 @@ const PIECES = {
   },
   spectre(r) {
     const S = holo(r, "cdb8ff", { transparent: true, opacity: .62, depthWrite: false });
-    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete) o.material = S; });
+    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete && !o.userData.couche) o.material = S; });
     for (let i = 0; i < 5; i++) { const w = 7.4 - i * 1.3; const m = holo(r, "cdb8ff", { transparent: true, opacity: .5 - i * .08, depthWrite: false }); r.P.add(pave(w, 2.4, w * .55, -w / 2, 9.8 - i * 2.4, -w * .275, m)); }
     const orbites = [];
     for (let k = 0; k < 3; k++) {
