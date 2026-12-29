@@ -1039,19 +1039,20 @@ const PIECES = {
     const DEG = ["6a0c08", "a8140a", "d8280e", "f04a0a", "ff7a0a", "ffa20a", "ffc81a", "ffe066"];
     // une plume = tige + 3 tronçons de couleur qui s'éclaircissent vers la pointe
     const fairePlume = (L, w, depart = 1) => { const g = new THREE.Group(); const n = 4; for (let k = 0; k < n; k++) { const ww = w * (1 - k * .18); g.add(pave(ww, L / n + .05, .4, -ww / 2, k * L / n, -.2, plume(DEG[Math.min(7, depart + k * 2)], .9 + k * .35))); } return g; };
-    // tête : cockpit vitré d'armure, le pilote est visible derrière la vitre
-    const coque = mat("b8180e", { roughness: .45, metalness: .2 }), vitre = verre("ffb02e", .3), cadre = or;
-    r.T(pave(12.4, 11.6, 1.2, -6.2, 23.4, -6.8, coque));                       // arrière du casque
-    r.T(pave(12.4, 1.2, 6.4, -6.2, 34.6, -6.8, coque));                        // dessus arrière
-    [-1, 1].forEach((sg) => r.T(pave(1.2, 4.6, 12.6, sg > 0 ? 5.2 : -6.4, 23.4, -6.8, coque))); // flancs bas
-    r.T(pave(12.4, 1.4, 1.4, -6.2, 23.4, 5.4, coque));                         // bas de la vitre
-    r.T(pave(11.6, 10, .3, -5.8, 24.8, 6.3, vitre));                           // vitre avant
-    [-1, 1].forEach((sg) => r.T(pave(.3, 6.4, 11.6, sg > 0 ? 6.1 : -6.4, 28, -5.6, vitre)));      // vitres latérales
-    r.T(pave(11.6, .3, 6, -5.8, 35.5, -.4, vitre));                            // vitre du dessus
-    // armature dorée
-    [-1, 1].forEach((sg) => { r.T(pave(.7, 11.4, .7, sg > 0 ? 5.6 : -6.3, 24.8, 5.9, cadre)); r.T(pave(.7, .7, 12.4, sg > 0 ? 5.6 : -6.3, 34.9, -6.4, cadre)); });
-    r.T(pave(12.6, .7, .7, -6.3, 35.5, 5.9, cadre)); r.T(pave(.7, .7, 12.6, -.35, 35.6, -6.6, cadre));
-    r.T(pave(3, .8, .4, -1.5, 23.8, 6.6, mat("2a0a04", { emissive: new THREE.Color("#ffb02e"), emissiveIntensity: 1 })));
+    // tête : casque rond fermé, grande visière noire brillante, on ne voit pas le visage
+    r.tete.children.forEach((o) => { o.visible = false; });
+    const q = .5, rouge = mat("c42a1f", { roughness: .35, metalness: .25 }), noir = mat("07070a", { roughness: .08, metalness: .6 }), doré = mat("f2b02e", { roughness: .4, emissive: new THREE.Color("#6a3a00"), emissiveIntensity: .4 });
+    const dans = (x, y, z) => y >= 23.8 && Math.pow(x / 6.1, 2) + Math.pow((y - 29.6) / 6.3, 2) + Math.pow(z / 6.2, 2) <= 1;
+    const lots = { rouge: [], noir: [], dore: [], reflet: [] };
+    for (let x = -6.25; x <= 6.25; x += q) for (let y = 23.75; y <= 36.25; y += q) for (let z = -6.25; z <= 6.75; z += q) {
+      if (!dans(x, y, z)) continue;
+      if (![[q, 0, 0], [-q, 0, 0], [0, q, 0], [0, -q, 0], [0, 0, q], [0, 0, -q]].some(([a, b, c]) => !dans(x + a, y + b, z + c))) continue;
+      const c = [x - .25, y - .25, z - .25], vis = z > 1.2 && y > 25.6 && y < 32.4 && Math.abs(x) < 5.6;
+      const bord = z > .8 && ((Math.abs(y - 25.35) < .3 || Math.abs(y - 32.65) < .3) && Math.abs(x) < 5.8);
+      const reflet = vis && Math.abs((x + 2.2) - (y - 30.2) * -.9) < .3 && y > 28.4 && y < 31.8;
+      (y < 24.3 || bord ? lots.dore : reflet ? lots.reflet : vis ? lots.noir : lots.rouge).push(c);
+    }
+    r.T(voxels(lots.rouge, rouge, q)); r.T(voxels(lots.noir, noir, q)); r.T(voxels(lots.dore, doré, q)); r.T(voxels(lots.reflet, mat("4a4a5c", { roughness: .1 }), q));
     // ailes : rangées de plumes en éventail, des rémiges longues aux petites couvertures
     const ailes = [];
     [-1, 1].forEach((s) => {
@@ -1309,10 +1310,8 @@ export const AVATARS = [
       const [bx, by] = p.face("torse", "avant"); p.rect(bx + 2, by + 1, 4, 1, or); p.rect(bx + 3, by + 2, 2, 5, sombre);
       ["brasD", "brasG", "jambeD", "jambeG"].forEach((n) => { const [x, y] = p.face(n, "avant"); p.rect(x, y + 4, 4, 1, or); });
       const [dx, dy] = p.face("torse", "arriere"); for (let y = 0; y < 12; y += 3) p.rect(dx + 3, dy + y, 2, 2, or);
-    }, visageHD(f) { const rond = (cx, cy, R, c) => { for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (i * i + j * j <= R * R + R) f(cx + i, cy + j, 1, 1, c); };
-      rond(11, 10, 7, "#d9a441"); rond(29, 10, 7, "#d9a441"); rond(11, 10, 6, "#1a1d24"); rond(29, 10, 6, "#1a1d24"); },
-    lueurHD(f) { const rond = (cx, cy, R, c) => { for (let j = -R; j <= R; j++) for (let i = -R; i <= R; i++) if (i * i + j * j <= R * R + R) f(cx + i, cy + j, 1, 1, c); };
-      rond(11, 10, 5, "#ff8a1a"); rond(29, 10, 5, "#ff8a1a"); rond(11, 10, 3, "#ffd27a"); rond(29, 10, 3, "#ffd27a"); f(10, 6, 2, 9, "#2a0800"); f(28, 6, 2, 9, "#2a0800"); f(8, 7, 2, 2, "#ffffff"); f(26, 7, 2, 2, "#ffffff"); },
+    }, visageHD(f) { f(4, 8, 13, 5, "#1a1d24"); f(23, 8, 13, 5, "#1a1d24"); },
+    lueurHD(f) { f(5, 10, 11, 2, "#ff8a1a"); f(24, 10, 11, 2, "#ff8a1a"); f(7, 9, 7, 1, "#ff5a0a"); f(26, 9, 7, 1, "#ff5a0a"); f(10, 9, 1, 3, "#2a0800"); f(29, 9, 1, 3, "#2a0800"); },
     lueurSkin(p) {
       const [bx, by] = p.face("torse", "avant"); p.rect(bx + 3, by + 3, 2, 3, "ff7a1a");
       ["brasD", "brasG", "jambeD", "jambeG"].forEach((n) => { Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h], i) => { if (h === 12 && i % 2) p.rect(x + 1, y + 7, w - 2, 1, "ff6a1a"); }); });
