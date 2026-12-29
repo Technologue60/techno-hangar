@@ -58,12 +58,17 @@ function visageDefaut(s, px) {
   if (s.yeux === "contents") { [2, 6].forEach((x) => { px(x, 5, N); px(x + 1, 4, N); px(x + 2, 5, N); }); }
   else if (s.yeux !== "aucun") { px(2, 4, B); px(3, 4, N); px(2, 5, B); px(3, 5, N); px(6, 4, N); px(7, 4, B); px(6, 5, N); px(7, 5, B); }
   if (s.cils) { px(1, 4, N); px(8, 4, N); }
-  if (s.sourcils) { px(2, 3, s.sourcils); px(3, 3, s.sourcils); px(6, 3, s.sourcils); px(7, 3, s.sourcils); }
-  if (s.joues !== false) { px(1, 6, s.joues || "eaa0a0"); px(8, 6, s.joues || "eaa0a0"); }
+  const sc = s.sourcils || "2a1a10";
+  if (s.regard === "fronce") { px(2, 2, sc); px(3, 3, sc); px(6, 3, sc); px(7, 2, sc); }
+  else if (s.regard === "leve") { px(2, 3, sc); px(3, 2, sc); px(6, 3, sc); px(7, 3, sc); }
+  else if (s.regard !== "aucun") { px(2, 3, sc); px(3, 3, sc); px(6, 3, sc); px(7, 3, sc); }
+  if (typeof s.joues === "string") { px(1, 6, s.joues); px(8, 6, s.joues); }
   if (s.bouche === "grand") { for (let x = 3; x < 7; x++) px(x, 7, B); px(3, 8, N); px(4, 8, "b8344a"); px(5, 8, "b8344a"); px(6, 8, N); }
   else if (s.bouche === "malin") { px(3, 8, N); px(4, 8, N); px(5, 8, N); px(6, 7, N); }
   else if (s.bouche === "neutre") { px(4, 8, N); px(5, 8, N); }
-  else if (s.bouche !== "aucune") { px(3, 7, N); px(4, 8, N); px(5, 8, N); px(6, 7, N); }
+  else if (s.bouche === "sourire") { px(3, 7, N); px(4, 8, N); px(5, 8, N); px(6, 7, N); }
+  else if (s.bouche === "serre") { px(3, 8, N); px(4, 8, N); px(5, 8, N); px(6, 8, N); }
+  else if (s.bouche !== "aucune") { px(4, 8, N); px(5, 8, N); px(6, 8, N); }
 }
 function materiauVisage(s, peau) {
   const tex = canvasTex(10, 10, (g, px) => { g.fillStyle = "#" + s.peau; g.fillRect(0, 0, 10, 10); const d = () => visageDefaut(s, px); s.visage ? s.visage(px, g, d) : d(); });
@@ -194,6 +199,13 @@ function holo(r, base = "ffffff", o = {}) {
   return m;
 }
 function pulse(r, m, base, amp, vitesse = 2) { r.anims.push((t) => { m.emissiveIntensity = base + Math.sin(t * vitesse) * amp; }); }
+// Objet tenu : groupe placé au centre du poing ; +z = devant le poing, +y = vers le coude
+function main(r, cote, pose, incl = 0) {
+  const bras = cote === "G" ? r.brasG : r.brasD, g = new THREE.Group();
+  g.position.set(0, -10.5 * U, 0); g.rotation.x = -pose + incl; bras.add(g);
+  if (cote === "G") { r.poseG = pose; r.tientG = true; } else { r.poseD = pose; r.tientD = true; }
+  return g;
+}
 function remplacerBras(r, cote, fabriquer) { const g = cote === "G" ? r.brasG : r.brasD; g.clear(); fabriquer(g); }
 
 /* ---------- Pièces ---------- */
@@ -300,26 +312,40 @@ const PIECES = {
   },
   bandesBras(r, c) { [r.brasG, r.brasD].forEach((g) => g.add(pave(4.3, 1, 4.3, -2.15, -3, -2.15, mat(c)))); r.P.add(pave(2, 2, .3, 1.6, 20.4, 2, mat("2a62c9")), pave(1, 1, .4, 2.1, 20.9, 2.05, mat("f4f4f2"))); },
   heaumeEngrenages(r) {
-    const acier = metal("9aa3ad", .3), laiton = metal("d4a640", .3);
+    const acier = metal("6f7884", .32), laiton = metal("d9a441", .3, .7);
     r.T(pave(11, 11, 11, -5.5, 23.5, -5.5, acier));
     r.T(pave(9, 1.2, .4, -4.5, 29, 5.5, mat("0d0d10"))); r.T(pave(1, 4, .4, -.5, 25, 5.5, mat("0d0d10")));
-    r.T(pave(11.2, .8, 11.2, -5.6, 32, -5.6, laiton));
-    const laitonC = mat("c9782e", { metalness: .5, roughness: .4 });
-    const cimier = new THREE.Group(); cimier.position.set(0, 38 * U, -.5 * U); cimier.rotation.y = Math.PI / 2;
-    const roue = new THREE.Group(); roue.add(voxels(engrenage(3.4, 8, 1.2).map(([a, b]) => [a - .5, b - .5, -.5]), laitonC)); cimier.add(roue);
+    r.T(pave(11.2, .8, 11.2, -5.6, 32, -5.6, laiton)); r.T(pave(11.2, .8, 11.2, -5.6, 24, -5.6, laiton));
+    const cimier = new THREE.Group(); cimier.position.set(0, 38.5 * U, -.5 * U); cimier.rotation.y = Math.PI / 2;
+    const roue = new THREE.Group(); roue.add(voxels(engrenage(4, 8, 1.4).map(([a, b]) => [a - .5, b - .5, -.5]), laiton)); cimier.add(roue);
     r.T(cimier);
     r.anims.push((t, dt) => { roue.rotation.z += dt * .8; });
   },
   armureEngrenages(r) {
-    const acier = metal("9aa3ad", .3), laiton = metal("d4a640", .3);
-    [r.brasG, r.brasD].forEach((g) => { g.add(pave(6, 3, 6, -3, -1, -3, acier), pave(6.2, .6, 6.2, -3.1, -1.2, -3.1, laiton)); });
-    r.P.add(voxels(engrenage(2.6, 7, 1).map(([a, b]) => [a - .5, b + 18 - .5, 2]), laiton));
+    const acier = metal("6f7884", .32), sombre = metal("3a3f48", .45, .6), laiton = metal("d9a441", .3, .7);
+    // plastron sombre + grand engrenage qui tourne
+    r.P.add(pave(8.4, 9, .6, -4.2, 14, 2, sombre));
+    const coeur = new THREE.Group(); coeur.position.set(0, 18.5 * U, 2.7 * U); r.P.add(coeur);
+    coeur.add(voxels(engrenage(3.4, 8, 1.2).map(([a, b]) => [a - .5, b - .5, -.5]), laiton), pave(1.6, 1.6, 1, -.8, -.8, -.2, lum("ffb03a", 1.4)));
+    r.anims.push((t, dt) => { coeur.rotation.z -= dt * .6; });
     r.P.add(pave(8.2, 1, 4.2, -4.1, 12, -2.1, laiton));
-    const bouclier = new THREE.Group(); bouclier.position.set(-1 * U, -7 * U, 2.8 * U); bouclier.rotation.y = -.35;
-    bouclier.add(voxels(engrenage(4.4, 8, 0).map(([a, b]) => [a - .5, b - .5, -.5]), laiton), voxels(engrenage(1.8, 6, 0).map(([a, b]) => [a - .5, b - .5, .4]), acier));
-    r.brasG.add(bouclier);
-    r.brasD.add(pave(1.2, 16, .5, -.6, -10, 3.5, metal("dfe4ea", .2)), pave(4, .8, 1.4, -2, -10.8, 3, laiton), pave(1, 3, 1, -.5, -13, 3.3, mat("4a3020")));
-    r.poseD = -.45;
+    // épaulières avec engrenage sur le côté
+    [[r.brasG, -1], [r.brasD, 1]].forEach(([g, s]) => {
+      g.add(pave(6, 3, 6, -3, -1, -3, acier), pave(6.2, .6, 6.2, -3.1, -1.2, -3.1, laiton));
+      const roue = new THREE.Group(); roue.position.set(s * 3.2 * U, .5 * U, 0); roue.rotation.y = Math.PI / 2;
+      roue.add(voxels(engrenage(2.4, 6, .9).map(([a, b]) => [a - .5, b - .5, -.5]), laiton)); g.add(roue);
+      r.anims.push((t, dt) => { roue.rotation.z += s * dt * 1.2; });
+    });
+    // bouclier rond sur l'avant-bras gauche, tourné vers l'avant
+    const b = new THREE.Group(); b.position.set(-.5 * U, -6.5 * U, 2.4 * U); b.rotation.y = -.25;
+    b.add(voxels(engrenage(5.6, 0, 0).map(([a, c]) => [a - .5, c - .5, -.6]), sombre));
+    b.add(voxels(engrenage(5, 8, 2.2).map(([a, c]) => [a - .5, c - .5, .4]), laiton));
+    b.add(pave(3.4, 3.4, 1.4, -1.7, -1.7, .2, acier), pave(1.4, 1.4, 1, -.7, -.7, 1.4, laiton));
+    r.brasG.add(b); r.poseG = -.15; r.tientG = true;
+    // épée tenue dans la main droite, lame vers l'avant
+    const m = main(r, "D", -.35, .25);
+    m.add(pave(1, 4, 1, -.5, -2.5, 2.2, mat("3a2418")), pave(1.6, 1.4, 1.6, -.8, -3.6, 1.9, laiton), pave(5, 1.2, 1.4, -2.5, 1.5, 2, laiton));
+    m.add(pave(1.4, 14, .5, -.7, 2.7, 2.45, metal("e8edf2", .18)), pave(.5, 12, .55, -.25, 3.2, 2.43, metal("ffffff", .1)));
   },
   barbe(r, c) {
     const k = []; for (let x = -5; x < 5; x++) { k.push([x, 24, 5], [x, 25, 5]); if (x < -2 || x > 1) k.push([x, 26, 5], [x, 27, 5]); }
@@ -337,11 +363,11 @@ const PIECES = {
     r.P.add(pave(8.4, 14, .6, -4.2, 7, 2, cuir), pave(1, 4, .5, -4, 21, 2.1, cuir), pave(1, 4, .5, 3, 21, 2.1, cuir), pave(3, 2, .4, -1.5, 14, 2.6, mat("5a3a1e")));
   },
   marteauRougeoyant(r) {
-    const tete = lum("ff7a1a", 1.3);
-    r.brasD.add(pave(1, 9, 1, -.5, -15, 1.5, mat("3a2a1e")), pave(5, 3, 3, -2.5, -17.5, .5, metal("3a3a40", .45, .7)), pave(5.2, .8, 3.2, -2.6, -16.4, .4, tete));
-    pulse(r, tete, 1.3, .6, 4);
-    r.poseD = -.35;
-    particules(r, { parent: r.brasD, n: 22, taux: 14, duree: .7, origine: [0, -17, 2], etendue: [4, 1, 2], vitesse: [0, 6, 4], alea: [16, 10, 10], gravite: -40, taille: .5, c1: "ffd27a", c2: "ff4a1a", additif: true });
+    const tete = lum("ff7a1a", 1.3), m = main(r, "D", -.35, .2);
+    m.add(pave(1, 11, 1, -.5, -2, 2, mat("4a3020")));
+    m.add(pave(5, 3.4, 3.4, -2.5, 8, .8, metal("3a3a40", .45, .7)), pave(1, 3.6, 3.6, -3.1, 7.9, .7, tete), pave(1, 3.6, 3.6, 2.1, 7.9, .7, tete));
+    pulse(r, tete, 1.4, .6, 4);
+    particules(r, { parent: m, n: 22, taux: 12, duree: .7, origine: [0, 9.7, 2.5], etendue: [5, 3, 3], vitesse: [0, 6, 2], alea: [14, 10, 10], gravite: -40, taille: .5, c1: "ffd27a", c2: "ff4a1a", additif: true });
   },
   capucheRelevee(r, c) {
     const m = mat(c);
@@ -397,23 +423,28 @@ const PIECES = {
     [r.jambeG, r.jambeD].forEach((j) => j.add(pave(4.4, 2.4, 1, -2.2, -6, 1.6, metal("8a909c", .3))));
   },
   golem(r) {
-    const tex = canvasTex(16, 16, (g, px) => {
-      g.fillStyle = "#0f3d2a"; g.fillRect(0, 0, 16, 16); const rnd = alea(42);
-      for (let i = 0; i < 5; i++) { const y = Math.floor(rnd() * 16), x0 = Math.floor(rnd() * 8), l = 3 + Math.floor(rnd() * 8); for (let x = x0; x < Math.min(16, x0 + l); x++) px(x, y, "c9a24a"); px(Math.min(15, x0 + l), y, "f2d27a"); }
-      for (let i = 0; i < 4; i++) { const x = Math.floor(rnd() * 16), y0 = Math.floor(rnd() * 8), l = 3 + Math.floor(rnd() * 7); for (let y = y0; y < Math.min(16, y0 + l); y++) px(x, y, "c9a24a"); }
-      for (let i = 0; i < 3; i++) { const x = Math.floor(rnd() * 12), y = Math.floor(rnd() * 12); g.fillStyle = "#15151a"; g.fillRect(x, y, 3, 2); }
+    const base = mat("173a2c", { roughness: .6, metalness: .2 }), or = metal("d9a441", .3, .7), puce = mat("0e0f12", { roughness: .4 });
+    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete && !o.isInstancedMesh) o.material = base; });
+    r.cubeTete.material = r.cubeTete.material.map((m, i) => i === 4 ? m : base);
+    // pistes dorées nettes sur le torse, les bras et les jambes
+    const k = [];
+    for (let y = 13; y < 23; y++) { k.push([-3, y, 2], [2, y, 2]); }
+    for (let x = -3; x < 3; x++) { k.push([x, 22, 2]); }
+    for (let x = -2; x < 2; x++) { k.push([x, 15, 2]); }
+    r.P.add(voxels(k, or, .55));
+    [r.jambeG, r.jambeD].forEach((j) => { const c = []; for (let y = -10; y < -2; y++) c.push([-.5, y, 2]); c.push([-1.5, -3, 2], [.5, -3, 2]); j.add(voxels(c, or, .55)); });
+    [r.brasG, r.brasD].forEach((g) => { g.add(pave(7, 5, 7, -3.5, -2.5, -3.5, base), pave(7.2, .6, 7.2, -3.6, -2.6, -3.6, or), pave(5.4, 4.4, 5.4, -2.7, -13.4, -2.7, base)); const c = []; for (let y = -9; y < -3; y++) c.push([-.5, y, 2]); g.add(voxels(c, or, .55)); });
+    // puces sur la poitrine avec leurs pattes
+    const leds = [];
+    [[-2.6, 18], [.6, 18]].forEach(([x, y], i) => {
+      r.P.add(pave(2, 2, .5, x, y, 2, puce));
+      for (let q = 0; q < 3; q++) r.P.add(pave(.3, .6, .3, x + .2 + q * .7, y - .6, 2.1, or), pave(.3, .6, .3, x + .2 + q * .7, y + 2, 2.1, or));
+      const l = lum(i ? "ffd23a" : "39e6ff", 2); r.P.add(pave(.6, .6, .3, x + .7, y + .7, 2.5, l)); leds.push(l);
     });
-    const pcb = new THREE.MeshStandardMaterial({ map: tex, roughness: .55, metalness: .25 });
-    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete && !o.isInstancedMesh) o.material = pcb; });
-    const faceTex = canvasTex(16, 16, (g) => { g.drawImage(tex.userData.cv, 0, 0); g.fillStyle = "#0a0a0c"; g.fillRect(3, 6, 4, 3); g.fillRect(9, 6, 4, 3); g.fillRect(5, 11, 6, 1); });
-    const faceGlow = canvasTex(16, 16, (g) => { g.fillStyle = "#000"; g.fillRect(0, 0, 16, 16); g.fillStyle = "#ffd23a"; g.fillRect(4, 7, 2, 1); g.fillRect(10, 7, 2, 1); g.fillStyle = "#39e6ff"; g.fillRect(6, 11, 4, 1); });
-    const face = new THREE.MeshStandardMaterial({ map: faceTex, emissiveMap: faceGlow, emissive: 0xffffff, emissiveIntensity: 2, roughness: .55, metalness: .25 });
-    r.cubeTete.material = [pcb, pcb, pcb, pcb, face, pcb];
-    [r.brasG, r.brasD].forEach((g) => g.add(pave(6, 4, 6, -3, -2, -3, pcb), pave(5, 4, 5, -2.5, -13, -2.5, pcb)));
-    const puces = ["39e6ff", "ffd23a", "ff4fd8"].map((c, i) => { const m = lum(c, 1.6); r.P.add(pave(1.4, 1.4, .4, -2.6 + i * 2, 19, 2.05, m)); return m; });
-    r.anims.push((t) => { puces.forEach((m, i) => { m.emissiveIntensity = ((t * 2 + i * .7) % 2) < .5 ? 2.6 : .5; }); });
+    r.anims.push((t) => { leds.forEach((m, i) => { m.emissiveIntensity = ((t * 1.6 + i * .8) % 1.6) < .4 ? 3 : .6; }); });
+    r.T(pave(3, 2, .5, -1.5, 32, 5, puce)); r.T(pave(3.4, .4, .3, -1.7, 31.6, 5.2, or));
     const orbite = new THREE.Group(); orbite.position.y = 2.4; r.P.add(orbite);
-    for (let i = 0; i < 4; i++) { const p = pave(2, .5, 1.4, -1, -.25, -.7, i % 2 ? mat("15151a", { roughness: .4 }) : lum("39e6ff", 1)); const a = i * Math.PI / 2; p.position.set(Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15); orbite.add(p); }
+    for (let i = 0; i < 4; i++) { const p = pave(2, .5, 1.4, -1, -.25, -.7, i % 2 ? puce : lum("39e6ff", 1)); const a = i * Math.PI / 2; p.position.set(Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2); orbite.add(p); }
     r.anims.push((t, dt) => { orbite.rotation.y += dt * .9; orbite.children.forEach((p, i) => { p.rotation.y += dt * 2; p.position.y = Math.sin(t * 1.5 + i) * .22; }); });
   },
   chapeauMagicienne(r) {
@@ -425,27 +456,35 @@ const PIECES = {
     r.T(voxels([[0, 38, 5.2], [-1, 39, 5.2], [0, 39, 5.2], [-1, 40, 4.2], [0, 40, 4.2], [-1, 41, 3.2]], lum("ffe14a", 1.8)));
   },
   baton(r) {
-    const g = r.brasD; r.poseD = -.3;
-    g.add(pave(1, 26, 1, -.5, -24, 2.2, mat("4a3020")));
-    g.add(pave(3, .8, 3, -1.5, 1, 1.2, metal("c9a24a", .3)), pave(2.4, .8, 2.4, -1.2, 2.4, 1.5, metal("c9a24a", .3)), pave(1.8, .8, 1.8, -.9, 3.8, 1.8, metal("c9a24a", .3)));
-    const orbe = lum("7fd8ff", 2.4); g.add(pave(3, 3, 3, -1.5, 5, 1.2, orbe)); pulse(r, orbe, 2.2, 1, 6);
-    eclairs(r, g, [0, 6.5, 2.7], 9, "bfefff", 3);
-    particules(r, { parent: g, n: 20, taux: 12, duree: .9, origine: [0, 6.5, 2.7], etendue: [3, 3, 3], vitesse: [0, 3, 0], alea: [10, 8, 10], taille: .45, c1: "e8faff", c2: "3a8cff", additif: true });
+    const pose = -.3, m = main(r, "D", pose), b = new THREE.Group(); b.rotation.x = -pose; m.add(b);
+    const or = metal("d9a441", .3, .7);
+    b.add(pave(1, 30, 1, -.5, -11, .9, mat("4a3020")));
+    b.add(pave(3, .8, 3, -1.5, 18, -.1, or), pave(2.2, 2.6, .6, -1.1, 18.8, 1.2, or), pave(2.2, 2.6, .6, -1.1, 18.8, -.4, or));
+    const orbe = lum("7fd8ff", 2.4); b.add(pave(3, 3, 3, -1.5, 21.4, -.1, orbe)); pulse(r, orbe, 2.2, 1, 6);
+    eclairs(r, b, [0, 22.9, 1.4], 9, "bfefff", 3);
+    particules(r, { parent: b, n: 20, taux: 12, duree: .9, origine: [0, 22.9, 1.4], etendue: [3, 3, 3], vitesse: [0, 3, 0], alea: [10, 8, 10], taille: .45, c1: "e8faff", c2: "3a8cff", additif: true });
   },
   pilote(r) {
-    const blanc = mat("f2f2f2"), orange = mat("f07b2a");
-    r.T(pave(11, 5, 11, -5.5, 30, -5.5, blanc)); r.T(pave(11.2, 1.2, 11.2, -5.6, 31.5, -5.6, orange)); r.T(pave(1.4, 8, 11, -6.4, 24, -5.5, blanc)); r.T(pave(1.4, 8, 11, 5, 24, -5.5, blanc));
-    const visiere = verre("ff9a3d", .55); visiere.emissive = new THREE.Color(0xff7a1a); visiere.emissiveIntensity = .3; r.T(pave(11, 3.6, .6, -5.5, 27.6, 5.2, visiere));
-    r.T(pave(1, 3, 1, -6.8, 35, 0, mat("3a3d48"))); r.T(pave(1.2, 1, 1.2, -6.9, 38, -.1, lum("2fd39a", 2)));
-    r.P.add(pave(1, 12, .4, -3, 12, 2.05, mat("2a2d36")), pave(1, 12, .4, 2, 12, 2.05, mat("2a2d36")), pave(8.2, 1, .4, -4.1, 19, 2.05, mat("2a2d36")), pave(2, 2, .5, -1, 18.5, 2.1, metal("c9ccd4", .3)));
-    r.P.add(pave(3, 6, .3, -4, 13, 2.02, blanc));
-    remplacerBras(r, "D", (g) => {
-      const a = metal("eceff3", .35, .4), o = mat("f07b2a"), d = metal("3a3f4a", .4);
-      g.add(pave(7, 5, 7, -3.5, -3, -3.5, a), pave(7.2, 1, 7.2, -3.6, -1.6, -3.6, o), pave(5, 6, 5, -2.5, -9, -2.5, d));
-      g.add(pave(1, 5, 1, 2.6, -8.5, -.5, metal("c9ccd4", .2)), pave(1, 5, 1, -3.6, -8.5, -.5, metal("c9ccd4", .2)));
-      g.add(pave(7, 6, 7, -3.5, -15, -3.5, a), pave(7.2, 1.2, 7.2, -3.6, -12, -3.6, o), pave(1.6, 1.6, .4, -.8, -13.5, 3.5, lum("39e6ff", 1.6)));
-    });
-    r.poseD = -.15;
+    const blanc = metal("e9ecf1", .35, .35), orange = mat("f07b2a", { roughness: .5 }), joint = metal("2a2d36", .45, .6), cyan = lum("39e6ff", 1.8);
+    // casque de pilote, visière transparente
+    r.T(pave(11.4, 4, 11.4, -5.7, 31, -5.7, blanc)); r.T(pave(11.6, 1, 11.6, -5.8, 32, -5.8, orange));
+    r.T(pave(1.4, 7, 11.4, -6.6, 24, -5.7, blanc)); r.T(pave(1.4, 7, 11.4, 5.2, 24, -5.7, blanc)); r.T(pave(11.4, 7, 1.4, -5.7, 24, -6.6, blanc));
+    const vis = verre("ffb36a", .35); r.T(pave(11.4, 4.4, .5, -5.7, 26.6, 5.4, vis));
+    r.T(pave(.8, 4, .8, 4.6, 35, -1, joint)); const ant = lum("2fd39a", 2); r.T(pave(1.2, 1.2, 1.2, 4.4, 39, -1.2, ant));
+    r.anims.push((t) => { ant.emissiveIntensity = (t % 1.3) < .2 ? 3 : .4; });
+    // cuirasse avec cockpit
+    r.P.add(pave(10, 9, 6, -5, 15, -3, blanc), pave(10.2, 1, 6.2, -5.1, 19, -3.1, orange));
+    r.P.add(pave(4, 3, .6, -2, 16.5, 3, joint), pave(3, 2, .4, -1.5, 17, 3.4, cyan));
+    r.P.add(pave(8, 3, 4, -4, 12, -2, joint));
+    // propulseurs dans le dos
+    [-2.4, 2.4].forEach((x) => { r.P.add(pave(2.6, 7, 2.6, x - 1.3, 15, -5.6, joint), pave(2.8, 1, 2.8, x - 1.4, 14.4, -5.7, orange)); });
+    // bras mécaniques
+    [["G", -1], ["D", 1]].forEach(([c]) => remplacerBras(r, c, (g) => {
+      g.add(pave(7, 5, 7, -3.5, -3, -3.5, blanc), pave(7.2, 1, 7.2, -3.6, -1.6, -3.6, orange), pave(4, 5, 4, -2, -8, -2, joint));
+      g.add(pave(6, 6, 6, -3, -14, -3, blanc), pave(6.2, 1, 6.2, -3.1, -9.5, -3.1, orange), pave(5, 3, 5, -2.5, -17, -2.5, joint), pave(1.4, 1.4, .4, -.7, -12, 3, cyan));
+    }));
+    // jambes mécaniques
+    [r.jambeG, r.jambeD].forEach((j) => { j.add(pave(5, 4, 5, -2.5, -4, -2.5, joint), pave(6, 6, 6, -3, -10, -3, blanc), pave(6.2, 1.4, 6.4, -3.1, -6.5, -3.2, orange), pave(6, 2, 8, -3, -12, -3, joint)); });
   },
   samourai(r) {
     const noir = mat("15151c", { roughness: .5, metalness: .3 }), rose = lum("ff3fb4", 1.8), cyan = lum("39e6ff", 1.8);
@@ -458,9 +497,9 @@ const PIECES = {
     for (let i = 0; i < 4; i++) { r.P.add(pave(8.6, 2.4, 4.6, -4.3, 13 + i * 2.6, -2.3, noir), pave(8.6, .3, .3, -4.3, 13 + i * 2.6, 2.3, i % 2 ? rose : cyan)); }
     [r.brasG, r.brasD].forEach((g) => { g.add(pave(6, 5, 6, -3, -4, -3, noir), pave(6.2, .4, .4, -3.1, -4, 3, rose), pave(.4, .4, 6.2, -3.1, -4, -3.1, rose)); });
     [r.jambeG, r.jambeD].forEach((j) => j.add(pave(5, 9, 5, -2.5, -10, -2.5, mat("1d1d2a")), pave(5.2, .4, .4, -2.6, -10, 2.4, cyan)));
-    const lame = lum("8ff3ff", 2.2);
-    r.brasD.add(pave(.6, 16, 1.2, -.3, -10, 3, lame), pave(3, .8, 3, -1.5, -10.8, 2.1, metal("e0b84a", .25)), pave(1, 4, 1, -.5, -14.8, 3.1, mat("2a1a2a")));
-    pulse(r, lame, 2, .9, 3); r.poseD = -.55;
+    const lame = lum("8ff3ff", 2.2), m = main(r, "D", -.35, .35);
+    m.add(pave(1, 5, 1, -.5, -3, 2, mat("2a1a2a")), pave(3, .8, 3, -1.5, 2, .5, metal("e0b84a", .25)), pave(.7, 16, 1.3, -.35, 2.8, 1.85, lame));
+    pulse(r, lame, 2, .9, 3);
   },
 
   /* ----- légendaires ----- */
@@ -610,17 +649,17 @@ export const AVATARS = [
       return { peau: fille ? "f3cfa6" : "e5b48a", cils: fille, cheveux: fille ? "long" : "meche", cheveuxCouleur: fille ? "7a4a22" : "2a1a10",
         haut: k.c, bas: "2f3b55", chaussures: "f2f2f2", semelles: "d6d6dc", pieces: [["capuche", k.f], ["pocheVentrale", k.f], ["cordons"], ["sacADos", "2a2d36"]] };
     } },
-  fixe("Codeur", "commun", { peau: "9a6440", bouche: "malin", cheveux: "boucles", cheveuxCouleur: "1a120c", chapeau: true, haut: "2b2e3a", bas: "1f2230", chaussures: "e5484d", semelles: "f2f2f2",
+  fixe("Codeur", "commun", { peau: "9a6440", bouche: "malin", sourcils: "0e0a08", cheveux: "boucles", cheveuxCouleur: "1a120c", chapeau: true, haut: "2b2e3a", bas: "1f2230", chaussures: "e5484d", semelles: "f2f2f2",
     pieces: [["capuche", "2b2e3a"], ["logo", "2fd39a"], ["casqueAudio", "1a1b22", "2fd39a"]] }),
   fixe("Dessinateur CAO", "commun", { peau: "f3cfa6", sourcils: "6b4423", cheveux: "court", cheveuxCouleur: "a8733d", haut: "dfe8f5", bas: "3a3d48", chaussures: "3a2a1e",
     pieces: [["col", "ffffff"], ["boutons"], ["pocheStylos"], ["crayonOreille"], ["ceinture", "3a2a1e"]] }),
-  fixe("Pilote de drone", "commun", { peau: "c98d5c", bouche: "grand", cheveux: "court", haut: "7a4a2a", bas: "39402f", chaussures: "2a2018",
+  fixe("Pilote de drone", "commun", { peau: "c98d5c", bouche: "malin", regard: "fronce", cheveux: "court", haut: "7a4a2a", bas: "39402f", chaussures: "2a2018",
     pieces: [["colFourrure"], ["zip"], ["ecusson"], ["lunettesFPV"], ["radiocommande"], ["drone"]] }),
-  fixe("Éco-concepteur", "commun", { peau: "6b4229", bouche: "grand", cheveux: "boucles", cheveuxCouleur: "15100c", joues: "8a5236", haut: "3f7a4a", bas: "c2a878", chaussures: "5a3e26",
+  fixe("Éco-concepteur", "commun", { peau: "6b4229", bouche: "sourire", sourcils: "0e0a08", cheveux: "boucles", cheveuxCouleur: "15100c", haut: "3f7a4a", bas: "c2a878", chaussures: "5a3e26",
     pieces: [["zip"], ["feuille"], ["carnet"], ["eolienne"]] }),
   fixe("Technicien de maintenance", "commun", { peau: "e5b48a", sourcils: "3a2a1e", cheveux: "court", cheveuxCouleur: "3a2a1e", haut: "4b5363", bas: "2f3b55", chaussures: "1d1d24", gants: "2a2d36",
     pieces: [["giletHV", "ff7a1a"], ["ceinture"], ["multimetre"], ["tablette"]] }),
-  fixe("Technicienne énergie", "commun", { peau: "c98d5c", cils: true, bouche: "grand", cheveux: "queue", cheveuxCouleur: "1a120c", chapeau: true, haut: "2f5fa8", bas: "2f5fa8", chaussures: "1d1d24", gants: "e8e1d0",
+  fixe("Technicienne énergie", "commun", { peau: "c98d5c", cils: true, bouche: "malin", regard: "leve", cheveux: "queue", cheveuxCouleur: "1a120c", chapeau: true, haut: "2f5fa8", bas: "2f5fa8", chaussures: "1d1d24", gants: "e8e1d0",
     pieces: [["giletHV", "d9f23a"], ["ceinture"], ["casqueChantier", "f4f4f4"], ["badge", "f5c518"], ["panneauSolaire"]] }, "Remplace l'Électricienne"),
 
   /* rares */
@@ -628,28 +667,28 @@ export const AVATARS = [
     visage: verreFace("eef1f5", (px) => { for (let x = 1; x < 9; x++) for (let y = 2; y < 9; y++) px(x, y, "10151c"); }),
     lueur: (px) => { [[2, 4], [3, 4], [6, 4], [7, 4], [2, 5], [7, 5], [3, 7], [4, 7], [5, 7], [6, 7]].forEach(([x, y]) => px(x, y, "39e6ff")); },
     haut: "eef1f5", bas: "eef1f5", gants: "3a3f4a", chaussures: "3a3f4a", pieces: [["androide"]] }),
-  fixe("Astronaute", "rare", { peau: "e5b48a", bouche: "grand", sourcils: "3a2a1e", cheveux: "court", cheveuxCouleur: "6b4423", chapeau: true, haut: "f4f4f2", bas: "f4f4f2", gants: "d8d8dc", chaussures: "9a9aa2",
+  fixe("Astronaute", "rare", { peau: "e5b48a", regard: "leve", sourcils: "3a2a1e", cheveux: "court", cheveuxCouleur: "6b4423", chapeau: true, haut: "f4f4f2", bas: "f4f4f2", gants: "d8d8dc", chaussures: "9a9aa2",
     pieces: [["sacVie"], ["panneauTorse"], ["bandesBras", "f07b2a"], ["casqueSpatial"]] }),
   fixe("Chevalier d'engrenages", "rare", { peau: "e5b48a", haut: "9aa3ad", bas: "8a929c", gants: "6a717c", chaussures: "5a6068", finitions: { haut: { metalness: .8, roughness: .32 }, bas: { metalness: .8, roughness: .32 }, gants: { metalness: .8, roughness: .35 } },
     pieces: [["heaumeEngrenages"], ["armureEngrenages"]] }),
-  fixe("Forgeron du futur", "rare", { peau: "c98d5c", sourcils: "2a1a10", bouche: "aucune", cheveux: "rase", haut: "2f2a2a", manches: "c98d5c", bas: "3a3330", chaussures: "2a2018", gants: "5a3a1e",
+  fixe("Forgeron du futur", "rare", { peau: "c98d5c", sourcils: "2a1a10", regard: "fronce", bouche: "aucune", cheveux: "rase", haut: "2f2a2a", manches: "c98d5c", bas: "3a3330", chaussures: "2a2018", gants: "5a3a1e",
     pieces: [["barbe", "3a2414"], ["lunettesFront"], ["tablier"], ["marteauRougeoyant"]] }),
-  fixe("Hackeuse", "rare", { peau: "f3cfa6", cils: true, bouche: "malin", cheveux: "long", cheveuxCouleur: "ff5fc8", chapeau: true, haut: "1b1d26", bas: "1d1f2a", chaussures: "2fd39a", semelles: "0d3b24",
+  fixe("Hackeuse", "rare", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "fronce", sourcils: "c83f9a", cheveux: "long", cheveuxCouleur: "ff5fc8", chapeau: true, haut: "1b1d26", bas: "1d1f2a", chaussures: "2fd39a", semelles: "0d3b24",
     pieces: [["capucheRelevee", "1b1d26"], ["ecranCode"]] }),
-  fixe("Ingénieur bionique", "rare", { peau: "e5b48a", sourcils: "9aa0a8", cheveux: "court", cheveuxCouleur: "bfc3c9", haut: "f4f4f4", manches: "f4f4f4", bas: "2a3550", chaussures: "1d1d24",
+  fixe("Ingénieur bionique", "rare", { peau: "e5b48a", sourcils: "9aa0a8", regard: "leve", cheveux: "court", cheveuxCouleur: "bfc3c9", haut: "f4f4f4", manches: "f4f4f4", bas: "2a3550", chaussures: "1d1d24",
     pieces: [["blouse"], ["oeilCyber"], ["brasBionique", "G", "39e6ff"]] }),
 
   /* épiques */
-  fixe("Cyborg", "epique", { peau: "c98d5c",
+  fixe("Cyborg", "epique", { peau: "c98d5c", regard: "fronce", bouche: "serre",
     visage: (px, g, d) => { d(); for (let x = 5; x < 10; x++) for (let y = 0; y < 10; y++) px(x, y, "8a909c"); for (let y = 2; y < 9; y++) px(5, y, "5a606a"); px(6, 4, "1a1a1f"); px(7, 4, "1a1a1f"); px(6, 5, "1a1a1f"); px(7, 5, "1a1a1f"); },
     lueur: (px) => { px(6, 4, "ff3b3b"); px(7, 4, "ff3b3b"); px(6, 5, "ff3b3b"); px(7, 5, "ff3b3b"); },
     haut: "2a2d36", bas: "2a2d36", chaussures: "17151c", finitions: { haut: { metalness: .5, roughness: .45 } },
     pieces: [["cyborg"], ["brasBionique", "D", "ff3b3b"]] }),
-  fixe("Golem de circuits", "epique", { peau: "0f3d2a", haut: "0f3d2a", bas: "0f3d2a", chaussures: "0f3d2a", gants: "0f3d2a", echelle: 1.1, yeux: "aucun", bouche: "aucune", joues: false, pieces: [["golem"]] }),
-  fixe("Magicienne de l'électricité", "epique", { peau: "f3cfa6", cils: true, cheveux: "long", cheveuxCouleur: "bfe6ff", chapeau: true, haut: "4a2f9a", manches: "4a2f9a", robe: "4a2f9a", ourlet: "e0b84a", finitions: { ourlet: { metalness: .8, roughness: .3 } },
+  fixe("Golem de circuits", "epique", { peau: "173a2c", haut: "173a2c", bas: "173a2c", chaussures: "173a2c", gants: "173a2c", echelle: 1.1, regard: "aucun", bouche: "aucune", visage: verreFace("173a2c", (px) => { for (const x of [1, 2, 3, 6, 7, 8]) px(x, 4, "0a0c0b"); px(2, 5, "0a0c0b"); px(7, 5, "0a0c0b"); for (let x = 3; x < 7; x++) px(x, 7, "0a0c0b"); }), lueur: (px) => { px(2, 4, "ffd23a"); px(7, 4, "ffd23a"); for (let x = 4; x < 6; x++) px(x, 7, "39e6ff"); }, lueurI: 2.4, pieces: [["golem"]] }),
+  fixe("Magicienne de l'électricité", "epique", { peau: "f3cfa6", cils: true, bouche: "malin", regard: "leve", sourcils: "8fb8d6", cheveux: "long", cheveuxCouleur: "bfe6ff", chapeau: true, haut: "4a2f9a", manches: "4a2f9a", robe: "4a2f9a", ourlet: "e0b84a", finitions: { ourlet: { metalness: .8, roughness: .3 } },
     pieces: [["chapeauMagicienne"], ["baton"]] }),
-  fixe("Pilote de méca", "epique", { peau: "9a6440", bouche: "grand", haut: "f07b2a", manches: "f07b2a", bas: "f07b2a", chaussures: "2a2d36", gants: "2a2d36", chapeau: true, pieces: [["pilote"]] }),
-  fixe("Samouraï néon", "epique", { peau: "e5b48a", sourcils: "1a1a1a", haut: "15151c", bas: "15151c", chaussures: "15151c", gants: "2a1a2a", chapeau: true, pieces: [["samourai"]] }),
+  fixe("Pilote de méca", "epique", { peau: "9a6440", bouche: "serre", regard: "fronce", sourcils: "0e0a08", haut: "f07b2a", manches: "f07b2a", bas: "f07b2a", chaussures: "2a2d36", gants: "2a2d36", chapeau: true, pieces: [["pilote"]] }),
+  fixe("Samouraï néon", "epique", { peau: "e5b48a", sourcils: "1a1a1a", regard: "fronce", haut: "15151c", bas: "15151c", chaussures: "15151c", gants: "2a1a2a", chapeau: true, pieces: [["samourai"]] }),
 
   /* légendaires */
   fixe("Dragon mécanique", "legendaire", { peau: "e5b48a", haut: "7a1622", bas: "5a0f18", chaussures: "e0b84a", gants: "e0b84a", finitions: { haut: { metalness: .55, roughness: .35 }, bas: { metalness: .55, roughness: .35 }, gants: { metalness: .9, roughness: .25 }, pieds: { metalness: .9, roughness: .25 } },
@@ -682,11 +721,12 @@ function environnement(renderer) {
 }
 export function studio(renderer) {
   const scene = new THREE.Scene();
-  scene.environment = environnement(renderer); scene.environmentIntensity = .45;
-  scene.add(new THREE.HemisphereLight(0xe8e4ff, 0x2a1640, 1.35));
-  const cle = new THREE.DirectionalLight(0xffffff, 2.1); cle.position.set(3, 5, 6); scene.add(cle);
-  const g = new THREE.DirectionalLight(0xff4fd8, 1.4); g.position.set(-5, 2, -2); scene.add(g);
-  const d = new THREE.DirectionalLight(0x39e6ff, 1.2); d.position.set(5, 1, -3); scene.add(d);
+  scene.environment = environnement(renderer); scene.environmentIntensity = .5;
+  scene.add(new THREE.HemisphereLight(0xf4f2ff, 0x2a2438, 1.1));
+  const cle = new THREE.DirectionalLight(0xfff6ea, 2.6); cle.position.set(3, 5, 6); scene.add(cle);
+  const rem = new THREE.DirectionalLight(0xdfe8ff, .7); rem.position.set(-4, 2, 3); scene.add(rem);
+  const g = new THREE.DirectionalLight(0xff4fd8, .55); g.position.set(-5, 2, -3); scene.add(g);
+  const d = new THREE.DirectionalLight(0x39e6ff, .55); d.position.set(5, 1, -3); scene.add(d);
   const socle = new THREE.Group();
   const disque = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, .12, 48), mat("1a1030", { roughness: .4 })); disque.position.y = -.06; socle.add(disque);
   const anneau = new THREE.Mesh(new THREE.TorusGeometry(1.55, .028, 8, 72), new THREE.MeshBasicMaterial({ color: 0xff4fd8 })); anneau.rotation.x = Math.PI / 2; socle.add(anneau);
@@ -714,7 +754,7 @@ export function studio(renderer) {
 /* ---------- Photos (bulle et carte) ---------- */
 let rp = null;
 export function photos(spec, rarete) {
-  if (!rp) { rp = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rp.outputColorSpace = THREE.SRGBColorSpace; }
+  if (!rp) { rp = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rp.outputColorSpace = THREE.SRGBColorSpace; rp.toneMapping = THREE.NeutralToneMapping; rp.toneMappingExposure = 1; }
   const st = studio(rp); const r = st.charger(spec, rarete);
   r.P.rotation.y = -.35; r.brasG.rotation.x = r.poseG || 0; r.brasD.rotation.x = r.poseD || 0;
   for (let i = 0; i < 200; i++) { const t = 2.4 + i / 60; r.anims.forEach((f) => f(t, 1 / 60)); st.animer(t); }
@@ -734,7 +774,7 @@ export function photos(spec, rarete) {
 /* ---------- Vue 3D interactive ---------- */
 export function vue(conteneur, o = {}) {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1;
   conteneur.appendChild(renderer.domElement);
   const cam = new THREE.PerspectiveCamera(28, 1, .1, 50); cam.position.set(0, 3.4, o.distance || 13.2);
   const ctrl = new OrbitControls(cam, renderer.domElement);
@@ -755,8 +795,8 @@ export function vue(conteneur, o = {}) {
       const fl = r.flotte || 0;
       r.P.position.y = fl ? fl + Math.sin(t * 1.6) * .08 : Math.abs(Math.sin(t * 2)) * .05;
       r.P.rotation.y = Math.sin(t * .55) * .4;
-      r.brasG.rotation.x = (r.poseG || 0) + Math.sin(t * 2) * (r.poseG ? .08 : .3);
-      r.brasD.rotation.x = (r.poseD || 0) - Math.sin(t * 2) * (r.poseD ? .08 : .3);
+      r.brasG.rotation.x = (r.poseG || 0) + Math.sin(t * 2) * (r.tientG ? .03 : r.poseG ? .08 : .3);
+      r.brasD.rotation.x = (r.poseD || 0) - Math.sin(t * 2) * (r.tientD ? .03 : r.poseD ? .08 : .3);
       r.tete.rotation.z = Math.sin(t * 2) * .04;
       r.anims.forEach((f) => f(t, dt));
     } else if (r) { r.brasG.rotation.x = r.poseG || 0; r.brasD.rotation.x = r.poseD || 0; }
