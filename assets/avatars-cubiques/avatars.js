@@ -1,0 +1,766 @@
+// Avatars cubiques de Techno-Hangar : personnages fixes, construits bloc par bloc.
+// Repères (en voxels) : pieds y = 0 ; jambes y 2..12 ; torse x -4..4, y 12..24, z -2..2 (face avant z = 2) ;
+// bras : pivot à l'épaule (±6, 23, 0), bras local y -9..0, main y -12..-9 ; tête x -5..5, y 24..34, z -5..5 (visage en z = 5).
+import { THREE, OrbitControls, RoomEnvironment } from "./lib.js";
+
+const U = 0.125;
+const geoU = new THREE.BoxGeometry(U, U, U);
+const geo1 = new THREE.BoxGeometry(1, 1, 1);
+const cacheMat = new Map();
+function mat(c, o) {
+  if (!o && cacheMat.has(c)) return cacheMat.get(c);
+  const m = new THREE.MeshStandardMaterial(Object.assign({ color: new THREE.Color("#" + c), roughness: .82 }, o || {}));
+  if (!o) cacheMat.set(c, m);
+  return m;
+}
+const metal = (c, r = .32, m = .85) => mat(c, { metalness: m, roughness: r });
+const lum = (c, i = 1.2) => mat(c, { emissive: new THREE.Color("#" + c), emissiveIntensity: i, roughness: .4 });
+const verre = (c, op = .28) => new THREE.MeshPhysicalMaterial({ color: new THREE.Color("#" + c), roughness: .05, metalness: 0, transparent: true, opacity: op, depthWrite: false });
+function pave(w, h, d, x0, y0, z0, m) {
+  const b = new THREE.Mesh(new THREE.BoxGeometry(w * U, h * U, d * U), m);
+  b.position.set((x0 + w / 2) * U, (y0 + h / 2) * U, (z0 + d / 2) * U);
+  return b;
+}
+function voxels(cases, m, taille = 1) {
+  const g = taille === 1 ? geoU : new THREE.BoxGeometry(U * taille, U * taille, U * taille);
+  const im = new THREE.InstancedMesh(g, m, Math.max(1, cases.length));
+  const t = new THREE.Matrix4();
+  cases.forEach(([x, y, z], i) => { t.makeTranslation((x + .5) * U, (y + .5) * U, (z + .5) * U); im.setMatrixAt(i, t); });
+  im.count = cases.length;
+  return im;
+}
+function canvasTex(n, m, dessin) {
+  const cv = document.createElement("canvas"); cv.width = n; cv.height = m || n;
+  const g = cv.getContext("2d");
+  dessin(g, (x, y, c) => { g.fillStyle = "#" + c; g.fillRect(x, y, 1, 1); });
+  const t = new THREE.CanvasTexture(cv);
+  t.magFilter = t.minFilter = THREE.NearestFilter; t.colorSpace = THREE.SRGBColorSpace;
+  t.userData = { cv, g };
+  return t;
+}
+function alea(graine) { let s = graine >>> 0; return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; }; }
+
+/* ---------- Motifs ---------- */
+function engrenage(R, dents = 8, trou = 1.6) {
+  const c = [];
+  for (let a = -R - 1; a <= R + 1; a++) for (let b = -R - 1; b <= R + 1; b++) {
+    const d = Math.hypot(a, b), ang = Math.atan2(b, a), dent = Math.cos(ang * dents) > .25;
+    if ((d <= R - .4 || (d <= R + .9 && dent)) && d >= trou) c.push([a, b]);
+  }
+  return c;
+}
+const LOGO = ["...#...", "..#.#..", ".#...#.", "#.....#", "#..#..#", "#..#..#"];
+function logoCases() { const c = []; LOGO.forEach((l, i) => [...l].forEach((ch, j) => { if (ch === "#") c.push([j - 3, 5 - i]); })); return c; }
+
+/* ---------- Visage ---------- */
+function visageDefaut(s, px) {
+  const N = "1b1420", B = "ffffff";
+  if (s.yeux === "contents") { [2, 6].forEach((x) => { px(x, 5, N); px(x + 1, 4, N); px(x + 2, 5, N); }); }
+  else if (s.yeux !== "aucun") { px(2, 4, B); px(3, 4, N); px(2, 5, B); px(3, 5, N); px(6, 4, N); px(7, 4, B); px(6, 5, N); px(7, 5, B); }
+  if (s.cils) { px(1, 4, N); px(8, 4, N); }
+  if (s.sourcils) { px(2, 3, s.sourcils); px(3, 3, s.sourcils); px(6, 3, s.sourcils); px(7, 3, s.sourcils); }
+  if (s.joues !== false) { px(1, 6, s.joues || "eaa0a0"); px(8, 6, s.joues || "eaa0a0"); }
+  if (s.bouche === "grand") { for (let x = 3; x < 7; x++) px(x, 7, B); px(3, 8, N); px(4, 8, "b8344a"); px(5, 8, "b8344a"); px(6, 8, N); }
+  else if (s.bouche === "malin") { px(3, 8, N); px(4, 8, N); px(5, 8, N); px(6, 7, N); }
+  else if (s.bouche === "neutre") { px(4, 8, N); px(5, 8, N); }
+  else if (s.bouche !== "aucune") { px(3, 7, N); px(4, 8, N); px(5, 8, N); px(6, 7, N); }
+}
+function materiauVisage(s, peau) {
+  const tex = canvasTex(10, 10, (g, px) => { g.fillStyle = "#" + s.peau; g.fillRect(0, 0, 10, 10); const d = () => visageDefaut(s, px); s.visage ? s.visage(px, g, d) : d(); });
+  const o = { map: tex, roughness: peau.roughness, metalness: peau.metalness };
+  if (s.lueur) { o.emissiveMap = canvasTex(10, 10, (g, px) => { g.fillStyle = "#000"; g.fillRect(0, 0, 10, 10); s.lueur(px); }); o.emissive = new THREE.Color(0xffffff); o.emissiveIntensity = s.lueurI || 1.6; }
+  return new THREE.MeshStandardMaterial(o);
+}
+
+/* ---------- Cheveux ---------- */
+function cheveux(type, chapeau) {
+  const c = [], a = (x, y, z) => c.push([x, y, z]);
+  if (!type || type === "rase") return c;
+  const long = type === "long" || type === "queue";
+  for (let x = -5; x < 5; x++) for (let z = -5; z < 5; z++) a(x, 34, z);
+  for (let x = -5; x < 5; x++) for (let y = type === "long" ? 20 : 27; y < 35; y++) a(x, y, -6);
+  for (let z = -6; z < 6; z++) for (let y = type === "long" ? 22 : long ? 27 : 30; y < 35; y++) { if (long && z > 2 && y < 29) continue; a(-6, y, z); a(5, y, z); }
+  for (let x = -5; x < 5; x++) { a(x, 33, 5); if (long ? x < -1 || x > 2 : (x + 7) % 3 !== 0) a(x, 32, 5); }
+  if (type === "queue") { for (let y = 24; y < 33; y++) for (let x = -1; x < 1; x++) a(x, y, -7); for (let x = -1; x < 1; x++) a(x, 31, -8); }
+  if (chapeau) return c;
+  if (type === "crete") [[-4, 2], [-2, 3], [0, 4], [2, 3], [4, 2]].forEach(([x, h]) => { for (let k = 1; k <= h; k++) for (let z = -3; z < 1; z++) a(x, 34 + k, z); });
+  if (type === "boucles") { for (let x = -6; x < 6; x += 2) for (let z = -6; z < 6; z += 2) { a(x, 35, z); a(x + 1, 35, z + 1); } }
+  if (type === "meche") { for (let x = -5; x < 1; x++) a(x, 35, 2 - (x + 5) % 2); for (let x = -5; x < -1; x++) a(x, 31, 5); }
+  return c;
+}
+
+/* ---------- Corps de base ---------- */
+function corps(s) {
+  const P = new THREE.Group();
+  const F = s.finitions || {};
+  const peau = mat(s.peau, F.peau), haut = mat(s.haut, F.haut), bas = mat(s.bas || "34507a", F.bas), pied = mat(s.chaussures || "17151c", F.pieds);
+  const r = { P, anims: [], holo: [], s };
+  if (s.robe) {
+    P.add(pave(10, 12, 6, -5, 0, -3, mat(s.robe, F.haut)));
+    if (s.ourlet) P.add(pave(10.3, 1.2, 6.3, -5.15, 0, -3.15, mat(s.ourlet, F.ourlet)));
+  } else if (!s.sansJambes) {
+    r.jambeG = new THREE.Group(); r.jambeD = new THREE.Group();
+    r.jambeG.position.set(-2 * U, 12 * U, 0); r.jambeD.position.set(2 * U, 12 * U, 0);
+    r.jambeG.add(pave(4, 10, 4, -2, -10, -2, bas), pave(4, 2, 5, -2, -12, -2, pied));
+    r.jambeD.add(pave(4, 10, 4, -2, -10, -2, bas), pave(4, 2, 5, -2, -12, -2, pied));
+    if (s.semelles) { r.jambeG.add(pave(4.2, .6, 5.2, -2.1, -12, -2.1, mat(s.semelles))); r.jambeD.add(pave(4.2, .6, 5.2, -2.1, -12, -2.1, mat(s.semelles))); }
+    P.add(r.jambeG, r.jambeD);
+  }
+  P.add(pave(8, 12, 4, -4, 12, -2, haut));
+  const bras = (cote) => {
+    const g = new THREE.Group(); g.position.set(cote * 6 * U, 23 * U, 0);
+    g.add(pave(4, 9, 4, -2, -9, -2, mat(s.manches || s.haut, F.manches || F.haut)), pave(4, 3, 4, -2, -12, -2, s.gants ? mat(s.gants, F.gants) : peau));
+    P.add(g); return g;
+  };
+  r.brasG = bras(-1); r.brasD = bras(1);
+  const tete = new THREE.Group(); tete.position.y = 24 * U; P.add(tete); r.tete = tete;
+  const face = materiauVisage(s, peau);
+  const cube = new THREE.Mesh(new THREE.BoxGeometry(10 * U, 10 * U, 10 * U), [peau, peau, peau, peau, face, peau]);
+  cube.position.y = 5 * U; tete.add(cube); r.cubeTete = cube;
+  r.T = (o) => { o.position.y -= 24 * U; tete.add(o); return o; };
+  const cc = cheveux(s.cheveux, !!s.chapeau);
+  if (cc.length) r.T(voxels(cc, mat(s.cheveuxCouleur || "2a1a10")));
+  if (s.echelle) P.scale.setScalar(s.echelle);
+  return r;
+}
+
+/* ---------- Effets ---------- */
+function particules(r, o) {
+  const parent = o.parent || r.P, g = new THREE.Group(); parent.add(g);
+  const pool = [], c1 = new THREE.Color("#" + o.c1), c2 = new THREE.Color("#" + (o.c2 || o.c1)), rnd = Math.random;
+  for (let i = 0; i < o.n; i++) {
+    const m = new THREE.MeshBasicMaterial({ color: c1.clone(), transparent: true, opacity: 0, depthWrite: false, blending: o.additif ? THREE.AdditiveBlending : THREE.NormalBlending });
+    const p = new THREE.Mesh(geo1, m); p.visible = false; g.add(p);
+    pool.push({ p, vie: 0, v: new THREE.Vector3() });
+  }
+  let acc = 0, k = 0;
+  r.anims.push((t, dt) => {
+    if (!o.actif || o.actif(t)) acc += dt * o.taux;
+    while (acc >= 1) {
+      acc -= 1; const q = pool[k++ % pool.length]; q.vie = 1; q.p.visible = true;
+      const [ox, oy, oz] = o.origine, e = o.etendue || [0, 0, 0];
+      q.p.position.set((ox + (rnd() - .5) * e[0]) * U, (oy + (rnd() - .5) * e[1]) * U, (oz + (rnd() - .5) * e[2]) * U);
+      const [vx, vy, vz] = o.vitesse, a = o.alea || [0, 0, 0];
+      q.v.set((vx + (rnd() - .5) * a[0]) * U, (vy + (rnd() - .5) * a[1]) * U, (vz + (rnd() - .5) * a[2]) * U);
+    }
+    pool.forEach((q) => {
+      if (q.vie <= 0) return;
+      q.vie -= dt / o.duree;
+      if (q.vie <= 0) { q.p.visible = false; return; }
+      q.v.y += (o.gravite || 0) * U * dt;
+      q.p.position.addScaledVector(q.v, dt);
+      const age = 1 - q.vie, tl = o.taille * U * (o.grossit ? 1 + age * o.grossit : Math.max(.2, q.vie));
+      q.p.scale.setScalar(tl);
+      q.p.material.color.copy(c1).lerp(c2, age);
+      q.p.material.opacity = Math.min(1, q.vie * 1.6) * (o.opacite || 1);
+    });
+  });
+  return g;
+}
+function eclairs(r, parent, origine, rayon, couleur, n = 3) {
+  const lignes = [];
+  for (let i = 0; i < n; i++) {
+    const geo = new THREE.BufferGeometry(); geo.setAttribute("position", new THREE.BufferAttribute(new Float32Array(8 * 3), 3));
+    const l = new THREE.Line(geo, new THREE.LineBasicMaterial({ color: new THREE.Color("#" + couleur), transparent: true, blending: THREE.AdditiveBlending }));
+    l.frustumCulled = false; parent.add(l); lignes.push(l);
+  }
+  let prochain = 0;
+  r.anims.push((t) => {
+    if (t < prochain && t > prochain - 1) return; prochain = t + .07 + Math.random() * .08;
+    lignes.forEach((l) => {
+      l.visible = Math.random() > .25;
+      const a = l.geometry.attributes.position, fin = new THREE.Vector3((Math.random() - .5) * 2, (Math.random() - .2) * 1.4, (Math.random() - .5) * 2).normalize().multiplyScalar(rayon);
+      for (let i = 0; i < 8; i++) {
+        const f = i / 7, j = i === 0 || i === 7 ? 0 : 1.2;
+        a.setXYZ(i, (origine[0] + fin.x * f + (Math.random() - .5) * j) * U, (origine[1] + fin.y * f + (Math.random() - .5) * j) * U, (origine[2] + fin.z * f + (Math.random() - .5) * j) * U);
+      }
+      a.needsUpdate = true;
+    });
+  });
+}
+function holo(r, base = "ffffff", o = {}) {
+  if (!r.holoTex) {
+    const cv = document.createElement("canvas"); cv.width = cv.height = 64;
+    const g = cv.getContext("2d"), gr = g.createLinearGradient(0, 0, 64, 64);
+    ["#9ff3ff", "#d6b8ff", "#ffc8e6", "#fff1b8", "#b8ffd9", "#9ff3ff"].forEach((c, k, a) => gr.addColorStop(k / (a.length - 1), c));
+    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    g.globalAlpha = .18; g.fillStyle = "#ffffff"; for (let y = 0; y < 64; y += 4) g.fillRect(0, y, 64, 1);
+    const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    r.holoTex = t; r.anims.push((tt, dt) => { t.offset.x = (t.offset.x + dt * .12) % 1; t.offset.y = (t.offset.y + dt * .05) % 1; });
+  }
+  const m = new THREE.MeshPhysicalMaterial(Object.assign({ color: new THREE.Color("#" + base), map: r.holoTex, emissiveMap: r.holoTex, emissive: new THREE.Color(0xffffff),
+    emissiveIntensity: .42, metalness: .35, roughness: .2, iridescence: .8, iridescenceIOR: 1.6, clearcoat: 1, clearcoatRoughness: .1 }, o));
+  r.holo.push(m);
+  return m;
+}
+function pulse(r, m, base, amp, vitesse = 2) { r.anims.push((t) => { m.emissiveIntensity = base + Math.sin(t * vitesse) * amp; }); }
+function remplacerBras(r, cote, fabriquer) { const g = cote === "G" ? r.brasG : r.brasD; g.clear(); fabriquer(g); }
+
+/* ---------- Pièces ---------- */
+const PIECES = {
+  /* communs */
+  sacADos(r, c) {
+    r.P.add(pave(6, 8, 3, -3, 13, -5, mat(c)), pave(4, 3, 1, -2, 14, -6, mat(c)), pave(6, 1, 3.2, -3, 20, -5.1, mat("1d1d24")));
+    r.P.add(pave(1, 9, .4, -3, 14, 2, mat("1d1d24")), pave(1, 9, .4, 2, 14, 2, mat("1d1d24")));
+  },
+  capuche(r, c) { r.P.add(pave(8, 5, 2, -4, 21, -4, mat(c)), pave(9, 1.4, 5, -4.5, 23.4, -2.5, mat(c))); },
+  cordons(r) { r.P.add(pave(.5, 3, .3, -1.5, 19, 2, mat("eeeeee")), pave(.5, 3, .3, 1, 19, 2, mat("eeeeee"))); },
+  logo(r, c) { r.P.add(pave(4, 2, .3, -2, 18, 2, mat(c))); },
+  pocheVentrale(r, c) { r.P.add(pave(6, 3, .3, -3, 13, 2, mat(c))); },
+  casqueAudio(r, cA, cB) {
+    const G = mat(cA);
+    r.T(pave(13, 1, 2, -6.5, 35, -1, G)); r.T(pave(1, 5, 2, -7, 30, -1, G)); r.T(pave(1, 5, 2, 6, 30, -1, G));
+    r.T(pave(2, 4, 4, -8, 27, -2, mat(cB))); r.T(pave(2, 4, 4, 6, 27, -2, mat(cB))); r.T(pave(.6, 3, .6, -7.6, 25, 1.6, G));
+  },
+  crayonOreille(r) { r.T(pave(.7, .7, 5, 5, 31, -3, mat("f2c230"))); r.T(pave(.7, .7, 1, 5, 31, 2, mat("e7a6b0"))); r.T(pave(.7, .7, .8, 5, 31, -3.8, mat("3a3a3a"))); },
+  col(r, c) { r.P.add(pave(3, 1.6, 1, -4, 22.6, 1.6, mat(c)), pave(3, 1.6, 1, 1, 22.6, 1.6, mat(c))); },
+  boutons(r) { for (let y = 14; y < 22; y += 3) r.P.add(pave(.6, .6, .3, -.3, y, 2, mat("cfcfd6"))); },
+  pocheStylos(r) { r.P.add(pave(2.4, 2, .3, 1, 18, 2, mat("dfe8f5")), pave(.4, 1.6, .4, 1.5, 19.6, 2.1, mat("2a62c9")), pave(.4, 1.3, .4, 2.3, 19.6, 2.1, mat("c8283c"))); },
+  lunettesFPV(r) {
+    const G = mat("3a3d48", { roughness: .45 }), V = mat("0c0c10", { roughness: .1, metalness: .5 });
+    r.T(pave(10, 3.4, 3, -5, 27.3, 5, G)); r.T(pave(3, 2, .3, -4, 28, 8, V)); r.T(pave(3, 2, .3, 1, 28, 8, V));
+    r.T(pave(12, 1.4, 12, -6, 28.2, -6, mat("20222a")));
+    r.T(pave(.6, 3, .6, 3.5, 30.7, 6, mat("b0b3bf"))); r.T(pave(1.2, .6, 1.2, 3.2, 33.6, 5.7, lum("ff4fd8", 1)));
+  },
+  colFourrure(r) { r.P.add(pave(10, 2.4, 6, -5, 22, -3, mat("efe3cc"))); },
+  zip(r) { r.P.add(pave(.5, 11, .3, -.25, 12.5, 2, mat("c9a227", { metalness: .5, roughness: .4 }))); },
+  ecusson(r) { r.P.add(pave(2, 2, .3, 1.5, 19, 2, mat("3a6ad8")), pave(1, 1, .4, 2, 19.5, 2.05, mat("f5c518"))); },
+  drone(r) {
+    const d = new THREE.Group(); d.position.set(1.45, 4.85, .4);
+    const n = mat("22242c", { roughness: .4 });
+    d.add(pave(3, 1, 3, -1.5, 0, -1.5, n), pave(1, .6, 1, -.5, -.6, 1.2, mat("0c0c10")));
+    const rot = [];
+    [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([a, b]) => {
+      const br = pave(3.4, .5, .5, -1.7, .25, -.25, n); br.position.set(a * 1.4 * U, .5 * U, b * 1.4 * U); br.rotation.y = a * b > 0 ? -Math.PI / 4 : Math.PI / 4; d.add(br);
+      const h = new THREE.Mesh(new THREE.CylinderGeometry(1.6 * U, 1.6 * U, .15 * U, 16), mat("cfd3dd", { transparent: true, opacity: .55 }));
+      h.position.set(a * 2.6 * U, 1 * U, b * 2.6 * U); d.add(h); rot.push(h);
+    });
+    d.add(pave(.6, .6, .6, -.3, 1, -.3, lum("39e6ff", 1.4)));
+    r.P.add(d);
+    r.anims.push((t) => { d.position.y = 4.85 + Math.sin(t * 2.4) * .08; d.rotation.y = Math.sin(t * .7) * .3; rot.forEach((h) => { h.rotation.y += .9; }); });
+  },
+  radiocommande(r) { r.brasG.add(pave(5, 1, 3, -2.5, -13, 1.2, mat("2a2d36")), pave(.4, 2.5, .4, 1.6, -12, 2.4, mat("b0b3bf"))); r.poseG = -.7; },
+  carnet(r) { r.brasG.add(pave(1, 5, 4, 1.8, -14, -.5, mat("6b8f3a")), pave(1.05, 5, .4, 1.8, -14, 3.3, mat("f2efe6"))); r.poseG = -.2; },
+  eolienne(r) {
+    const e = new THREE.Group(); e.position.set(-1.25, 0, .4);
+    e.add(pave(3, .6, 3, -1.5, 0, -1.5, mat("4a5a3a")), pave(.6, 22, .6, -.3, .6, -.3, mat("eef1f4")), pave(1.2, 1.2, 2.4, -.6, 22, -1, mat("eef1f4")));
+    const rotor = new THREE.Group(); rotor.position.set(0, 22.6 * U, 1.5 * U);
+    for (let i = 0; i < 3; i++) { const piv = new THREE.Group(); piv.rotation.z = i * 2 * Math.PI / 3; piv.add(pave(.5, 7, .2, -.25, 0, 0, mat("ffffff"))); rotor.add(piv); }
+    rotor.add(pave(.8, .8, .6, -.4, -.4, -.2, mat("2fd39a")));
+    e.add(rotor); r.P.add(e);
+    r.anims.push((t, dt) => { rotor.rotation.z -= dt * 3.2; });
+  },
+  feuille(r) { r.P.add(pave(2, 2, .3, 1.5, 19, 2, mat("2fd39a")), pave(1, 1, .4, 2, 20, 2.05, mat("1f9a6c"))); },
+  giletHV(r, c = "ff7a1a") {
+    const g = mat(c), ref = mat("e8eaee", { emissive: new THREE.Color("#8a8d96"), emissiveIntensity: .5, roughness: .3 });
+    r.P.add(pave(3.2, 11, 4.4, -4.1, 12.5, -2.2, g), pave(3.2, 11, 4.4, .9, 12.5, -2.2, g), pave(8.2, 11, 1, -4.1, 12.5, -2.3, g));
+    [15, 18].forEach((y) => r.P.add(pave(3.3, .8, 4.5, -4.15, y, -2.25, ref), pave(3.3, .8, 4.5, .85, y, -2.25, ref), pave(8.3, .8, 1.1, -4.15, y, -2.35, ref)));
+  },
+  tablette(r) { r.brasD.add(pave(5, 6, .6, -2.5, -15, 2.2, mat("1d1f26")), pave(4.2, 5, .2, -2.1, -14.5, 2.75, lum("39b6ff", .7))); r.poseD = -.75; },
+  multimetre(r) { r.P.add(pave(2.4, 3.2, 1, -4.6, 11, 2, mat("f5c518")), pave(1.6, 1, .2, -4.2, 12.7, 3, lum("b8f5c8", .5)), pave(.6, .6, .3, -3.7, 11.4, 3, mat("e5484d"))); },
+  ceinture(r, c = "2a2a30") { r.P.add(pave(8.2, 1, 4.2, -4.1, 12, -2.1, mat(c)), pave(1.4, 1, .3, -.7, 12, 2.1, metal("b8bcc6"))); },
+  casqueChantier(r, c = "f5c518") {
+    const J = mat(c, { roughness: .45 });
+    r.T(pave(11, 3, 11, -5.5, 34, -5.5, J)); r.T(pave(13, 1, 14, -6.5, 33, -7, J)); r.T(pave(2, 1, 11, -1, 37, -5.5, J));
+  },
+  panneauSolaire(r) {
+    const tex = canvasTex(10, 10, (g, px) => { g.fillStyle = "#16306b"; g.fillRect(0, 0, 10, 10); for (let i = 0; i < 10; i++) { px(i, 3, "7fa3e8"); px(i, 6, "7fa3e8"); px(3, i, "7fa3e8"); px(6, i, "7fa3e8"); px(i, 0, "c9ccd4"); px(i, 9, "c9ccd4"); px(0, i, "c9ccd4"); px(9, i, "c9ccd4"); } });
+    const m = new THREE.MeshStandardMaterial({ map: tex, roughness: .25, metalness: .3 }), cadre = mat("c9ccd4");
+    const p = new THREE.Mesh(new THREE.BoxGeometry(.6 * U, 9 * U, 12 * U), [m, m, cadre, cadre, cadre, cadre]);
+    p.position.set(2.5 * U, -7.5 * U, 1 * U); p.rotation.set(.2, -.55, 0); r.brasD.add(p); r.poseD = -.15;
+  },
+  badge(r, c) { r.P.add(pave(1.6, 2, .3, -3, 19, 2, mat("f2f2f2")), pave(1.6, .6, .35, -3, 20.4, 2.02, mat(c))); },
+
+  /* ----- rares ----- */
+  androide(r) {
+    const cy = lum("39e6ff", 1.6), gris = metal("4a505c", .4, .7);
+    r.brasG.add(pave(4.4, .7, 4.4, -2.2, -5, -2.2, cy)); r.brasD.add(pave(4.4, .7, 4.4, -2.2, -5, -2.2, cy));
+    r.jambeG.add(pave(4.4, .7, 4.4, -2.2, -6, -2.2, cy)); r.jambeD.add(pave(4.4, .7, 4.4, -2.2, -6, -2.2, cy));
+    r.P.add(pave(.6, 12, 4.2, -4.3, 12, -2.1, gris), pave(.6, 12, 4.2, 3.7, 12, -2.1, gris), pave(8.2, .6, 4.2, -4.1, 17, -2.1, gris));
+    const coeur = lum("39e6ff", 1.8); r.P.add(pave(2, 2, .4, -1, 19, 2, coeur)); pulse(r, coeur, 1.6, .9, 3);
+    r.T(pave(2, 3, 3, -7, 27, -1.5, gris)); r.T(pave(2, 3, 3, 5, 27, -1.5, gris));
+    r.T(pave(.6, 1.6, 1.6, -7.3, 27.7, -.8, cy)); r.T(pave(.6, 1.6, 1.6, 6.7, 27.7, -.8, cy));
+    r.T(pave(.6, 4, .6, 3, 34, -1, gris)); const pointe = lum("ff4fd8", 2); r.T(pave(1.2, 1.2, 1.2, 2.7, 38, -1.3, pointe));
+    r.anims.push((t) => { pointe.emissiveIntensity = (t % 1.4) < .2 ? 3 : .4; });
+  },
+  casqueSpatial(r) {
+    r.T(pave(12.6, 12.6, 12.6, -6.3, 23.4, -6.3, verre("cfe8ff", .22)));
+    r.T(pave(13, 1.6, 13, -6.5, 23, -6.5, metal("c9ccd4", .3, .6)));
+    r.T(pave(2, 1, 1, 3, 35.2, -1, metal("c9ccd4", .3, .6)));
+    const l = lum("ff7a1a", 2); r.T(pave(1, 1, 1, -5.5, 35, -.5, l)); r.anims.push((t) => { l.emissiveIntensity = (t % 1.2) < .15 ? 3 : .3; });
+  },
+  sacVie(r) {
+    const b = mat("e8e8e6"); r.P.add(pave(8, 10, 4, -4, 13, -6, b), pave(1, 6, 1, -3, 16, -7, mat("9aa0aa")), pave(1, 6, 1, 2, 16, -7, mat("9aa0aa")));
+    r.P.add(pave(9, 1, 4.4, -4.5, 22, -6.2, mat("c9ccd4")));
+  },
+  panneauTorse(r) {
+    r.P.add(pave(5, 3.4, 1, -2.5, 16.5, 2, mat("c9ccd4")));
+    [["e5484d", -1.8], ["2fd39a", -.3], ["39b6ff", 1.2]].forEach(([c, x]) => r.P.add(pave(.8, .8, .3, x, 17.6, 3, lum(c, 1.3))));
+    r.P.add(pave(3, .6, .3, -1.5, 16.9, 3, mat("1d1f26")));
+  },
+  bandesBras(r, c) { [r.brasG, r.brasD].forEach((g) => g.add(pave(4.3, 1, 4.3, -2.15, -3, -2.15, mat(c)))); r.P.add(pave(2, 2, .3, 1.6, 20.4, 2, mat("2a62c9")), pave(1, 1, .4, 2.1, 20.9, 2.05, mat("f4f4f2"))); },
+  heaumeEngrenages(r) {
+    const acier = metal("9aa3ad", .3), laiton = metal("d4a640", .3);
+    r.T(pave(11, 11, 11, -5.5, 23.5, -5.5, acier));
+    r.T(pave(9, 1.2, .4, -4.5, 29, 5.5, mat("0d0d10"))); r.T(pave(1, 4, .4, -.5, 25, 5.5, mat("0d0d10")));
+    r.T(pave(11.2, .8, 11.2, -5.6, 32, -5.6, laiton));
+    const laitonC = mat("c9782e", { metalness: .5, roughness: .4 });
+    const cimier = new THREE.Group(); cimier.position.set(0, 38 * U, -.5 * U); cimier.rotation.y = Math.PI / 2;
+    const roue = new THREE.Group(); roue.add(voxels(engrenage(3.4, 8, 1.2).map(([a, b]) => [a - .5, b - .5, -.5]), laitonC)); cimier.add(roue);
+    r.T(cimier);
+    r.anims.push((t, dt) => { roue.rotation.z += dt * .8; });
+  },
+  armureEngrenages(r) {
+    const acier = metal("9aa3ad", .3), laiton = metal("d4a640", .3);
+    [r.brasG, r.brasD].forEach((g) => { g.add(pave(6, 3, 6, -3, -1, -3, acier), pave(6.2, .6, 6.2, -3.1, -1.2, -3.1, laiton)); });
+    r.P.add(voxels(engrenage(2.6, 7, 1).map(([a, b]) => [a - .5, b + 18 - .5, 2]), laiton));
+    r.P.add(pave(8.2, 1, 4.2, -4.1, 12, -2.1, laiton));
+    const bouclier = new THREE.Group(); bouclier.position.set(-1 * U, -7 * U, 2.8 * U); bouclier.rotation.y = -.35;
+    bouclier.add(voxels(engrenage(4.4, 8, 0).map(([a, b]) => [a - .5, b - .5, -.5]), laiton), voxels(engrenage(1.8, 6, 0).map(([a, b]) => [a - .5, b - .5, .4]), acier));
+    r.brasG.add(bouclier);
+    r.brasD.add(pave(1.2, 16, .5, -.6, -10, 3.5, metal("dfe4ea", .2)), pave(4, .8, 1.4, -2, -10.8, 3, laiton), pave(1, 3, 1, -.5, -13, 3.3, mat("4a3020")));
+    r.poseD = -.45;
+  },
+  barbe(r, c) {
+    const k = []; for (let x = -5; x < 5; x++) { k.push([x, 24, 5], [x, 25, 5]); if (x < -2 || x > 1) k.push([x, 26, 5], [x, 27, 5]); }
+    for (let z = -1; z < 5; z++) for (let y = 24; y < 28; y++) { k.push([-6, y, z], [5, y, z]); }
+    for (let x = -3; x < 3; x++) k.push([x, 23, 5]);
+    r.T(voxels(k, mat(c)));
+  },
+  lunettesFront(r) {
+    const laiton = metal("c9a24a", .3), verreO = lum("ff9a3d", .9);
+    [-4.2, .8].forEach((x) => { r.T(pave(3.4, 3, 1, x, 32, 5, laiton)); r.T(pave(2.2, 1.8, .3, x + .6, 32.6, 5.9, verreO)); });
+    r.T(pave(12, 1, 12, -6, 32.6, -6, mat("3a2a1e")));
+  },
+  tablier(r) {
+    const cuir = mat("6b4423");
+    r.P.add(pave(8.4, 14, .6, -4.2, 7, 2, cuir), pave(1, 4, .5, -4, 21, 2.1, cuir), pave(1, 4, .5, 3, 21, 2.1, cuir), pave(3, 2, .4, -1.5, 14, 2.6, mat("5a3a1e")));
+  },
+  marteauRougeoyant(r) {
+    const tete = lum("ff7a1a", 1.3);
+    r.brasD.add(pave(1, 9, 1, -.5, -15, 1.5, mat("3a2a1e")), pave(5, 3, 3, -2.5, -17.5, .5, metal("3a3a40", .45, .7)), pave(5.2, .8, 3.2, -2.6, -16.4, .4, tete));
+    pulse(r, tete, 1.3, .6, 4);
+    r.poseD = -.35;
+    particules(r, { parent: r.brasD, n: 22, taux: 14, duree: .7, origine: [0, -17, 2], etendue: [4, 1, 2], vitesse: [0, 6, 4], alea: [16, 10, 10], gravite: -40, taille: .5, c1: "ffd27a", c2: "ff4a1a", additif: true });
+  },
+  capucheRelevee(r, c) {
+    const m = mat(c);
+    r.T(pave(12, 2, 12.5, -6, 34, -6.5, m)); r.T(pave(1, 10, 12.5, -7, 25, -6.5, m)); r.T(pave(1, 10, 12.5, 6, 25, -6.5, m)); r.T(pave(12, 11, 1, -6, 24, -7.5, m));
+    r.T(pave(12.2, .35, .4, -6.1, 35.7, 5.9, lum("2fd39a", 1.6)));
+  },
+  ecranCode(r) {
+    const tex = canvasTex(24, 16, () => {}); const { g } = tex.userData;
+    const rnd = alea(7), lignes = [];
+    for (let y = 0; y < 16; y++) lignes.push(Array.from({ length: 24 }, () => rnd() < .55 ? Math.floor(rnd() * 3) : -1));
+    const C = ["0d3b24", "2fd39a", "b6ffd9"];
+    const dessiner = () => { g.fillStyle = "#04110b"; g.fillRect(0, 0, 24, 16); lignes.forEach((l, y) => l.forEach((v, x) => { if (v >= 0) { g.fillStyle = "#" + C[v]; g.fillRect(x, y, 1, 1); } })); tex.needsUpdate = true; };
+    dessiner();
+    const ecran = new THREE.Mesh(new THREE.PlaneGeometry(12 * U, 8 * U), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .92, side: THREE.DoubleSide }));
+    ecran.position.set(-.55, 2.25, .9); ecran.rotation.y = .5; r.P.add(ecran);
+    const cadre = new THREE.Mesh(new THREE.PlaneGeometry(12.8 * U, 8.8 * U), new THREE.MeshBasicMaterial({ color: 0x2fd39a, transparent: true, opacity: .25, side: THREE.DoubleSide }));
+    cadre.position.copy(ecran.position); cadre.position.z -= .01; cadre.rotation.copy(ecran.rotation); r.P.add(cadre);
+    let proch = 0;
+    r.anims.push((t) => { ecran.position.y = 2.25 + Math.sin(t * 1.5) * .04; cadre.position.y = ecran.position.y; if (t > proch || t < proch - 1) { proch = t + .12; lignes.shift(); lignes.push(Array.from({ length: 24 }, () => Math.random() < .55 ? Math.floor(Math.random() * 3) : -1)); dessiner(); } });
+    r.poseG = -.9; r.poseD = -.9;
+  },
+  oeilCyber(r) {
+    const m = metal("8a909c", .3); r.T(voxels([[0, 27, 5], [1, 27, 5], [2, 27, 5], [3, 27, 5], [4, 27, 5], [0, 30, 5], [1, 30, 5], [2, 30, 5], [3, 30, 5], [4, 30, 5], [0, 28, 5], [0, 29, 5], [4, 28, 5], [4, 29, 5]], m));
+    const o = lum("ff3b3b", 2.2); r.T(pave(2.4, 2.4, .5, 1.3, 27.8, 5.2, o)); pulse(r, o, 2, .8, 2.5);
+  },
+  blouse(r) {
+    const b = mat("f4f4f4");
+    r.P.add(pave(8.4, 8, .5, -4.2, 5, -2.5, b), pave(3, 8, .5, -4.2, 5, 2, b), pave(3, 8, .5, 1.2, 5, 2, b), pave(.5, 8, 4.4, -4.5, 5, -2.2, b), pave(.5, 8, 4.4, 4, 5, -2.2, b));
+    r.P.add(pave(2.4, 2, .3, 1.4, 18, 2, mat("e6e6e6")), pave(.4, 1.6, .4, 1.8, 19.6, 2.1, mat("2a62c9")));
+    r.P.add(pave(2, 12, .3, -1, 12, 2, mat("8fb0d9")), pave(1, 5, .4, -.5, 16, 2.1, mat("2a3550")));
+  },
+  brasBionique(r, cote = "G", accent = "39e6ff") {
+    remplacerBras(r, cote, (g) => {
+      const m = metal("7d8492", .28), f = metal("3a3f4a", .4), a = lum(accent, 1.8);
+      g.add(pave(4.2, 4, 4.2, -2.1, -4, -2.1, m), pave(3.4, 5, 3.4, -1.7, -9, -1.7, f), pave(4.4, .7, 4.4, -2.2, -4.6, -2.2, a), pave(3.6, .5, 3.6, -1.8, -8.5, -1.8, a));
+      g.add(pave(4, 3, 4, -2, -12, -2, m), pave(.6, 1.6, .6, -1.6, -13.4, 1.2, f), pave(.6, 1.6, .6, -.5, -13.4, 1.2, f), pave(.6, 1.6, .6, .6, -13.4, 1.2, f));
+      g.add(pave(4.6, 2.4, 4.6, -2.3, -2.2, -2.3, f));
+    });
+  },
+
+  /* ----- épiques ----- */
+  cyborg(r) {
+    const plaque = metal("8a909c", .3);
+    const k = []; for (let y = 24; y < 34; y++) for (let z = -5; z < 5; z++) k.push([5, y, z]);
+    for (let x = 0; x < 5; x++) for (let z = -5; z < 5; z++) k.push([x, 34, z]);
+    r.T(voxels(k, plaque));
+    const ch = []; for (let x = -5; x < 0; x++) for (let z = -5; z < 5; z++) ch.push([x, 34, z]); for (let y = 30; y < 34; y++) for (let z = -5; z < 5; z++) ch.push([-6, y, z]);
+    r.T(voxels(ch, mat("1a1a1f")));
+    const tubes = lum("39e6ff", 1.5);
+    r.P.add(pave(.6, 9, .4, -3, 13, 2.05, tubes), pave(.6, 6, .4, -1.5, 16, 2.05, tubes), pave(3.6, .6, .4, -3, 22, 2.05, tubes));
+    const coeur = lum("ff3b3b", 2); r.P.add(pave(2.4, 2.4, .6, .6, 18, 2, coeur)); pulse(r, coeur, 1.8, 1.2, 3.5);
+    r.P.add(pave(8.4, 1, 4.4, -4.2, 12, -2.2, metal("3a3f4a", .4)));
+    [r.jambeG, r.jambeD].forEach((j) => j.add(pave(4.4, 2.4, 1, -2.2, -6, 1.6, metal("8a909c", .3))));
+  },
+  golem(r) {
+    const tex = canvasTex(16, 16, (g, px) => {
+      g.fillStyle = "#0f3d2a"; g.fillRect(0, 0, 16, 16); const rnd = alea(42);
+      for (let i = 0; i < 5; i++) { const y = Math.floor(rnd() * 16), x0 = Math.floor(rnd() * 8), l = 3 + Math.floor(rnd() * 8); for (let x = x0; x < Math.min(16, x0 + l); x++) px(x, y, "c9a24a"); px(Math.min(15, x0 + l), y, "f2d27a"); }
+      for (let i = 0; i < 4; i++) { const x = Math.floor(rnd() * 16), y0 = Math.floor(rnd() * 8), l = 3 + Math.floor(rnd() * 7); for (let y = y0; y < Math.min(16, y0 + l); y++) px(x, y, "c9a24a"); }
+      for (let i = 0; i < 3; i++) { const x = Math.floor(rnd() * 12), y = Math.floor(rnd() * 12); g.fillStyle = "#15151a"; g.fillRect(x, y, 3, 2); }
+    });
+    const pcb = new THREE.MeshStandardMaterial({ map: tex, roughness: .55, metalness: .25 });
+    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete && !o.isInstancedMesh) o.material = pcb; });
+    const faceTex = canvasTex(16, 16, (g) => { g.drawImage(tex.userData.cv, 0, 0); g.fillStyle = "#0a0a0c"; g.fillRect(3, 6, 4, 3); g.fillRect(9, 6, 4, 3); g.fillRect(5, 11, 6, 1); });
+    const faceGlow = canvasTex(16, 16, (g) => { g.fillStyle = "#000"; g.fillRect(0, 0, 16, 16); g.fillStyle = "#ffd23a"; g.fillRect(4, 7, 2, 1); g.fillRect(10, 7, 2, 1); g.fillStyle = "#39e6ff"; g.fillRect(6, 11, 4, 1); });
+    const face = new THREE.MeshStandardMaterial({ map: faceTex, emissiveMap: faceGlow, emissive: 0xffffff, emissiveIntensity: 2, roughness: .55, metalness: .25 });
+    r.cubeTete.material = [pcb, pcb, pcb, pcb, face, pcb];
+    [r.brasG, r.brasD].forEach((g) => g.add(pave(6, 4, 6, -3, -2, -3, pcb), pave(5, 4, 5, -2.5, -13, -2.5, pcb)));
+    const puces = ["39e6ff", "ffd23a", "ff4fd8"].map((c, i) => { const m = lum(c, 1.6); r.P.add(pave(1.4, 1.4, .4, -2.6 + i * 2, 19, 2.05, m)); return m; });
+    r.anims.push((t) => { puces.forEach((m, i) => { m.emissiveIntensity = ((t * 2 + i * .7) % 2) < .5 ? 2.6 : .5; }); });
+    const orbite = new THREE.Group(); orbite.position.y = 2.4; r.P.add(orbite);
+    for (let i = 0; i < 4; i++) { const p = pave(2, .5, 1.4, -1, -.25, -.7, i % 2 ? mat("15151a", { roughness: .4 }) : lum("39e6ff", 1)); const a = i * Math.PI / 2; p.position.set(Math.cos(a) * 1.15, 0, Math.sin(a) * 1.15); orbite.add(p); }
+    r.anims.push((t, dt) => { orbite.rotation.y += dt * .9; orbite.children.forEach((p, i) => { p.rotation.y += dt * 2; p.position.y = Math.sin(t * 1.5 + i) * .22; }); });
+  },
+  chapeauMagicienne(r) {
+    const v = mat("4a2f9a"), or = metal("e0b84a", .3);
+    r.T(pave(16, 1, 16, -8, 34, -8, v)); r.T(pave(10.6, 1.2, 10.6, -5.3, 35, -5.3, or));
+    const etages = [[10, 3], [8, 3], [6, 3], [4, 3], [3, 2], [2, 2]];
+    let y = 36, dx = 0, dz = 0;
+    etages.forEach(([w, h], i) => { if (i >= 3) { dz -= 1.2; dx += .4; } r.T(pave(w, h, w, -w / 2 + dx, y, -w / 2 + dz, v)); y += h; });
+    r.T(voxels([[0, 38, 5.2], [-1, 39, 5.2], [0, 39, 5.2], [-1, 40, 4.2], [0, 40, 4.2], [-1, 41, 3.2]], lum("ffe14a", 1.8)));
+  },
+  baton(r) {
+    const g = r.brasD; r.poseD = -.3;
+    g.add(pave(1, 26, 1, -.5, -24, 2.2, mat("4a3020")));
+    g.add(pave(3, .8, 3, -1.5, 1, 1.2, metal("c9a24a", .3)), pave(2.4, .8, 2.4, -1.2, 2.4, 1.5, metal("c9a24a", .3)), pave(1.8, .8, 1.8, -.9, 3.8, 1.8, metal("c9a24a", .3)));
+    const orbe = lum("7fd8ff", 2.4); g.add(pave(3, 3, 3, -1.5, 5, 1.2, orbe)); pulse(r, orbe, 2.2, 1, 6);
+    eclairs(r, g, [0, 6.5, 2.7], 9, "bfefff", 3);
+    particules(r, { parent: g, n: 20, taux: 12, duree: .9, origine: [0, 6.5, 2.7], etendue: [3, 3, 3], vitesse: [0, 3, 0], alea: [10, 8, 10], taille: .45, c1: "e8faff", c2: "3a8cff", additif: true });
+  },
+  pilote(r) {
+    const blanc = mat("f2f2f2"), orange = mat("f07b2a");
+    r.T(pave(11, 5, 11, -5.5, 30, -5.5, blanc)); r.T(pave(11.2, 1.2, 11.2, -5.6, 31.5, -5.6, orange)); r.T(pave(1.4, 8, 11, -6.4, 24, -5.5, blanc)); r.T(pave(1.4, 8, 11, 5, 24, -5.5, blanc));
+    const visiere = verre("ff9a3d", .55); visiere.emissive = new THREE.Color(0xff7a1a); visiere.emissiveIntensity = .3; r.T(pave(11, 3.6, .6, -5.5, 27.6, 5.2, visiere));
+    r.T(pave(1, 3, 1, -6.8, 35, 0, mat("3a3d48"))); r.T(pave(1.2, 1, 1.2, -6.9, 38, -.1, lum("2fd39a", 2)));
+    r.P.add(pave(1, 12, .4, -3, 12, 2.05, mat("2a2d36")), pave(1, 12, .4, 2, 12, 2.05, mat("2a2d36")), pave(8.2, 1, .4, -4.1, 19, 2.05, mat("2a2d36")), pave(2, 2, .5, -1, 18.5, 2.1, metal("c9ccd4", .3)));
+    r.P.add(pave(3, 6, .3, -4, 13, 2.02, blanc));
+    remplacerBras(r, "D", (g) => {
+      const a = metal("eceff3", .35, .4), o = mat("f07b2a"), d = metal("3a3f4a", .4);
+      g.add(pave(7, 5, 7, -3.5, -3, -3.5, a), pave(7.2, 1, 7.2, -3.6, -1.6, -3.6, o), pave(5, 6, 5, -2.5, -9, -2.5, d));
+      g.add(pave(1, 5, 1, 2.6, -8.5, -.5, metal("c9ccd4", .2)), pave(1, 5, 1, -3.6, -8.5, -.5, metal("c9ccd4", .2)));
+      g.add(pave(7, 6, 7, -3.5, -15, -3.5, a), pave(7.2, 1.2, 7.2, -3.6, -12, -3.6, o), pave(1.6, 1.6, .4, -.8, -13.5, 3.5, lum("39e6ff", 1.6)));
+    });
+    r.poseD = -.15;
+  },
+  samourai(r) {
+    const noir = mat("15151c", { roughness: .5, metalness: .3 }), rose = lum("ff3fb4", 1.8), cyan = lum("39e6ff", 1.8);
+    r.T(pave(11, 4, 11, -5.5, 33, -5.5, noir)); r.T(pave(11.4, .6, 11.4, -5.7, 33, -5.7, cyan));
+    for (let i = 0; i < 3; i++) { r.T(pave(12 + i * 1.4, 1.2, 1, -6 - i * .7, 31 - i * 1.6, -6.5 - i * .3, noir)); r.T(pave(1, 1.2, 10, -6.6 - i * .7, 31 - i * 1.6, -5.5, noir)); r.T(pave(1, 1.2, 10, 5.6 + i * .7, 31 - i * 1.6, -5.5, noir)); }
+    const cornes = new THREE.Group(); cornes.position.set(0, 36 * U, 5.6 * U);
+    [-1, 1].forEach((s) => { const c = pave(.8, 7, .6, -.4, 0, -.3, metal("e0b84a", .25)); c.rotation.z = -s * .55; cornes.add(c); const p = pave(.9, 1.4, .7, -.45, 0, -.35, rose); p.position.set(-s * 6 * Math.sin(.55) * U, 6 * Math.cos(.55) * U, 0); p.rotation.z = -s * .55; cornes.add(p); });
+    r.T(cornes);
+    r.T(pave(10.4, 3.6, .6, -5.2, 24, 5, noir)); r.T(pave(10.4, .4, .7, -5.2, 26.6, 5, rose)); r.T(pave(.4, 2.6, .7, -2.6, 24.4, 5, rose)); r.T(pave(.4, 2.6, .7, 2.2, 24.4, 5, rose));
+    for (let i = 0; i < 4; i++) { r.P.add(pave(8.6, 2.4, 4.6, -4.3, 13 + i * 2.6, -2.3, noir), pave(8.6, .3, .3, -4.3, 13 + i * 2.6, 2.3, i % 2 ? rose : cyan)); }
+    [r.brasG, r.brasD].forEach((g) => { g.add(pave(6, 5, 6, -3, -4, -3, noir), pave(6.2, .4, .4, -3.1, -4, 3, rose), pave(.4, .4, 6.2, -3.1, -4, -3.1, rose)); });
+    [r.jambeG, r.jambeD].forEach((j) => j.add(pave(5, 9, 5, -2.5, -10, -2.5, mat("1d1d2a")), pave(5.2, .4, .4, -2.6, -10, 2.4, cyan)));
+    const lame = lum("8ff3ff", 2.2);
+    r.brasD.add(pave(.6, 16, 1.2, -.3, -10, 3, lame), pave(3, .8, 3, -1.5, -10.8, 2.1, metal("e0b84a", .25)), pave(1, 4, 1, -.5, -14.8, 3.1, mat("2a1a2a")));
+    pulse(r, lame, 2, .9, 3); r.poseD = -.55;
+  },
+
+  /* ----- légendaires ----- */
+  dragon(r) {
+    const cr = metal("7a1622", .35, .55), or = metal("e0b84a", .25), feu = lum("ff7a1a", 2.2);
+    r.T(pave(11, 11, 11, -5.5, 23.5, -5.5, cr));
+    r.T(pave(7, 4.5, 6, -3.5, 26, 5.5, cr)); r.T(pave(6, 1.6, 5.5, -3, 24.4, 5.5, metal("5a0f18", .4, .5)));
+    for (let x = -2.5; x <= 1.5; x += 1) { r.T(pave(.6, .9, .6, x, 25.8, 10.4, mat("f2efe6"))); }
+    const nez = lum("ff4a1a", 2); r.T(pave(1, .8, .4, -2.4, 29.4, 11.4, nez)); r.T(pave(1, .8, .4, 1.4, 29.4, 11.4, nez));
+    r.T(pave(3, 1, .4, -5, 31, 5.6, feu)); r.T(pave(3, 1, .4, 2, 31, 5.6, feu));
+    [-1, 1].forEach((s) => { const c = pave(1.4, 1.4, 8, -.7, -.7, -8, or); c.position.set(s * 3.6 * U, 35 * U, -2 * U); c.rotation.x = .55; c.rotation.y = s * .25; r.T(c); });
+    for (let i = 0; i < 4; i++) r.T(pave(1, 2.4 - i * .4, 1.4, -.5, 34.4 - i * 2.4, -6.8, or));
+    r.P.add(pave(6, 6, .6, -3, 15, 2, or), pave(4, 2, .7, -2, 19, 2, feu));
+    [r.brasG, r.brasD].forEach((g) => g.add(pave(6, 3.6, 6, -3, -1.6, -3, cr), pave(1, 2.4, 1, -.5, 2, -.5, or)));
+    const voileM = mat("ff5a2a", { emissive: new THREE.Color("#ff3a1a"), emissiveIntensity: .45, transparent: true, opacity: .78, side: THREE.DoubleSide });
+    const ailes = [];
+    [-1, 1].forEach((s) => {
+      const a = new THREE.Group(); a.position.set(s * 2.5 * U, 21 * U, -2.6 * U); r.P.add(a);
+      const bras = pave(14, 1.2, 1.2, s > 0 ? 0 : -14, -.6, -.6, or); a.add(bras);
+      for (let k = 0; k < 4; k++) {
+        const os = pave(1, 12 - k * 2, 1, -.5, -(12 - k * 2), -.5, or); os.position.x = s * (3 + k * 3.5) * U; os.rotation.z = s * (.15 + k * .12); a.add(os);
+        const voile = pave(3.4, 10 - k * 2, .3, s > 0 ? 0 : -3.4, -(10 - k * 2), -.15, voileM);
+        voile.position.x = s * (3.2 + k * 3.5) * U + (s > 0 ? 0 : 0); voile.position.y = -.6 * U; voile.rotation.z = s * (.15 + k * .12); a.add(voile);
+      }
+      ailes.push([a, s]);
+    });
+    r.anims.push((t) => { ailes.forEach(([a, s]) => { a.rotation.y = -s * (.15 + Math.sin(t * 2.2) * .25); a.rotation.z = s * Math.sin(t * 2.2) * .12; }); });
+    const queue = new THREE.Group(); queue.position.set(0, 13 * U, -2 * U); r.P.add(queue);
+    let parent = queue; const segs = [];
+    for (let i = 0; i < 6; i++) { const sg = new THREE.Group(); sg.position.set(0, 0, i === 0 ? 0 : -3.2 * U); const w = 3.2 - i * .4; sg.add(pave(w, w, 3.4, -w / 2, -w / 2, -3.4, cr), pave(.8, 1.2, 1.6, -.4, w / 2, -2.4, or)); parent.add(sg); parent = sg; segs.push(sg); }
+    r.anims.push((t) => { segs.forEach((sg, i) => { sg.rotation.y = Math.sin(t * 1.8 - i * .6) * .22; sg.rotation.x = i ? -.12 : .5; }); });
+    particules(r, { parent: r.tete, n: 34, taux: 45, actif: (t) => (t % 4) > 2.9, duree: .75, origine: [0, 3.5, 12], etendue: [2, 1, 1], vitesse: [0, 1, 16], alea: [6, 5, 4], taille: .9, grossit: 2.2, c1: "ffe08a", c2: "ff2a0a", additif: true });
+  },
+  iaSouveraine(r) {
+    const corpsVerre = new THREE.MeshPhysicalMaterial({ color: 0xbfeaff, roughness: .08, metalness: .1, transparent: true, opacity: .55, emissive: new THREE.Color(0x39b6ff), emissiveIntensity: .35, clearcoat: 1 });
+    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete) o.material = corpsVerre; });
+    const coeur = lum("7ff6ff", 2.6); r.P.add(pave(3, 3, 1.6, -1.5, 17, -.8, coeur)); pulse(r, coeur, 2.4, 1.2, 2.4);
+    for (let i = 0; i < 5; i++) { const w = 7 - i * 1.3; const m = new THREE.MeshBasicMaterial({ color: 0x7ff6ff, transparent: true, opacity: .5 - i * .09, blending: THREE.AdditiveBlending, depthWrite: false }); r.P.add(pave(w, 2.2, w * .55, -w / 2, 10 - i * 2.4, -w * .275, m)); }
+    const or = metal("f5c518", .25); r.P.add(pave(10, 1, 5, -5, 23, -2.5, or));
+    const halo = new THREE.Group(); halo.position.y = 4.85; r.P.add(halo);
+    for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2; const c = pave(1, 1, 1, -.5, -.5, -.5, i % 2 ? or : lum("7ff6ff", 2)); c.position.set(Math.cos(a) * .82, 0, Math.sin(a) * .82); halo.add(c); }
+    const orbites = [];
+    for (let k = 0; k < 3; k++) { const g = new THREE.Group(); g.position.y = 2.4; g.rotation.set(k * .9, 0, k * .6 + .3); r.P.add(g); for (let i = 0; i < 3; i++) { const c = pave(.9, .9, .9, -.45, -.45, -.45, lum(["7ff6ff", "f5c518", "ff4fd8"][k], 1.8)); const a = i / 3 * Math.PI * 2; c.position.set(Math.cos(a) * 1.55, 0, Math.sin(a) * 1.55); g.add(c); } orbites.push(g); }
+    r.anims.push((t, dt) => { halo.rotation.y += dt * .9; halo.position.y = 4.85 + Math.sin(t * 2) * .05; orbites.forEach((g, k) => { g.rotation.y += dt * (.6 + k * .3); }); });
+    r.flotte = .35;
+  },
+  phenix(r) {
+    const rouge = metal("c42a1f", .3, .6), or = metal("f5b74a", .22);
+    r.T(pave(11, 11, 11, -5.5, 23.5, -5.5, rouge));
+    const visiere = new THREE.MeshPhysicalMaterial({ color: 0xf5b74a, metalness: 1, roughness: .12, emissive: new THREE.Color(0xff7a1a), emissiveIntensity: .25 });
+    r.T(pave(9, 3.4, .6, -4.5, 27.6, 5.4, visiere));
+    const plumes = [];
+    for (let i = 0; i < 5; i++) { const p = pave(1.2, 6 + (i % 2) * 2, 1.2, -.6, 0, -.6, lum(["ffd23a", "ff9a3d", "ff5a2a", "ff9a3d", "ffd23a"][i], 1.8)); p.position.set((i - 2) * 1.6 * U, 34 * U, (-1 - Math.abs(i - 2)) * U); p.rotation.x = -.5; p.rotation.z = -(i - 2) * .22; r.T(p); plumes.push(p); }
+    r.anims.push((t) => plumes.forEach((p, i) => { p.scale.y = 1 + Math.sin(t * 9 + i * 1.7) * .12; }));
+    r.P.add(pave(8.4, 12, 4.4, -4.2, 12, -2.2, rouge)); r.P.add(voxels([[-3, 21, 2.3], [3, 21, 2.3], [-2, 20, 2.3], [2, 20, 2.3], [-1, 19, 2.3], [1, 19, 2.3], [0, 18, 2.3], [0, 19, 2.3], [-1, 18, 2.3], [0, 17, 2.3]].map(([x, y, z]) => [x - .5, y, z]), or));
+    [r.brasG, r.brasD].forEach((g) => g.add(pave(5.6, 3, 5.6, -2.8, -1.2, -2.8, or)));
+    r.P.add(pave(6, 8, 3, -3, 13, -5, metal("3a3530", .4)), pave(6.2, 1, 3.2, -3.1, 20, -5.1, or));
+    const flammes = [];
+    [-1.6, 1.6].forEach((x) => {
+      r.P.add(pave(2.4, 3, 2.4, x - 1.2, 11, -5.2, metal("6a6058", .35)));
+      const f = new THREE.Mesh(new THREE.ConeGeometry(1.1 * U, 6 * U, 10), new THREE.MeshBasicMaterial({ color: 0xffb03a, transparent: true, opacity: .9, blending: THREE.AdditiveBlending, depthWrite: false }));
+      f.rotation.x = Math.PI; f.position.set(x * U, 8 * U, -4 * U); r.P.add(f); flammes.push(f);
+      particules(r, { n: 18, taux: 16, duree: .55, origine: [x, 7.5, -4], etendue: [1, 0, 1], vitesse: [0, -14, 0], alea: [5, 4, 5], taille: .7, grossit: 1.2, c1: "ffe08a", c2: "ff2a0a", additif: true });
+    });
+    r.anims.push(() => flammes.forEach((f) => { f.scale.set(1, .85 + Math.random() * .35, 1); f.material.opacity = .75 + Math.random() * .2; }));
+    const ailes = [];
+    [-1, 1].forEach((s) => {
+      const a = new THREE.Group(); a.position.set(s * 3 * U, 21 * U, -4 * U); r.P.add(a);
+      for (let k = 0; k < 6; k++) { const L = 13 - k * 1.6; const p = pave(L, 1.6, .5, s > 0 ? 0 : -L, -.8, -.25, lum(["ffd23a", "ffb03a", "ff8a2a", "ff6a2a", "ff4a1a", "e5301a"][k], 1.5)); p.position.y += -k * 1.7 * U; p.position.x += s * k * .6 * U; p.rotation.z = s * (.25 - k * .08); a.add(p); }
+      ailes.push([a, s]);
+    });
+    r.anims.push((t) => ailes.forEach(([a, s]) => { a.rotation.y = -s * (.12 + Math.sin(t * 2.6) * .22); }));
+    particules(r, { n: 26, taux: 10, duree: 1.6, origine: [0, 18, -6], etendue: [22, 10, 4], vitesse: [0, 4, 0], alea: [3, 3, 3], taille: .45, c1: "ffd23a", c2: "ff2a0a", additif: true });
+    r.flotte = .3;
+  },
+  titan(r) {
+    const cuivre = metal("b8653a", .35, .8), laiton = metal("c9a24a", .3), fer = metal("3a3530", .5, .6);
+    r.P.add(pave(10, 12, 6, -5, 12, -3, cuivre));
+    const rivets = []; for (let x = -4; x <= 3; x += 2) for (let y = 13; y <= 23; y += 3) rivets.push([x + .5, y, 3]); r.P.add(voxels(rivets, laiton, .6));
+    const cadran = canvasTex(12, 12, (g, px) => { g.fillStyle = "#3a3530"; g.fillRect(0, 0, 12, 12); g.fillStyle = "#f2ead6"; g.beginPath(); g.arc(6, 6, 5, 0, Math.PI * 2); g.fill(); [[6, 2], [10, 6], [6, 10], [2, 6], [9, 3], [3, 3]].forEach(([x, y]) => px(x, y, "1a1a1a")); });
+    const dial = new THREE.Mesh(new THREE.BoxGeometry(4.4 * U, 4.4 * U, .4 * U), [laiton, laiton, laiton, laiton, new THREE.MeshStandardMaterial({ map: cadran, roughness: .4 }), laiton]);
+    dial.position.set(0, 19 * U, 3.2 * U); r.P.add(dial);
+    const aiguille = new THREE.Group(); aiguille.position.set(0, 19 * U, 3.5 * U); aiguille.add(pave(.3, 1.8, .2, -.15, 0, 0, mat("d4262e"))); r.P.add(aiguille);
+    r.anims.push((t) => { aiguille.rotation.z = -.6 + Math.sin(t * .9) * .9 + Math.sin(t * 7) * .05; });
+    r.T(pave(11, 11, 11, -5.5, 23.5, -5.5, fer));
+    const hublot = []; for (let a = 0; a < 16; a++) { const ang = a / 16 * Math.PI * 2; hublot.push([Math.round(Math.cos(ang) * 3.2) - .5, Math.round(Math.sin(ang) * 3.2) + 29, 5.4]); }
+    r.T(voxels(hublot, laiton));
+    const fen = lum("ffd23a", 1.6); r.T(pave(5, 5, .4, -2.5, 26.5, 5.3, fen)); pulse(r, fen, 1.5, .4, 1.6);
+    r.T(pave(11.4, 1, 11.4, -5.7, 34, -5.7, laiton));
+    [-3, 3].forEach((x) => { r.P.add(pave(2.4, 14, 2.4, x - 1.2, 18, -5.8, fer), pave(3, 1, 3, x - 1.5, 31.6, -6.1, laiton)); particules(r, { n: 18, taux: 6, duree: 1.8, origine: [x, 33.4, -4.6], etendue: [1, 0, 1], vitesse: [0, 9, -1], alea: [3, 2, 3], taille: 1.1, grossit: 3, c1: "eef0f2", c2: "8a8f99", opacite: .7 }); });
+    [r.brasG, r.brasD].forEach((g) => { g.add(pave(6, 4, 6, -3, -2, -3, cuivre), pave(4.6, 9, 4.6, -2.3, -9, -2.3, fer), pave(6, 5, 6, -3, -14, -3, laiton), pave(.8, 6, .8, 2.4, -8, 0, metal("dfe4ea", .2))); });
+    [r.jambeG, r.jambeD].forEach((j) => { j.add(pave(5, 10, 5, -2.5, -10, -2.5, fer), pave(5.6, 3, 6, -2.8, -12, -2.6, cuivre), pave(1.4, 1.4, .6, -.7, -6, 2.6, laiton)); });
+  },
+
+  /* ----- holo ----- */
+  gardien(r) {
+    const H = holo(r), H2 = holo(r, "e6d8ff");
+    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete) o.material = H; });
+    r.T(pave(11, 11, 11, -5.5, 23.5, -5.5, H));
+    const vis = lum("7ff6ff", 2.6); r.T(pave(8, 1.2, .5, -4, 29, 5.5, vis)); r.T(pave(1.2, 4, .5, -.6, 25.6, 5.5, vis)); pulse(r, vis, 2.4, .8, 2);
+    r.T(pave(1.4, 4, 9, -.7, 34.5, -4.5, H2));
+    const em = lum("6f8cff", 2.4); r.P.add(voxels(logoCases().map(([a, b]) => [a - .5, b + 15.5, 2.1]), em, .8));
+    [r.brasG, r.brasD].forEach((g) => g.add(pave(6, 3.6, 6, -3, -1.6, -3, H2)));
+    const cape = new THREE.Group(); cape.position.set(0, 23 * U, -2.4 * U); cape.add(pave(10, 20, .6, -5, -20, -.6, H2)); r.P.add(cape);
+    r.anims.push((t) => { cape.rotation.x = .12 + Math.sin(t * 1.6) * .07; });
+    const bouclier = new THREE.Group(); bouclier.position.set(-2.6 * U, -7 * U, 0); bouclier.rotation.y = -Math.PI / 2;
+    bouclier.add(pave(9, 11, .8, -4.5, -5.5, -.4, H), voxels(logoCases().map(([a, b]) => [a - .5, b - 3, .3]), em, .8));
+    r.brasG.add(bouclier);
+    particules(r, { n: 26, taux: 9, duree: 2, origine: [0, 16, 0], etendue: [22, 30, 12], vitesse: [0, 2.5, 0], alea: [1, 1, 1], taille: .35, c1: "ffffff", c2: "7ff6ff", additif: true });
+  },
+  spectre(r) {
+    const S = holo(r, "cdb8ff", { transparent: true, opacity: .62, depthWrite: false });
+    r.P.traverse((o) => { if (o.isMesh && o !== r.cubeTete) o.material = S; });
+    for (let i = 0; i < 5; i++) { const w = 7.4 - i * 1.3; const m = holo(r, "cdb8ff", { transparent: true, opacity: .5 - i * .08, depthWrite: false }); r.P.add(pave(w, 2.4, w * .55, -w / 2, 9.8 - i * 2.4, -w * .275, m)); }
+    const orbites = [];
+    for (let k = 0; k < 3; k++) {
+      const g = new THREE.Group(); g.position.y = 2.2; g.rotation.set(Math.PI / 2 + (k - 1) * .9, 0, k * 1.1); r.P.add(g);
+      g.add(new THREE.Mesh(new THREE.TorusGeometry(1.5, .012, 6, 64), new THREE.MeshBasicMaterial({ color: 0xbfa8ff, transparent: true, opacity: .55, blending: THREE.AdditiveBlending })));
+      const e = new THREE.Mesh(new THREE.SphereGeometry(.09, 10, 8), new THREE.MeshBasicMaterial({ color: [0x7ff6ff, 0xff4fd8, 0xffffff][k] })); g.add(e); orbites.push([g, e, k]);
+    }
+    r.anims.push((t) => { orbites.forEach(([g, e, k]) => { const a = t * (1.6 + k * .5) + k * 2; e.position.set(Math.cos(a) * 1.5, Math.sin(a) * 1.5, 0); }); });
+    r.anims.push((t) => { const c = t % 2.6; r.P.position.x = c < .09 ? (Math.random() - .5) * .12 : 0; S.opacity = c < .09 ? .35 : .62; });
+    particules(r, { n: 26, taux: 10, duree: 2.2, origine: [0, 8, 0], etendue: [10, 4, 6], vitesse: [0, 6, 0], alea: [2, 2, 2], taille: .35, c1: "e8dcff", c2: "7ff6ff", additif: true });
+    r.flotte = .3;
+  }
+};
+
+/* ---------- Données ---------- */
+export const RARETES = {
+  commun: { nom: "Commun", c: "a9a9b4" }, rare: { nom: "Rare", c: "2fd39a" }, epique: { nom: "Épique", c: "b07cff" },
+  legendaire: { nom: "Légendaire", c: "f5b74a" }, holo: { nom: "Holo", c: "8fe3ff" }
+};
+export const CLASSES = {
+  "terminale-sti2d": { nom: "STI2D", c: "5b8cff", f: "3a62c9" },
+  "premiere-it": { nom: "1ère IT", c: "b07cff", f: "7f52cc" },
+  snt: { nom: "SNT", c: "2fd39a", f: "1f9a6c" },
+  "bts-maintenance": { nom: "BTS", c: "ff9a3d", f: "c9701f" }
+};
+const fixe = (nom, rarete, spec, note) => ({ id: nom.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-|-$/g, ""), nom: () => nom, rarete, note, spec: () => spec });
+const verreFace = (fond, dessin) => (px, g) => { g.fillStyle = "#" + fond; g.fillRect(0, 0, 10, 10); if (dessin) dessin(px); };
+
+export const AVATARS = [
+  /* communs */
+  { id: "eleve", nom: (o) => "Élève de " + CLASSES[o.classe].nom, rarete: "commun", note: "Débloqué d'office",
+    spec(o) {
+      const k = CLASSES[o.classe], fille = o.genre === "fille";
+      return { peau: fille ? "f3cfa6" : "e5b48a", cils: fille, cheveux: fille ? "long" : "meche", cheveuxCouleur: fille ? "7a4a22" : "2a1a10",
+        haut: k.c, bas: "2f3b55", chaussures: "f2f2f2", semelles: "d6d6dc", pieces: [["capuche", k.f], ["pocheVentrale", k.f], ["cordons"], ["sacADos", "2a2d36"]] };
+    } },
+  fixe("Codeur", "commun", { peau: "9a6440", bouche: "malin", cheveux: "boucles", cheveuxCouleur: "1a120c", chapeau: true, haut: "2b2e3a", bas: "1f2230", chaussures: "e5484d", semelles: "f2f2f2",
+    pieces: [["capuche", "2b2e3a"], ["logo", "2fd39a"], ["casqueAudio", "1a1b22", "2fd39a"]] }),
+  fixe("Dessinateur CAO", "commun", { peau: "f3cfa6", sourcils: "6b4423", cheveux: "court", cheveuxCouleur: "a8733d", haut: "dfe8f5", bas: "3a3d48", chaussures: "3a2a1e",
+    pieces: [["col", "ffffff"], ["boutons"], ["pocheStylos"], ["crayonOreille"], ["ceinture", "3a2a1e"]] }),
+  fixe("Pilote de drone", "commun", { peau: "c98d5c", bouche: "grand", cheveux: "court", haut: "7a4a2a", bas: "39402f", chaussures: "2a2018",
+    pieces: [["colFourrure"], ["zip"], ["ecusson"], ["lunettesFPV"], ["radiocommande"], ["drone"]] }),
+  fixe("Éco-concepteur", "commun", { peau: "6b4229", bouche: "grand", cheveux: "boucles", cheveuxCouleur: "15100c", joues: "8a5236", haut: "3f7a4a", bas: "c2a878", chaussures: "5a3e26",
+    pieces: [["zip"], ["feuille"], ["carnet"], ["eolienne"]] }),
+  fixe("Technicien de maintenance", "commun", { peau: "e5b48a", sourcils: "3a2a1e", cheveux: "court", cheveuxCouleur: "3a2a1e", haut: "4b5363", bas: "2f3b55", chaussures: "1d1d24", gants: "2a2d36",
+    pieces: [["giletHV", "ff7a1a"], ["ceinture"], ["multimetre"], ["tablette"]] }),
+  fixe("Technicienne énergie", "commun", { peau: "c98d5c", cils: true, bouche: "grand", cheveux: "queue", cheveuxCouleur: "1a120c", chapeau: true, haut: "2f5fa8", bas: "2f5fa8", chaussures: "1d1d24", gants: "e8e1d0",
+    pieces: [["giletHV", "d9f23a"], ["ceinture"], ["casqueChantier", "f4f4f4"], ["badge", "f5c518"], ["panneauSolaire"]] }, "Remplace l'Électricienne"),
+
+  /* rares */
+  fixe("Androïde", "rare", { peau: "eef1f5", finitions: { peau: { metalness: .25, roughness: .25 }, haut: { metalness: .25, roughness: .25 }, bas: { metalness: .25, roughness: .25 } },
+    visage: verreFace("eef1f5", (px) => { for (let x = 1; x < 9; x++) for (let y = 2; y < 9; y++) px(x, y, "10151c"); }),
+    lueur: (px) => { [[2, 4], [3, 4], [6, 4], [7, 4], [2, 5], [7, 5], [3, 7], [4, 7], [5, 7], [6, 7]].forEach(([x, y]) => px(x, y, "39e6ff")); },
+    haut: "eef1f5", bas: "eef1f5", gants: "3a3f4a", chaussures: "3a3f4a", pieces: [["androide"]] }),
+  fixe("Astronaute", "rare", { peau: "e5b48a", bouche: "grand", sourcils: "3a2a1e", cheveux: "court", cheveuxCouleur: "6b4423", chapeau: true, haut: "f4f4f2", bas: "f4f4f2", gants: "d8d8dc", chaussures: "9a9aa2",
+    pieces: [["sacVie"], ["panneauTorse"], ["bandesBras", "f07b2a"], ["casqueSpatial"]] }),
+  fixe("Chevalier d'engrenages", "rare", { peau: "e5b48a", haut: "9aa3ad", bas: "8a929c", gants: "6a717c", chaussures: "5a6068", finitions: { haut: { metalness: .8, roughness: .32 }, bas: { metalness: .8, roughness: .32 }, gants: { metalness: .8, roughness: .35 } },
+    pieces: [["heaumeEngrenages"], ["armureEngrenages"]] }),
+  fixe("Forgeron du futur", "rare", { peau: "c98d5c", sourcils: "2a1a10", bouche: "aucune", cheveux: "rase", haut: "2f2a2a", manches: "c98d5c", bas: "3a3330", chaussures: "2a2018", gants: "5a3a1e",
+    pieces: [["barbe", "3a2414"], ["lunettesFront"], ["tablier"], ["marteauRougeoyant"]] }),
+  fixe("Hackeuse", "rare", { peau: "f3cfa6", cils: true, bouche: "malin", cheveux: "long", cheveuxCouleur: "ff5fc8", chapeau: true, haut: "1b1d26", bas: "1d1f2a", chaussures: "2fd39a", semelles: "0d3b24",
+    pieces: [["capucheRelevee", "1b1d26"], ["ecranCode"]] }),
+  fixe("Ingénieur bionique", "rare", { peau: "e5b48a", sourcils: "9aa0a8", cheveux: "court", cheveuxCouleur: "bfc3c9", haut: "f4f4f4", manches: "f4f4f4", bas: "2a3550", chaussures: "1d1d24",
+    pieces: [["blouse"], ["oeilCyber"], ["brasBionique", "G", "39e6ff"]] }),
+
+  /* épiques */
+  fixe("Cyborg", "epique", { peau: "c98d5c",
+    visage: (px, g, d) => { d(); for (let x = 5; x < 10; x++) for (let y = 0; y < 10; y++) px(x, y, "8a909c"); for (let y = 2; y < 9; y++) px(5, y, "5a606a"); px(6, 4, "1a1a1f"); px(7, 4, "1a1a1f"); px(6, 5, "1a1a1f"); px(7, 5, "1a1a1f"); },
+    lueur: (px) => { px(6, 4, "ff3b3b"); px(7, 4, "ff3b3b"); px(6, 5, "ff3b3b"); px(7, 5, "ff3b3b"); },
+    haut: "2a2d36", bas: "2a2d36", chaussures: "17151c", finitions: { haut: { metalness: .5, roughness: .45 } },
+    pieces: [["cyborg"], ["brasBionique", "D", "ff3b3b"]] }),
+  fixe("Golem de circuits", "epique", { peau: "0f3d2a", haut: "0f3d2a", bas: "0f3d2a", chaussures: "0f3d2a", gants: "0f3d2a", echelle: 1.1, yeux: "aucun", bouche: "aucune", joues: false, pieces: [["golem"]] }),
+  fixe("Magicienne de l'électricité", "epique", { peau: "f3cfa6", cils: true, cheveux: "long", cheveuxCouleur: "bfe6ff", chapeau: true, haut: "4a2f9a", manches: "4a2f9a", robe: "4a2f9a", ourlet: "e0b84a", finitions: { ourlet: { metalness: .8, roughness: .3 } },
+    pieces: [["chapeauMagicienne"], ["baton"]] }),
+  fixe("Pilote de méca", "epique", { peau: "9a6440", bouche: "grand", haut: "f07b2a", manches: "f07b2a", bas: "f07b2a", chaussures: "2a2d36", gants: "2a2d36", chapeau: true, pieces: [["pilote"]] }),
+  fixe("Samouraï néon", "epique", { peau: "e5b48a", sourcils: "1a1a1a", haut: "15151c", bas: "15151c", chaussures: "15151c", gants: "2a1a2a", chapeau: true, pieces: [["samourai"]] }),
+
+  /* légendaires */
+  fixe("Dragon mécanique", "legendaire", { peau: "e5b48a", haut: "7a1622", bas: "5a0f18", chaussures: "e0b84a", gants: "e0b84a", finitions: { haut: { metalness: .55, roughness: .35 }, bas: { metalness: .55, roughness: .35 }, gants: { metalness: .9, roughness: .25 }, pieds: { metalness: .9, roughness: .25 } },
+    pieces: [["dragon"]] }),
+  fixe("IA souveraine", "legendaire", { peau: "0c1320", sansJambes: true, haut: "bfeaff", gants: "7ff6ff",
+    visage: verreFace("0c1320"), lueur: (px) => { [[2, 4], [3, 4], [6, 4], [7, 4], [2, 5], [3, 5], [6, 5], [7, 5], [3, 7], [4, 7], [5, 7], [6, 7]].forEach(([x, y]) => px(x, y, "7ff6ff")); px(1, 1, "f5c518"); px(8, 1, "f5c518"); }, lueurI: 2.4,
+    finitions: { peau: { metalness: .4, roughness: .15 } }, pieces: [["iaSouveraine"]] }),
+  fixe("Phénix à réacteurs", "legendaire", { peau: "e5b48a", haut: "c42a1f", bas: "c42a1f", chaussures: "f5b74a", gants: "f5b74a", finitions: { haut: { metalness: .6, roughness: .3 }, bas: { metalness: .6, roughness: .3 }, gants: { metalness: .9, roughness: .22 }, pieds: { metalness: .9, roughness: .22 } },
+    pieces: [["phenix"]] }),
+  fixe("Titan à vapeur", "legendaire", { peau: "e5b48a", haut: "b8653a", bas: "3a3530", chaussures: "b8653a", gants: "c9a24a", echelle: 1.12, finitions: { haut: { metalness: .8, roughness: .35 }, gants: { metalness: .85, roughness: .3 } },
+    pieces: [["titan"]] }),
+
+  /* holo */
+  fixe("Gardien du Hangar", "holo", { peau: "c8f0ff", haut: "c8f0ff", bas: "c8f0ff", gants: "c8f0ff", chaussures: "c8f0ff", pieces: [["gardien"]] }),
+  fixe("Spectre quantique", "holo", { peau: "0b0716", sansJambes: true, haut: "d9c8ff",
+    visage: verreFace("0b0716"), lueur: (px) => { [[2, 4], [3, 4], [2, 5], [3, 5], [6, 4], [7, 4], [6, 5], [7, 5]].forEach(([x, y]) => px(x, y, "e8fbff")); }, lueurI: 3, pieces: [["spectre"]] })
+];
+
+export function construire(spec) {
+  const r = corps(spec);
+  (spec.pieces || []).forEach(([n, ...a]) => PIECES[n](r, ...a));
+  return r;
+}
+
+/* ---------- Studio : scène, lumières, socle ---------- */
+const envs = new WeakMap();
+function environnement(renderer) {
+  if (!envs.has(renderer)) { const pm = new THREE.PMREMGenerator(renderer); envs.set(renderer, pm.fromScene(new RoomEnvironment(), .04).texture); pm.dispose(); }
+  return envs.get(renderer);
+}
+export function studio(renderer) {
+  const scene = new THREE.Scene();
+  scene.environment = environnement(renderer); scene.environmentIntensity = .45;
+  scene.add(new THREE.HemisphereLight(0xe8e4ff, 0x2a1640, 1.35));
+  const cle = new THREE.DirectionalLight(0xffffff, 2.1); cle.position.set(3, 5, 6); scene.add(cle);
+  const g = new THREE.DirectionalLight(0xff4fd8, 1.4); g.position.set(-5, 2, -2); scene.add(g);
+  const d = new THREE.DirectionalLight(0x39e6ff, 1.2); d.position.set(5, 1, -3); scene.add(d);
+  const socle = new THREE.Group();
+  const disque = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, .12, 48), mat("1a1030", { roughness: .4 })); disque.position.y = -.06; socle.add(disque);
+  const anneau = new THREE.Mesh(new THREE.TorusGeometry(1.55, .028, 8, 72), new THREE.MeshBasicMaterial({ color: 0xff4fd8 })); anneau.rotation.x = Math.PI / 2; socle.add(anneau);
+  const ombre = new THREE.Mesh(new THREE.CircleGeometry(.75, 32), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: .35 }));
+  ombre.rotation.x = -Math.PI / 2; ombre.position.y = .005; socle.add(ombre);
+  scene.add(socle);
+  let r = null, rarete = "commun";
+  return {
+    scene, socle,
+    charger(spec, rar) {
+      if (r) scene.remove(r.P);
+      r = construire(spec); rarete = rar || "commun"; scene.add(r.P);
+      anneau.material.color.set("#" + RARETES[rarete].c);
+      r.P.position.y = r.flotte || 0;
+      return r;
+    },
+    animer(t) {
+      if (!r) return;
+      if (rarete === "holo") anneau.material.color.setHSL((t * .1) % 1, .9, .62);
+    },
+    get rig() { return r; }
+  };
+}
+
+/* ---------- Photos (bulle et carte) ---------- */
+let rp = null;
+export function photos(spec, rarete) {
+  if (!rp) { rp = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); rp.outputColorSpace = THREE.SRGBColorSpace; }
+  const st = studio(rp); const r = st.charger(spec, rarete);
+  r.P.rotation.y = -.35; r.brasG.rotation.x = r.poseG || 0; r.brasD.rotation.x = r.poseD || 0;
+  for (let i = 0; i < 200; i++) { const t = 2.4 + i / 60; r.anims.forEach((f) => f(t, 1 / 60)); st.animer(t); }
+  r.P.position.x = 0;
+  const ech = spec.echelle || 1, fl = r.flotte || 0;
+  const cam = new THREE.PerspectiveCamera(22, 1, .1, 50);
+  st.socle.visible = false; rp.setSize(256, 256, false);
+  const cy = 3.8 * ech + fl;
+  cam.position.set(1.5, cy + .3, 7.2 * Math.max(1, ech * .98)); cam.lookAt(0, cy, 0);
+  rp.render(st.scene, cam); const tete = rp.domElement.toDataURL("image/png");
+  st.socle.visible = true; rp.setSize(360, 450, false);
+  cam.aspect = 360 / 450; cam.fov = 26; cam.updateProjectionMatrix(); cam.position.set(2.3, 3.5, 13.2); cam.lookAt(0, 2.7, 0);
+  rp.render(st.scene, cam); const pied = rp.domElement.toDataURL("image/png");
+  return { tete, pied };
+}
+
+/* ---------- Vue 3D interactive ---------- */
+export function vue(conteneur) {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); renderer.outputColorSpace = THREE.SRGBColorSpace;
+  conteneur.appendChild(renderer.domElement);
+  const cam = new THREE.PerspectiveCamera(28, 1, .1, 50); cam.position.set(0, 3.4, 13.2);
+  const ctrl = new OrbitControls(cam, renderer.domElement);
+  ctrl.target.set(0, 2.75, 0); ctrl.enablePan = false; ctrl.enableZoom = false; ctrl.minPolarAngle = 1.1; ctrl.maxPolarAngle = 1.8; ctrl.enableDamping = true;
+  const st = studio(renderer);
+  const reduit = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let t0 = performance.now(), prec = t0, visible = true;
+  new IntersectionObserver((e) => { visible = e[0].isIntersecting; }).observe(conteneur);
+  function taille() { const w = conteneur.clientWidth; renderer.setSize(w, w, false); }
+  addEventListener("resize", taille); taille();
+  (function boucle() {
+    requestAnimationFrame(boucle);
+    if (!visible || document.hidden) { prec = performance.now(); return; }
+    const now = performance.now(), t = (now - t0) / 1000, dt = Math.min(.05, (now - prec) / 1000); prec = now;
+    const r = st.rig;
+    if (r && !reduit) {
+      const fl = r.flotte || 0;
+      r.P.position.y = fl ? fl + Math.sin(t * 1.6) * .08 : Math.abs(Math.sin(t * 2)) * .05;
+      r.P.rotation.y = Math.sin(t * .55) * .4;
+      r.brasG.rotation.x = (r.poseG || 0) + Math.sin(t * 2) * (r.poseG ? .08 : .3);
+      r.brasD.rotation.x = (r.poseD || 0) - Math.sin(t * 2) * (r.poseD ? .08 : .3);
+      r.tete.rotation.z = Math.sin(t * 2) * .04;
+      r.anims.forEach((f) => f(t, dt));
+    } else if (r) { r.brasG.rotation.x = r.poseG || 0; r.brasD.rotation.x = r.poseD || 0; }
+    st.animer(t);
+    ctrl.update(); renderer.render(st.scene, cam);
+  })();
+  return { montrer(spec, rarete) { const r = st.charger(spec, rarete); r.brasG.rotation.x = r.poseG || 0; r.brasD.rotation.x = r.poseD || 0; } };
+}

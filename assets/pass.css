@@ -529,3 +529,8 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
 .hud-pic-img img { width: 22px; height: 22px; display: block; object-fit: contain; filter: drop-shadow(0 0 4px rgba(245,183,74,.35)); }
 .hud-pic.hud-pic-img { width: 22px; height: 22px; }
 .hud-saison .hud-pic-img img { filter: drop-shadow(0 0 4px rgba(63,214,198,.3)); }
+
+/* TEST avatars cubiques : personnage 3D sur la couverture du profil */
+.pr-cover > .pr-3d { position: absolute; z-index: 1; top: .2rem; right: 1rem; width: 260px; height: 260px; cursor: grab; }
+.pr-3d canvas { display: block; width: 100% !important; height: 100% !important; touch-action: pan-y; }
+@media (max-width: 680px) { .pr-cover > .pr-3d { width: 150px; height: 150px; right: .4rem; top: .4rem; } }

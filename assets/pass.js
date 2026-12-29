@@ -16,6 +16,41 @@
     var r = (window.CATALOGUE || []).filter(function (x) { return x.classe + "/" + x.fichier === id; })[0];
     return r ? r.titre : (id || "").split("/").pop();
   }
+  /* ---------- TEST : avatars cubiques. Mettre false pour revenir aux images d'avant (rien n'est changé en base). ---------- */
+  var CUBIQUES = true;
+  var CUBE = { "apprenti-mecano": ["eco-concepteur", "Éco-concepteur"], electricienne: ["technicienne-energie", "Technicienne énergie"],
+    "petit-robot": ["technicien-de-maintenance", "Technicien de maintenance"], soudeuse: ["eleve"], chevalier: ["chevalier-d-engrenages"],
+    forgeron: ["forgeron-du-futur"], golem: ["golem-de-circuits"], magicienne: ["magicienne-de-l-electricite"], "pilote-drone": ["pilote-de-drone"],
+    "pilote-meca": ["pilote-de-meca"], samourai: ["samourai-neon"], dragon: ["dragon-mecanique"], ia: ["ia-souveraine"], phenix: ["phenix-a-reacteurs"],
+    titan: ["titan-a-vapeur"], gardien: ["gardien-du-hangar"], spectre: ["spectre-quantique"] };
+  var COURT = { "terminale-sti2d": "STI2D", "premiere-it": "1ère IT", snt: "SNT", "bts-maintenance": "BTS" };
+  function cubiser(o) {
+    if (!o || typeof o !== "object") return o;
+    if (Array.isArray(o)) { o.forEach(cubiser); return o; }
+    var m = typeof o.image === "string" && /assets\/avatars\/([a-z0-9-]+)\.png$/.exec(o.image);
+    if (m) {
+      var c = CUBE[m[1]] || [m[1]], cl = (window.TH_ACCES && window.TH_ACCES.classe) || "terminale-sti2d";
+      if (!COURT[cl]) cl = "terminale-sti2d";
+      o.cube = c[0];
+      if (c[0] === "eleve") { o.image = "assets/avatars-cubiques/eleve-" + cl + ".png"; o.nom = "Élève de " + COURT[cl]; }
+      else { o.image = "assets/avatars-cubiques/" + c[0] + ".png"; if (c[1]) o.nom = c[1]; }
+    }
+    for (var k in o) if (o[k] && typeof o[k] === "object") cubiser(o[k]);
+    return o;
+  }
+  if (CUBIQUES && window.TH && TH.rpc && !TH.rpc.cube) {
+    var rpc0 = TH.rpc, rest0 = TH.rest;
+    TH.rpc = function () { return rpc0.apply(TH, arguments).then(cubiser); }; TH.rpc.cube = true;
+    if (rest0) TH.rest = function (ch, op) { var p = rest0.apply(TH, arguments); return (!op || !op.method || op.method === "GET") ? p.then(cubiser) : p; };
+  }
+  function avatar3D(conteneur, av, classe) {
+    if (!CUBIQUES || !av || !av.cube) return;
+    var v = el("div", { class: "pr-3d", title: "Fais-le tourner" }); conteneur.appendChild(v);
+    import(new URL(racine() + "assets/avatars-cubiques/avatars.js", location.href).href).then(function (M) {
+      var a = M.AVATARS.filter(function (x) { return x.id === av.cube; })[0]; if (!a) { v.remove(); return; }
+      M.vue(v).montrer(a.spec({ genre: "garcon", classe: COURT[classe] ? classe : "terminale-sti2d" }), a.rarete);
+    }).catch(function () { v.remove(); });
+  }
   var PAGE_BQ = function () { return document.body.getAttribute("data-page") === "boutique"; };
   var lienProfil = function (onglet, eleve) {
     if (onglet === "boutique" && !eleve) return racine() + "boutique/index.html";
@@ -661,6 +696,7 @@
       var classeNom = ((window.TH_CLASSES || []).filter(function (c) { return c.id === eleve.classe; })[0] || {}).nom || "";
       var cov = el("section", { class: "pr-cover bn bn-" + ((bn && bn.style) || "atelier") });
       var cad = cadre(av, 112, eleve.prenom, orn && orn.style);
+      avatar3D(cov, av, eleve.classe);
       cad.appendChild(el("span", { class: "pr-niveau", title: "Paliers débloqués", texte: paliers }));
       if (moiMeme && !passOff) { cad.classList.add("pa-cliquable"); cad.title = "Changer d'avatar"; cad.onclick = function () { ongletColl = "avatar"; aller("collection"); }; }
       var trophee = el("b");
