@@ -716,7 +716,7 @@
     function aller(o) {
       if (NOUVEAU) { ouvrir(o); return; }
       onglet = o;
-      try { history.replaceState(null, "", location.search + "#" + o); } catch (e) { location.hash = o; }
+      try { history.replaceState(null, "", location.search + "#" + o); } catch (e) { location.hash = o; } try { window.dispatchEvent(new Event("th-hash")); } catch (e) {}
       dessiner();
       var b = document.querySelector(".pa-onglets"); if (b && b.getBoundingClientRect().top < 0) b.scrollIntoView({ behavior: CALME ? "auto" : "smooth" });
     }
@@ -1118,7 +1118,7 @@
       panVue = vue; panArg = arg;
       remplirPanneau(memeVue);
       p.voile.classList.add("ouvert"); p.sec.classList.add("ouvert"); document.body.classList.add("ps-fige");
-      try { history.replaceState(null, "", location.search + "#" + vue); } catch (e) {}
+      try { history.replaceState(null, "", location.search + "#" + vue); } catch (e) {} try { window.dispatchEvent(new Event("th-hash")); } catch (e) {}
     }
     function remplirPanneau(garderDefilement) {
       var p = PAN, haut = garderDefilement ? p.corps.scrollTop : 0;
@@ -1132,7 +1132,7 @@
       if (!PAN) return;
       PAN.voile.classList.remove("ouvert"); PAN.sec.classList.remove("ouvert"); document.body.classList.remove("ps-fige");
       panVue = null; panArg = null;
-      try { history.replaceState(null, "", location.search); } catch (e) {}
+      try { history.replaceState(null, "", location.search); } catch (e) {} try { window.dispatchEvent(new Event("th-hash")); } catch (e) {}
       if (focusAvant && focusAvant.focus) focusAvant.focus({ preventScroll: true });
     }
 

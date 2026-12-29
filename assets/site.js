@@ -254,8 +254,17 @@
     if (acces && acces.role === "eleve") {
       var nouveauProfil = window.TH_PASS_ACTIF && ((window.TH_CONFIG && window.TH_CONFIG.passClasses) || []).indexOf(acces.classe) >= 0;
       var mp = el("a", { href: racine + "profil/index.html" + (nouveauProfil ? "" : "#" + (window.TH_PASS_ACTIF ? "pass" : "activites")) }, [document.createTextNode(window.TH_PASS_ACTIF && !nouveauProfil ? "Mon pass" : "Mon profil")]);
-      if (page === "profil") mp.className = "actif";
       nav.appendChild(mp);
+      // Onglet Boutique (ouvre la boutique du profil)
+      var bq = nouveauProfil ? el("a", { href: racine + "profil/index.html#boutique", texte: "Boutique" }) : null;
+      if (bq) nav.appendChild(bq);
+      var majActif = function () {
+        var enBq = page === "profil" && location.hash === "#boutique";
+        mp.className = page === "profil" && !enBq ? "actif" : "";
+        if (bq) bq.className = enBq ? "actif" : "";
+      };
+      majActif();
+      window.addEventListener("hashchange", majActif); window.addEventListener("th-hash", majActif);
     }
     if (acces && acces.role === "prof") {
       var p = el("a", { href: racine + "prof/index.html", texte: "Espace prof" });
