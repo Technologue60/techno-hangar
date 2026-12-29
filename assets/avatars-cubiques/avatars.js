@@ -721,6 +721,13 @@ const PIECES = {
     // col de tissu sous la capuche : ferme le bas, plus de peau visible par-dessous
     r.T(pave(13.2, .8, 11.4, -6.6, 23.2, -6.7, m));
     r.P.add(pave(13.2, 1.4, 12.6, -6.6, 22.3, -6.7, m));
+    // lacets de capuche avec embouts
+    const lacet = mat("d8dbe2"), embout = metal("2fd39a", .35, .5);
+    [[-1.6, 4.6], [1.2, 5.4]].forEach(([x, h]) => { r.P.add(pave(.4, h, .4, x, 22.3 - h, 2.25, lacet), pave(.6, .9, .6, x - .1, 22.3 - h - .9, 2.15, embout)); });
+    // poche kangourou
+    const poche = mat("23262f");
+    r.P.add(pave(6.4, 3.4, .3, -3.2, 12.6, 2.1, poche), pave(6.4, .25, .34, -3.2, 15.75, 2.1, mat("2c303a")));
+    r.P.add(pave(.3, 3.4, .36, -3.2, 12.6, 2.1, mat("0e0f14")), pave(.3, 3.4, .36, 2.9, 12.6, 2.1, mat("0e0f14")));
   },
   ecranCode(r) {
     const tex = canvasTex(24, 16, () => {}); const { g } = tex.userData;
