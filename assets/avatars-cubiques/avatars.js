@@ -855,6 +855,18 @@ const PIECES = {
     });
     // pics de roche sur la tête
     [[-3, 1, 2, .3], [2, -1.5, 2.6, -.25], [0, 3, 1.4, .1]].forEach(([x, z, h, a], k) => { const g = new THREE.Group(); g.position.set(x * U, 33.8 * U, z * U); g.rotation.z = a; g.rotation.x = -a * .6; g.add(pave(3, h, 3, -1.5, 0, -1.5, roc[k % 3]), pave(1.8, h * .6, 1.8, -.9, h, -.9, roc[(k + 1) % 3])); r.T(g); });
+    // visage de pierre : arcade lourde au-dessus des yeux, pommettes, mâchoire qui laisse voir la lave
+    { const roc2 = mat("4a3c36"), braise = mat("3a1000", { emissive: new THREE.Color("#ff5a0a"), emissiveIntensity: 1.3, roughness: .6 });
+      r.T(pave(11, 1.8, 2, -5.5, 30.4, 4.6, roc[2])); r.T(pave(4, 1, 1.4, -2, 32.1, 4.9, roc[0]));                 // arcade
+      [-1, 1].forEach((sg) => { const a = new THREE.Group(); a.position.set(sg * 3.2 * U, 31.2 * U, 5.6 * U); a.rotation.z = sg * .12; a.add(pave(4.6, 1.4, 1.2, -2.3, -.7, -.6, roc2)); r.T(a); });
+      [-1, 1].forEach((sg) => r.T(pave(2.6, 2.2, 1.4, sg > 0 ? 2.6 : -5.2, 26.6, 4.8, roc[1])));                 // pommettes
+      r.T(pave(8.4, 2, 2.6, -4.2, 23.2, 4.4, roc[0])); r.T(pave(6, 1, 2.4, -3, 25.2, 4.5, braise));               // mâchoire et gueule de lave
+      [-2.4, -.6, 1.2].forEach((x) => r.T(pave(1.1, .9, .9, x, 24.9, 6.2, roc2)));                                // dents de pierre
+      r.T(pave(1, 1.6, 1.4, -.5, 27.4, 5, roc[2]));                                                               // nez
+      // fissures de lave sur les côtés du crâne
+      [-1, 1].forEach((sg) => { [[30, -2, 3], [28, 1, 2.4], [26.5, -1, 1.8]].forEach(([y, z, l]) => r.T(pave(.2, .35, l, sg > 0 ? 5.05 : -5.25, y, z - l / 2, braise))); });
+      particules(r, { parent: r.tete, n: 8, taux: 3, duree: .9, origine: [0, 1.2, 6.5], etendue: [4, .3, .5], vitesse: [0, -5, 0], alea: [.5, 1, .5], taille: .4, c1: "ffb000", c2: "ff3a0a", additif: true });
+      pulse(r, braise, 1.3, .4, 2.8); }
     // rochers dans le dos
     r.P.add(pave(7, 5, 2.4, -3.5, 15, -4.6, roc[1]), pave(4.4, 3.6, 2, -2.2, 19.6, -4.4, roc[2]), pave(7.1, .35, 2.5, -3.55, 19.5, -4.65, lave));
     pulse(r, lave, .9, .3, 2.4); pulse(r, coeur, 1, .3, 3.1);
@@ -1412,7 +1424,7 @@ export const AVATARS = [
       // noyau de magma sur la poitrine
       const [tx, ty] = p.faceEntiere("torse", "avant"); const cx = tx * HD + 16, cy = ty * HD + 18;
       for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i, j); if (d <= 6.5) p.fin(cx + i, cy + j, d < 2.5 ? "#8a5a00" : d < 4.5 ? "#7a3000" : "#5a1400"); }
-    }, visageHD(f) { f(8, 17, 9, 3, "#6a2a00"); f(23, 17, 9, 3, "#6a2a00"); },
+    }, visageHD(f) { f(6, 15, 12, 6, "#140e0c"); f(22, 15, 12, 6, "#140e0c"); f(8, 17, 9, 3, "#6a2a00"); f(23, 17, 9, 3, "#6a2a00"); },
     lueurHD(f) { f(8, 17, 9, 3, "#ff9a00"); f(23, 17, 9, 3, "#ff9a00"); },
     lueurSkin(p) {
       ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n, k) => Object.entries(faces(...PATRONS[n])).forEach(([cote, [x, y, w, h]], m) =>
