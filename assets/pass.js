@@ -668,8 +668,7 @@
         cad,
         el("div", { class: "pr-id" }, [
           el("h1", { texte: (eleve.prenom || "") + " " + (eleve.nom || "") }),
-          ti ? el("div", { class: "pr-titre r-" + ti.rarete, texte: ti.nom }) : null,
-          el("div", { class: "pr-classe", texte: classeNom })
+          ti ? el("div", { class: "pr-titre r-" + ti.rarete, texte: ti.nom }) : null
         ]),
         el("div", { class: "pr-trophees" }, [
           el("div", { class: "pr-tr" }, [el("span", { class: "pr-tr-ico", texte: "🏆" }), compteur(trophee, p.total, moiMeme ? "total" : null), el("small", { texte: "points" })]),
@@ -1155,7 +1154,7 @@
         document.createTextNode("Vue prof · profil de " + eleve.prenom + " " + eleve.nom + " (lecture seule)"),
         el("a", { class: "btn", href: racine() + "prof/index.html#pass", texte: "← Espace prof" })]));
       var cov = couverture(); cov.classList.add("ps-cover");
-      try { var serieC = compteurSerie(); serieC.classList.add("ps-serie-cov"); (cov.querySelector(".pr-id, .pr-infos, .pr-nom") || cov).appendChild(serieC); } catch (e) {} if (BADGES_BIENTOT || mode().badges === "pass-perf") cov.classList.add("ps-sans-badges"); zone.appendChild(cov);
+      if (BADGES_BIENTOT || mode().badges === "pass-perf") cov.classList.add("ps-sans-badges"); zone.appendChild(cov);
       var P = D.profil, l = saisonsTriees(), n = numeroCourant(), s = l[n - 1] || {};
       // Bandeau de saison → pass
       var seqs = sequencesDe(n);
@@ -1183,8 +1182,7 @@
         noms.appendChild(el("span", { class: k + 1 === n ? "en" : x.statut === "terminee" ? "fini" : "", texte: (x.statut === "terminee" ? "✓ " : "") + (sq ? court(sq) : "S" + (k + 1)) }));
       });
       var ban = el("button", { class: "ps-saison", type: "button" }, [
-        el("span", { class: "ps-sh" }, [el("b", { texte: "Saison " + n + (s.nom && s.nom.indexOf("·") > 0 ? " · " + s.nom.split("·").slice(1).join("·").trim() : "") }), el("span", { class: "ps-n", texte: n + " / " + l.length })]),
-        el("span", { class: "ps-ss", texte: (seqs.length ? seqs.map(court).join(" + ") + " · " : "") + (s.fin ? "fin le " + dateFr(s.fin) : "") }),
+        el("span", { class: "ps-sh" }, [el("b", { texte: "Saison " + n }), el("span", { class: "ps-n", texte: n + " / " + l.length })]),
         seg, noms,
         el("span", { class: "ps-lien" }, [document.createTextNode("Pass de saison · palier " + (s.debloques || 0) + " / " + (s.paliers || 0)), chev()])]);
       ban.onclick = function () { vueSaison = s.id; ouvrir("pass"); };
