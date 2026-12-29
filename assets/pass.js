@@ -169,7 +169,7 @@
     saison: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg>'
   };
   // Icônes image (générées avec Gemini) ; sinon le picto au trait
-  var PICTO_IMG = { pts: "assets/icones/eclair.png" };
+  var PICTO_IMG = { pts: "assets/icones/eclair.png", saison: "assets/icones/palier.png" };
   function picto(n) {
     var s = el("span", { class: "hud-pic hud-" + n });
     if (PICTO_IMG[n]) { s.classList.add("hud-pic-img"); s.appendChild(el("img", { src: racine() + PICTO_IMG[n], alt: "" })); }
