@@ -27,9 +27,9 @@
   function cubiser(o) {
     if (!o || typeof o !== "object") return o;
     if (Array.isArray(o)) { o.forEach(cubiser); return o; }
-    var m = typeof o.image === "string" && /assets\/avatars\/([a-z0-9-]+)\.png$/.exec(o.image);
+    var m = typeof o.image === "string" && /assets\/avatars(-cubiques)?\/([a-z0-9-]+)\.png(\?.*)?$/.exec(o.image);
     if (m) {
-      var c = CUBE[m[1]] || [m[1]], cl = (window.TH_ACCES && window.TH_ACCES.classe) || "terminale-sti2d";
+      var c = m[1] ? [m[2]] : (CUBE[m[2]] || [m[2]]), cl = (window.TH_ACCES && window.TH_ACCES.classe) || "terminale-sti2d";
       if (!COURT[cl]) cl = "terminale-sti2d";
       o.cube = c[0];
       if (c[0] === "eleve") { o.image = "assets/avatars-cubiques/eleve-" + cl + ".png?v=47"; o.nom = "Élève de " + COURT[cl]; }
