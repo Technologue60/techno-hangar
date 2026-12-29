@@ -21,7 +21,7 @@
   var CUBE = { "apprenti-mecano": ["eco-concepteur", "Éco-concepteur"], electricienne: ["technicienne-energie", "Technicienne énergie"],
     "petit-robot": ["technicien-de-maintenance", "Technicien de maintenance"], soudeuse: ["eleve"], chevalier: ["chevalier-d-engrenages"],
     forgeron: ["forgeron-du-futur"], golem: ["robot-de-combat", "Robot de combat"], magicienne: ["magicienne-de-l-electricite"], "pilote-drone": ["pilote-de-drone"],
-    "pilote-meca": ["specialiste-plasma", "Spécialiste plasma"], samourai: ["ninja", "Ninja"], dragon: ["dragon-mecanique"], ia: ["ia-souveraine"], phenix: ["golem-de-cristal", "Golem de cristal"],
+    "pilote-meca": ["specialiste-plasma", "Spécialiste plasma"], samourai: ["ninja", "Ninja"], dragon: ["dragon-mecanique"], ia: ["ia-souveraine"], phenix: ["colosse-de-lave", "Colosse de lave"],
     titan: ["titan-a-vapeur"], gardien: ["gardien-du-hangar"], spectre: ["spectre-quantique"] };
   var COURT = { "terminale-sti2d": "STI2D", "premiere-it": "1ère IT", snt: "SNT", "bts-maintenance": "BTS" };
   function cubiser(o) {
@@ -32,8 +32,8 @@
       var c = CUBE[m[1]] || [m[1]], cl = (window.TH_ACCES && window.TH_ACCES.classe) || "terminale-sti2d";
       if (!COURT[cl]) cl = "terminale-sti2d";
       o.cube = c[0];
-      if (c[0] === "eleve") { o.image = "assets/avatars-cubiques/eleve-" + cl + ".png?v=26"; o.nom = "Élève de " + COURT[cl]; }
-      else { o.image = "assets/avatars-cubiques/" + c[0] + ".png?v=26"; if (c[1]) o.nom = c[1]; }
+      if (c[0] === "eleve") { o.image = "assets/avatars-cubiques/eleve-" + cl + ".png?v=27"; o.nom = "Élève de " + COURT[cl]; }
+      else { o.image = "assets/avatars-cubiques/" + c[0] + ".png?v=27"; if (c[1]) o.nom = c[1]; }
     }
     for (var k in o) if (o[k] && typeof o[k] === "object") cubiser(o[k]);
     return o;
@@ -44,7 +44,7 @@
     if (rest0) TH.rest = function (ch, op) { var p = rest0.apply(TH, arguments); return (!op || !op.method || op.method === "GET") ? p.then(cubiser) : p; };
   }
   function avatar3D(v, av, classe) {
-    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=31", location.href).href).then(function (M) {
+    import(new URL(racine() + "assets/avatars-cubiques/avatars.js?v=32", location.href).href).then(function (M) {
       var a = M.AVATARS.filter(function (x) { return x.id === av.cube; })[0]; if (!a) { v.remove(); return; }
       M.vue(v, { distance: 14.5, libre: true, axe: true, tete: true, bascule: function (t) { v.title = t ? "Clique pour le voir en entier" : "Clique pour revenir à la tête"; } }).montrer(a.spec({ genre: "garcon", classe: COURT[classe] ? classe : "terminale-sti2d" }), a.rarete);
     }).catch(function () { v.remove(); });

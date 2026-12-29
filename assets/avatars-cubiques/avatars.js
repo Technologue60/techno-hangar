@@ -105,6 +105,17 @@ function roueForme(R, n = 10, o = {}) {
   }
   return c;
 }
+// roche en dalles (Voronoï) séparées par des joints ; lave = certains joints. f(x, y, couleur|null, estLave, coeur)
+function rocheFace(X, Y, W, H, graine, f) {
+  const rnd = alea(graine), n = Math.max(2, Math.round(W * H / 230)), g = [];
+  for (let k = 0; k < n; k++) g.push([rnd() * W, rnd() * H, .82 + rnd() * .3, rnd()]);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    let d1 = 1e9, d2 = 1e9, a = 0, b = 0;
+    g.forEach((s, k) => { const d = Math.hypot(i - s[0], (j - s[1]) * 1.15); if (d < d1) { d2 = d1; b = a; d1 = d; a = k; } else if (d < d2) { d2 = d; b = k; } });
+    const e = d2 - d1, lave = ((a * 7 + b * 13 + graine) % 5) < 2;
+    f(X + i, Y + j, e < 1.1, lave, e < .55, g[a][2] * (1.06 - .14 * j / H) * (e < 2.6 ? .86 : 1) * (1 + (rnd() - .5) * .08));
+  }
+}
 const LOGO = ["...#...", "..#.#..", ".#...#.", "#.....#", "#..#..#", "#..#..#"];
 function logoCases() { const c = []; LOGO.forEach((l, i) => [...l].forEach((ch, j) => { if (ch === "#") c.push([j - 3, 5 - i]); })); return c; }
 
@@ -782,6 +793,28 @@ const PIECES = {
     eclairs(r, b, [0, 22.9, 1.4], 9, "bfefff", 3);
     particules(r, { parent: b, n: 20, taux: 12, duree: .9, origine: [0, 22.9, 1.4], etendue: [3, 3, 3], vitesse: [0, 3, 0], alea: [10, 8, 10], taille: .45, c1: "e8faff", c2: "3a8cff", additif: true });
   },
+  colosseLave(r) {
+    const roc = [mat("3a302c"), mat("2c2522"), mat("463a35")], lave = mat("3a1000", { emissive: new THREE.Color("#ff3a00"), emissiveIntensity: .9, roughness: .6 }), coeur = mat("4a2000", { emissive: new THREE.Color("#ff8a00"), emissiveIntensity: 1, roughness: .6 });
+    const rnd = alea(61);
+    // rochers empilés sur les épaules, joints de lave
+    [[r.brasG, -1], [r.brasD, 1]].forEach(([g, sx]) => {
+      g.add(pave(6, 3.2, 6, -3, -.6, -3, roc[0]), pave(4.2, 2.4, 4.4, -2.4 + sx * .6, 2.4, -2.2, roc[1]), pave(2.4, 1.8, 2.6, -1.2 + sx * 1.2, 4.6, -1.5, roc[2]));
+      g.add(pave(6.1, .35, 6.1, -3.05, 2.3, -3.05, lave), pave(4.3, .3, 4.5, -2.45 + sx * .6, 4.5, -2.25, coeur));
+      // poings de pierre
+      g.add(pave(5, 4.4, 5, -2.5, -12.6, -2.5, roc[0]), pave(5.1, .35, 5.1, -2.55, -10.4, -2.55, lave));
+    });
+    // pics de roche sur la tête
+    [[-3, 1, 2, .3], [2, -1.5, 2.6, -.25], [0, 3, 1.4, .1]].forEach(([x, z, h, a], k) => { const g = new THREE.Group(); g.position.set(x * U, 33.8 * U, z * U); g.rotation.z = a; g.rotation.x = -a * .6; g.add(pave(3, h, 3, -1.5, 0, -1.5, roc[k % 3]), pave(1.8, h * .6, 1.8, -.9, h, -.9, roc[(k + 1) % 3])); r.T(g); });
+    // rochers dans le dos
+    r.P.add(pave(7, 5, 2.4, -3.5, 15, -4.6, roc[1]), pave(4.4, 3.6, 2, -2.2, 19.6, -4.4, roc[2]), pave(7.1, .35, 2.5, -3.55, 19.5, -4.65, lave));
+    pulse(r, lave, .9, .3, 2.4); pulse(r, coeur, 1, .3, 3.1);
+    // lueur chaude sur le sol et le personnage
+    const chaleur = new THREE.PointLight(0xff5a0a, 1.2, 4 * 32 * U, 2); chaleur.position.set(0, 17 * U, 5 * U); r.P.add(chaleur);
+    r.anims.push((t) => { chaleur.intensity = 1 + Math.sin(t * 3.1) * .3 + Math.sin(t * 7.3) * .1; });
+    // braises qui montent, gouttes de lave qui tombent des poings
+    particules(r, { parent: r.P, n: 26, taux: 16, duree: 1.4, origine: [0, 24, -1], etendue: [12, 3, 6], vitesse: [0, 5, 0], alea: [3, 2, 3], taille: .35, c1: "ffe08a", c2: "ff3a0a", additif: true });
+    [[r.brasG], [r.brasD]].forEach(([g]) => particules(r, { parent: g, n: 6, taux: 3, duree: .7, origine: [0, -13, 0], etendue: [3, .5, 3], vitesse: [0, -6, 0], alea: [.5, 1, .5], taille: .5, c1: "ffd23a", c2: "ff3a0a", additif: true }));
+  },
   golemCristal(r) {
     const mv = mat("b06bff", { emissive: new THREE.Color("#8a3cff"), emissiveIntensity: 1, transparent: true, opacity: .88, roughness: .15 });
     const mb = mat("5fb8ff", { emissive: new THREE.Color("#2f8cff"), emissiveIntensity: 1, transparent: true, opacity: .88, roughness: .15 });
@@ -1216,21 +1249,25 @@ export const AVATARS = [
       const rnd = alea0(9);
       ["torse", "brasD", "brasG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => { for (let k = 0; k < w * h / 10; k++) { const X = (x + Math.floor(rnd() * w)) * HD, Y = (y + Math.floor(rnd() * h)) * HD, L = 4 + Math.floor(rnd() * 12); if (rnd() < .5) p.finRect(X, Y, Math.min(L, (x + w) * HD - X), 1, "#39b6ff"); else p.finRect(X, Y, 1, Math.min(L, (y + h) * HD - Y), "#39b6ff"); } }));
     }, pieces: [["iaSouveraine"]] }),
-  fixe("Golem de cristal", "legendaire", { echelle: 1.1, graine: 77, skin(p) {
-      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => p.partie(n, "4a4e5c", { ecailles: true }));
-      const rnd = alea(77);
-      // fissures sombres dans la roche
-      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n) => Object.values(faces(...PATRONS[n])).forEach(([x, y, w, h]) => {
-        for (let k = 0; k < 2; k++) { let X = x * HD + Math.floor(rnd() * w * HD), Y = y * HD + Math.floor(rnd() * h * HD * .5); for (let s = 0; s < 10; s++) { p.fin(X, Y, "#262833"); X += rnd() > .5 ? 1 : -1; Y += 1; if (X < x * HD || X >= (x + w) * HD || Y >= (y + h) * HD) break; } }
-      }));
-    }, visageHD(f) { f(8, 16, 10, 6, "#1a1b22"); f(22, 16, 10, 6, "#1a1b22"); },
-    lueurHD(f) { f(9, 17, 8, 4, "#d6a8ff"); f(23, 17, 8, 4, "#d6a8ff"); },
+  fixe("Colosse de lave", "legendaire", { echelle: 1.14, graine: 61, lueurI: 1.1, skin(p) {
+      const base = new THREE.Color("#3a302c"), c = new THREE.Color();
+      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n, k) => Object.entries(faces(...PATRONS[n])).forEach(([cote, [x, y, w, h]], m) =>
+        rocheFace(x * HD, y * HD, w * HD, h * HD, 31 + k * 17 + m * 5, (X, Y, joint, lave, coeur, t) => {
+          if (joint) p.fin(X, Y, lave ? (coeur ? "#8a4a00" : "#5a1400") : "#140e0c");
+          else { c.copy(base).multiplyScalar(t); p.fin(X, Y, "#" + c.getHexString()); }
+        })));
+      // noyau de magma sur la poitrine
+      const [tx, ty] = p.faceEntiere("torse", "avant"); const cx = tx * HD + 16, cy = ty * HD + 18;
+      for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i, j); if (d <= 6.5) p.fin(cx + i, cy + j, d < 2.5 ? "#8a5a00" : d < 4.5 ? "#7a3000" : "#5a1400"); else if (d <= 7.5) p.fin(cx + i, cy + j, "#140e0c"); }
+    }, visageHD(f) { f(7, 15, 11, 7, "#140e0c"); f(22, 15, 11, 7, "#140e0c"); f(11, 28, 18, 4, "#140e0c"); },
+    lueurHD(f) { f(9, 17, 7, 3, "#ff9a00"); f(24, 17, 7, 3, "#ff9a00"); f(9, 16, 7, 1, "#d83a00"); f(24, 16, 7, 1, "#d83a00");
+      [[12, 29], [14, 30], [16, 29], [18, 30], [20, 29], [22, 30], [24, 29], [26, 30]].forEach(([x, y]) => f(x, y, 2, 1, "#ff8a2a")); },
     lueurSkin(p) {
-      // veines de cristal qui brillent
-      const v = (X, Y, n, c) => { for (let s = 0; s < n; s++) { p.finRect(X, Y, 2, 2, c); X += (s % 3 === 0) ? 1 : 0; Y += 2; } };
-      { const [x, y] = p.faceEntiere("torse", "avant"); v(x * HD + 10, y * HD + 4, 14, "#b06bff"); v(x * HD + 22, y * HD + 10, 10, "#5fb8ff"); }
-      ["brasD", "brasG", "jambeD", "jambeG"].forEach((n) => { const [x, y] = faces(...PATRONS[n]).avant; v(x * HD + 7, y * HD + 6, 12, n.startsWith("bras") ? "#5fb8ff" : "#b06bff"); });
-    }, pieces: [["golemCristal"]] }),
+      ["tete", "torse", "brasD", "brasG", "jambeD", "jambeG"].forEach((n, k) => Object.entries(faces(...PATRONS[n])).forEach(([cote, [x, y, w, h]], m) =>
+        rocheFace(x * HD, y * HD, w * HD, h * HD, 31 + k * 17 + m * 5, (X, Y, joint, lave, coeur) => { if (joint && lave) p.fin(X, Y, coeur ? "#ffa000" : "#c42c00"); })));
+      const [tx, ty] = p.faceEntiere("torse", "avant"); const cx = tx * HD + 16, cy = ty * HD + 18;
+      for (let j = -7; j <= 7; j++) for (let i = -7; i <= 7; i++) { const d = Math.hypot(i, j); if (d <= 6.5) p.fin(cx + i, cy + j, d < 2.5 ? "#ffa000" : d < 4.5 ? "#e86000" : "#b82a00"); }
+    }, pieces: [["colosseLave"]] }),
   fixe("Titan à vapeur", "legendaire", { echelle: 1.12, metal: .6, graine: 81, skin(p) {
       ["tete", "torse", "brasD", "brasG"].forEach((n) => p.partieP(n, "b8653a", { t: 3 }));
       ["jambeD", "jambeG"].forEach((n) => p.partieP(n, "3a3530", { t: 3 }));
