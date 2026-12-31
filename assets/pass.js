@@ -27,6 +27,7 @@
   function cubiser(o) {
     if (!o || typeof o !== "object") return o;
     if (Array.isArray(o)) { o.forEach(cubiser); return o; }
+    if (Array.isArray(o.paliers_jeton)) { var mj = window.TH_JETONS_PALIER = window.TH_JETONS_PALIER || {}; o.paliers_jeton.forEach(function (x) { mj[x.saison + "-" + x.rang] = x.jetons || 1; }); }
     var m = typeof o.image === "string" && /assets\/avatars(-cubiques)?\/([a-z0-9-]+)\.png(\?.*)?$/.exec(o.image);
     if (m) {
       var c = m[1] ? [m[2]] : (CUBE[m[2]] || [m[2]]), cl = (window.TH_ACCES && window.TH_ACCES.classe) || "terminale-sti2d";
@@ -303,7 +304,7 @@
     var TYPES = { avatar: "Avatar", titre: "Titre", badge: "Badge", ornement: "Cadre", banniere: "Bannière" };
     var items = (s.paliers || []).filter(function (pl) { return nouveaux.indexOf(pl.rang) >= 0; }).map(function (pl) {
       var r = pl.recompense ? trouver(p, pl.recompense) : null, sous = "Palier " + pl.rang + " · " + (s.nom || "").split("·")[0].trim();
-      if (!r) return { nom: "Jeton de boutique", type: "jeton", visuel: jetonIco(104), sous: sous };
+      if (!r) { var qj = (window.TH_JETONS_PALIER || {})[s.id + "-" + pl.rang]; return { nom: qj ? qj + " jetons" : "Jetons de boutique", type: "jeton", visuel: jetonIco(104), sous: sous }; }
       var v = r.type === "avatar" ? avatar(r, 112) : r.type === "banniere" ? apercuBanniere(r.style, 96)
         : r.type === "badge" ? badge(r, 104) : r.type === "ornement" ? cadre(null, 96, ((window.TH_ACCES || {}).prenom || "?"), r.style)
         : el("span", { class: "fx-plaque" }, [el("b", { texte: ((window.TH_ACCES || {}).prenom || "Toi") }), el("small", { texte: r.nom })]);
@@ -772,7 +773,8 @@
 
     /* ----- Onglet Pass : piste verticale façon Brawl Stars ----- */
     function palierJeton(saison, rang) {
-      return !!(D.boutique && (D.boutique.paliers_jeton || []).some(function (x) { return x.saison === saison && x.rang === rang; }));
+      var x = D.boutique && (D.boutique.paliers_jeton || []).filter(function (x) { return x.saison === saison && x.rang === rang; })[0];
+      return x ? (x.jetons || 1) : 0;
     }
     function visuelRec(r, t) {
       return r.type === "avatar" ? avatar(r, t) : r.type === "badge" ? badge(r, t) : r.type === "ornement" ? cadre(null, Math.round(t * .8), (typeof eleve !== "undefined" && eleve && eleve.prenom) || "?", r.style)
@@ -878,7 +880,7 @@
       var prec = 0, marque = false;
       (sv.paliers || []).forEach(function (pl, k) {
         var estJeton = palierJeton(sv.id, pl.rang);
-        var r = estJeton ? { nom: "Jeton de boutique", type: "jeton", rarete: "rare" } : rec(pl.recompense) || { nom: "Récompense bientôt disponible", type: "bientot", rarete: "commun" };
+        var r = estJeton ? { nom: estJeton + " jetons", type: "jeton", rarete: estJeton >= 100 ? "epique" : "rare" } : rec(pl.recompense) || { nom: "Récompense bientôt disponible", type: "bientot", rarete: "commun" };
         var etat = pl.debloque ? "obtenu" : pl.en_attente ? "attente" : "avenir";
         // segment de piste entre le palier précédent et celui-ci
         var seg = el("i");

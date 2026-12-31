@@ -316,13 +316,14 @@
     l.forEach(function (p) {
       var pct = input({ type: "number", min: "1", max: "100", value: p.pct, class: "pp-n" });
       var rec = select(optionsRecompenses(), p.recompense || "");
-      var jet = input({ type: "checkbox", title: "Ce palier donne un jeton de boutique" }); jet.checked = !!p.jeton;
-      var majJ = function () { rec.disabled = jet.checked; }; jet.addEventListener("change", majJ); majJ();
+      var jet = input({ type: "checkbox", title: "Ce palier donne des jetons de boutique" }); jet.checked = !!p.jeton;
+      var qte = input({ type: "number", min: "1", max: "1000", value: p.jetons || 15, class: "pp-n", title: "Nombre de jetons donnés" });
+      var majJ = function () { rec.disabled = jet.checked; qte.hidden = !jet.checked; }; jet.addEventListener("change", majJ); majJ();
       var info = el("span", { class: "aide" });
-      t.appendChild(el("tr", {}, [el("td", { texte: p.rang }), el("td", {}, [pct]), el("td", {}, [rec]), el("td", {}, [jet]),
+      t.appendChild(el("tr", {}, [el("td", { texte: p.rang }), el("td", {}, [pct]), el("td", {}, [rec]), el("td", {}, [jet, qte]),
         el("td", {}, [el("div", { class: "actions" }, [
           bouton("Enregistrer", "primary", async function () {
-            try { await TH.rest("paliers?id=eq." + p.id, { method: "PATCH", body: Object.assign({ pct: +pct.value, recompense: rec.value && !jet.checked ? +rec.value : null }, "jeton" in p ? { jeton: jet.checked } : {}), headers: { "Prefer": "return=minimal" } }); etat(info, "✓", true); }
+            try { await TH.rest("paliers?id=eq." + p.id, { method: "PATCH", body: Object.assign({ pct: +pct.value, recompense: rec.value && !jet.checked ? +rec.value : null }, "jeton" in p ? { jeton: jet.checked } : {}, "jetons" in p ? { jetons: jet.checked ? Math.max(1, +qte.value || 15) : 0 } : {}), headers: { "Prefer": "return=minimal" } }); etat(info, "✓", true); }
             catch (e) { etat(info, msg(e), false); }
           }),
           bouton("Retirer", "danger", async function () { await supprimer("paliers", "id=eq." + p.id); chargerPaliers(); }), info])])]));
@@ -343,7 +344,7 @@
   }
   /* Boutique à jetons */
   function prixSel(b) {
-    var p = select([1, 2, 3, 4, 5, 6].map(function (n) { return [n, n + " jeton" + (n > 1 ? "s" : "")]; }), b.prix);
+    var p = input({ type: "number", min: "1", max: "1000", step: "5", value: b.prix, class: "pp-n", title: "Prix en jetons" });
     p.addEventListener("change", async function () {
       try { await TH.rest("boutique?id=eq." + b.id, { method: "PATCH", body: { prix: +p.value }, headers: { "Prefer": "return=minimal" } }); p.classList.add("enr-ok"); }
       catch (e) { alert(msg(e)); }
@@ -372,9 +373,9 @@
     z.appendChild(grille);
     var opts = optionsRecompenses().filter(function (o) { var r = recompenses.filter(function (x) { return x.id === o[0]; })[0]; return r && r.type !== "badge"; });
     var choix = select(opts, ""), annee = input({ type: "checkbox" });
-    var prix = select([1, 2, 3, 4, 5, 6].map(function (n) { return [n, n + " jeton" + (n > 1 ? "s" : "")]; }), 1);
-    choix.addEventListener("change", function () { var r = recompenses.filter(function (x) { return String(x.id) === choix.value; })[0]; var J = c === "terminale-sti2d" ? 4 : 5, q = r ? r.rarete : "commun";
-      prix.value = r && r.type === "banniere" ? (q === "rare" || q === "commun" ? 3 : J) : (q === "legendaire" ? J : q === "epique" ? 3 : q === "rare" ? 2 : 1); });
+    var prix = input({ type: "number", min: "1", max: "1000", step: "5", value: 15, class: "pp-n", title: "Prix en jetons" });
+    choix.addEventListener("change", function () { var r = recompenses.filter(function (x) { return String(x.id) === choix.value; })[0], q = r ? r.rarete : "commun";
+      prix.value = r && r.type === "banniere" ? ({ legendaire: 100, epique: 60, rare: 35 })[q] || 15 : ({ holo: 250, legendaire: 150, epique: 60, rare: 35 })[q] || 15; });
     z.appendChild(el("div", { class: "ligne-outils" }, [choix, prix,
       el("label", { class: "case" }, [annee, document.createTextNode(" toute l'année")]),
       bouton("+ Ajouter à la boutique", "primary", async function () {
