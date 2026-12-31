@@ -866,56 +866,161 @@
       corps.appendChild(bar);
       var sv = p.saisons.filter(function (x) { return x.id === vueSaison; })[0];
       if (!sv) return;
-      var info = sv.statut === "a_venir" ? "Commence le " + dateCourte(sv.debut) + (sv.points > 0 ? " · " + nb(sv.points) + " pts de réserve t'attendent" : "")
-        : sv.statut === "terminee" ? "Terminée (" + dateCourte(sv.debut) + " → " + dateCourte(sv.fin) + ")"
-        : "Du " + dateCourte(sv.debut) + " au " + dateCourte(sv.fin);
-      var sc = el("b");
-      corps.appendChild(el("div", { class: "vp-tete" }, [
-        el("div", {}, [el("h2", { texte: sv.nom }), el("small", { texte: info })]),
-        el("div", { class: "vp-score" }, [compteur(sc, sv.points), el("span", { texte: " / " + nb(sv.objectif) + " pts" })]),
-        sv.id === p.courante && p.reserve > 0 ? el("div", { class: "pa-reserve", texte: "🎒 " + nb(p.reserve) + " pts en réserve pour la saison suivante" }) : null
+      var nouveauxIgnores = moiMeme && sv.id === p.courante ? nouveauxPaliers(p, sv, "moi") : [];
+      corps.appendChild(passSaison(sv, p));
+    }
+
+    /* ----- Pass de saison façon Clash Royale : une ligne, l'élève descend la piste ----- */
+    var TYPES_P = { avatar: "Avatar", titre: "Titre", badge: "Badge", ornement: "Ornement", banniere: "Bannière", jeton: "Jetons de boutique", bientot: "Bientôt" };
+    var ICO_OK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>', ICO_CAD = '<svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    function recupKey(s) { return "th-recup-" + (cible || "moi") + "-" + s.id; }
+    function recuperes(s) {
+      var k = recupKey(s), v = lsGet(k);
+      if (v === null) { v = (s.paliers || []).filter(function (x) { return x.debloque; }).map(function (x) { return x.rang; }).join(","); lsSet(k, v); }
+      return v.split(",").filter(Boolean).map(Number);
+    }
+    function recompensePalier(sv, pl) {
+      var qj = palierJeton(sv.id, pl.rang);
+      if (qj) return { nom: qj + " jetons", type: "jeton", rarete: qj >= 100 ? "epique" : qj >= 40 ? "rare" : "commun", qte: qj };
+      return rec(pl.recompense) || { nom: "Récompense bientôt disponible", type: "bientot", rarete: "commun" };
+    }
+    function grosVisuel(r, t) {
+      if (r.type === "jeton") return jetonIco(Math.round(t * .78));
+      if (r.type === "bientot") return badge({ rarete: "commun" }, Math.round(t * .7), true);
+      if (r.type === "avatar") return r.image ? el("img", { class: "rp-img", src: racine() + r.image.replace(/^\//, ""), alt: "" }) : avatar(r, Math.round(t * .8));
+      if (r.type === "badge") return badge(r, Math.round(t * .78));
+      if (r.type === "ornement") return cadre(null, Math.round(t * .62), eleve.prenom || "?", r.style);
+      if (r.type === "banniere") return apercuBanniere(r.style, Math.round(t * .62));
+      return el("span", { class: "rp-titre", texte: r.nom === "???" ? "?" : r.nom });
+    }
+    function finDans(sv) {
+      if (sv.statut === "a_venir") return "Commence le " + dateCourte(sv.debut);
+      if (sv.statut === "terminee") return "Terminée le " + dateCourte(sv.fin);
+      var ms = new Date(sv.fin + "T23:59:59") - Date.now(), j = Math.floor(ms / 864e5), h = Math.floor(ms % 864e5 / 36e5);
+      return ms <= 0 ? "Dernier jour" : "Fin dans " + (j ? j + " j " : "") + h + " h";
+    }
+    function eclats(x, y, coul) {
+      if (CALME) return;
+      for (var k = 0; k < 24; k++) {
+        var e = el("span", { class: "rp-eclat", style: "left:" + x + "px;top:" + y + "px;background:" + (k % 3 ? coul : "#fff") });
+        document.body.appendChild(e);
+        var a = Math.random() * Math.PI * 2, v = 50 + Math.random() * 110;
+        e.animate([{ transform: "translate(0,0)", opacity: 1 }, { transform: "translate(" + Math.cos(a) * v + "px," + (Math.sin(a) * v + 40) + "px) rotate(" + Math.random() * 540 + "deg)", opacity: 0 }],
+          { duration: 700 + Math.random() * 400, easing: "cubic-bezier(.2,.8,.3,1)" }).onfinish = function () { this.effect.target.remove(); };
+      }
+    }
+    function passSaison(sv, p) {
+      var paliers = sv.paliers || [], cl = eleve.classe, rec0 = moiMeme ? recuperes(sv) : null;
+      var boite = el("section", { class: "rp" });
+      var avMoi = rec(p.avatar);
+      // affiche
+      boite.appendChild(el("div", { class: "rp-affiche" }, [
+        el("div", { class: "rp-heros" }, [avMoi && avMoi.image ? el("img", { src: racine() + avMoi.image.replace(/^\//, ""), alt: "" }) : cadre(avMoi, 96, eleve.prenom)]),
+        el("div", { class: "rp-titres" }, [
+          el("span", { class: "rp-sur", texte: COURT[cl] || "Pass de saison" }),
+          el("h2", { texte: sv.nom.split("·")[0].trim() }),
+          el("span", { class: "rp-fin", texte: finDans(sv) })])
       ]));
-      var nouveaux = moiMeme && sv.id === p.courante ? nouveauxPaliers(p, sv, "moi") : [];
-      var piste = el("div", { class: "vp-piste" });
-      var prec = 0, marque = false;
-      (sv.paliers || []).forEach(function (pl, k) {
-        var estJeton = palierJeton(sv.id, pl.rang);
-        var r = estJeton ? { nom: estJeton + " jetons", type: "jeton", rarete: estJeton >= 100 ? "epique" : "rare" } : rec(pl.recompense) || { nom: "Récompense bientôt disponible", type: "bientot", rarete: "commun" };
-        var etat = pl.debloque ? "obtenu" : pl.en_attente ? "attente" : "avenir";
-        // segment de piste entre le palier précédent et celui-ci
-        var seg = el("i");
-        var pctSeg = sv.points >= pl.seuil ? 100 : sv.points <= prec ? 0 : (sv.points - prec) / (pl.seuil - prec) * 100;
-        var ligne = el("div", { class: "vp-ligne " + etat + " r-" + r.rarete + (nouveaux.indexOf(pl.rang) >= 0 ? " nouveau" : "") + (sv.points > pl.seuil ? " au-dela" : "") });
-        ligne.appendChild(el("div", { class: "vp-seuil" }, [el("b", { texte: nb(pl.seuil) }), el("small", { texte: "pts" })]));
-        ligne.appendChild(el("div", { class: "vp-rail" }, [el("span", { class: "vp-seg" }, [seg]), el("span", { class: "vp-noeud", texte: etat === "obtenu" ? "✓" : pl.rang })]));
-        var visuel = r.type === "jeton" ? jetonIco(46) : r.type === "bientot" ? badge({ rarete: "commun" }, 46, true) : r.type === "avatar" ? avatar(r, 52) : r.type === "badge" ? badge(r, 52) : r.type === "ornement" ? cadre(null, 40, "?", r.style)
-          : r.type === "banniere" ? apercuBanniere(r.style, 44) : el("span", { class: "pa-titre-ico", texte: r.nom === "???" ? "?" : "“ ”" });
-        var types = { avatar: "Avatar", titre: "Titre", badge: "Badge", ornement: "Ornement", banniere: "Bannière" };
-        var bas = etat === "obtenu" ? "✓ Obtenu" : etat === "attente" ? "🔒 Dès le " + dateCourte(sv.debut) : sv.statut === "a_venir" ? nb(pl.seuil) + " pts" : "Encore " + nb(Math.max(0, pl.seuil - sv.points)) + " pts";
-        ligne.appendChild(el("a", { class: "vp-carte", href: "#collection", title: "Voir la collection" }, [
-          el("span", { class: "vp-vis" }, [visuel]),
-          el("span", { class: "vp-txt" }, [el("b", { texte: r.nom }), el("small", { texte: r.type === "jeton" ? "À échanger dans la boutique" : r.type === "bientot" ? "Bientôt" : (types[r.type] || "") + " · " + (RARETES[r.rarete] || "") }), el("span", { class: "vp-bas", texte: bas })])
-        ]));
-        ligne.querySelector(".vp-carte").onclick = function (e) { e.preventDefault(); if (r.type === "bientot") return; if (r.type === "jeton") { if (NOUVEAU) ouvrir("boutique"); return; } ongletColl = r.type; aller("collection"); };
-        piste.appendChild(ligne);
-        (function (i, v) { if (CALME) { i.style.height = v + "%"; return; } setTimeout(function () { i.style.height = v + "%"; }, 200 + k * 90); })(seg, pctSeg);
-        // marqueur « tu es ici » juste avant le premier palier non atteint
-        if (!marque && sv.statut === "en_cours" && !pl.debloque) {
-          marque = true;
-          var m = el("div", { class: "vp-ici" }, [el("span"),
-            el("span", { class: "vp-ici-rail" }, [cadre(rec(p.avatar), 30, eleve.prenom, ornDeBanniere(rec(p.banniere)))]),
-            el("span", { class: "vp-ici-txt", texte: (moiMeme ? "Tu es ici · " : "Ici · ") + nb(sv.points) + " pts" })]);
-          piste.insertBefore(m, ligne);
+      // barre de niveau
+      var obtenus = paliers.filter(function (x) { return x.debloque; }).length;
+      var prochain = -1; paliers.some(function (x, i) { if (!x.debloque) { prochain = i; return true; } return false; });
+      var avant = prochain > 0 ? paliers[prochain - 1].seuil : 0, apres = prochain >= 0 ? paliers[prochain].seuil : avant;
+      var tube = el("i");
+      boite.appendChild(el("div", { class: "rp-niveau" }, [
+        el("span", { class: "rp-medaille", texte: obtenus }),
+        el("div", { class: "rp-jauge" }, [
+          el("div", { class: "rp-haut" }, [el("span", { texte: prochain >= 0 ? "Prochain palier" : "Pass terminé" }),
+            el("b", { texte: prochain >= 0 ? nb(sv.points) + " / " + nb(apres) + " pts" : nb(sv.points) + " pts" })]),
+          el("div", { class: "rp-tube" }, [tube])]),
+        sv.id === p.courante && p.reserve > 0 ? el("span", { class: "rp-reserve", title: "Points en réserve pour la saison suivante", texte: "+" + nb(p.reserve) }) : null
+      ]));
+      remplir(tube, prochain < 0 ? 100 : apres > avant ? Math.max(0, Math.min(100, (sv.points - avant) / (apres - avant) * 100)) : 0);
+      // piste
+      var piste = el("div", { class: "rp-piste" }), fil = el("i"), moi = el("div", { class: "rp-moi" });
+      piste.appendChild(el("div", { class: "rp-fil" }, [fil]));
+      if (avMoi && avMoi.image) moi.style.backgroundImage = "url('" + racine() + avMoi.image.replace(/^\//, "") + "')"; else moi.appendChild(cadre(avMoi, 34, eleve.prenom));
+      var rangs = paliers.map(function (pl, i) {
+        var r = recompensePalier(sv, pl);
+        var etat = pl.debloque ? (rec0 && rec0.indexOf(pl.rang) < 0 ? "pret" : "recup") : "verrou";
+        var act = el("div", { class: "rp-action" });
+        if (etat === "recup") act.innerHTML = '<span class="rp-ok">' + ICO_OK + '</span>';
+        else if (etat === "verrou") act.innerHTML = '<span class="rp-cad">' + ICO_CAD + '</span>';
+        else {
+          var bt = el("button", { class: "rp-bouton", type: "button", texte: "Récupérer" });
+          bt.onclick = function (e) { e.stopPropagation(); recuperer(sv, pl, r, bt); };
+          act.appendChild(bt);
         }
-        prec = pl.seuil;
+        var sous = pl.en_attente ? "Dès le " + dateCourte(sv.debut) : etat === "verrou" && sv.statut === "en_cours" ? "Encore " + nb(Math.max(0, pl.seuil - sv.points)) + " pts" : "";
+        var d = el("div", { class: "rp-rang " + etat + (i === prochain && sv.statut === "en_cours" ? " ici" : ""), style: "--r:var(--r-" + r.rarete + ")" }, [
+          el("span", { class: "rp-num", texte: pl.rang }),
+          el("div", { class: "rp-case" }, [
+            el("span", { class: "rp-seuil", texte: nb(pl.seuil) + " pts" }),
+            el("div", { class: "rp-objet" }, [grosVisuel(r, 96), r.qte ? el("span", { class: "rp-qte", texte: "×" + r.qte }) : null]),
+            el("div", { class: "rp-infos" }, [el("b", { texte: r.nom }),
+              el("small", {}, [el("span", { class: "rp-type", texte: TYPES_P[r.type] + (r.type === "bientot" ? "" : " · ") }), el("span", { class: "rp-rar", texte: r.type === "bientot" ? "" : (RARETES[r.rarete] || "") })]),
+              sous ? el("small", { class: "rp-sous", texte: sous }) : null]),
+            act])
+        ]);
+        if (r.type !== "bientot") { d.classList.add("rp-clic"); d.onclick = function () { if (r.type === "jeton") { if (NOUVEAU) ouvrir("boutique"); return; } ongletColl = r.type; aller("collection"); }; }
+        piste.appendChild(d);
+        return d;
       });
-      if (!(sv.paliers || []).length) piste.appendChild(el("p", { class: "aide", texte: "Aucun palier pour cette saison." }));
-      corps.appendChild(piste);
-      cascade(piste);
-      var ici = piste.querySelector(".vp-ici");
-      if (ici && moiMeme) setTimeout(function () { var r = ici.getBoundingClientRect(); if (r.top > innerHeight * .7) ici.scrollIntoView({ behavior: CALME ? "auto" : "smooth", block: "center" }); }, 900);
-      if (nouveaux.length && !revelerPaliers(p, sv, nouveaux)) setTimeout(function () { confettis(piste.querySelector(".nouveau")); }, 700);
-      corps.appendChild(el("p", { class: "aide pa-jour", texte: "Entraînement et jeux aujourd'hui : " + nb(p.entrainement_jour) + " / " + nb(p.plafond_jour) + " pts." }));
+      if (!paliers.length) piste.appendChild(el("p", { class: "aide", texte: "Aucun palier pour cette saison." }));
+      else if (sv.statut !== "a_venir") piste.appendChild(moi);
+      boite.appendChild(piste);
+      // bas : prochaine grosse récompense
+      var bas = el("div", { class: "rp-bas" });
+      function majBas() {
+        bas.innerHTML = "";
+        var gros = -1; paliers.some(function (x, i) { var r = recompensePalier(sv, x); if (!x.debloque && (r.rarete === "epique" || r.rarete === "legendaire" || r.rarete === "holo")) { gros = i; return true; } return false; });
+        var prets = [].slice.call(piste.querySelectorAll(".rp-rang.pret"));
+        if (gros < 0 && !prets.length) { bas.hidden = true; return; }
+        bas.hidden = false;
+        if (gros >= 0) {
+          var pg = paliers[gros], rg = recompensePalier(sv, pg);
+          bas.style.setProperty("--r", "var(--r-" + rg.rarete + ")");
+          bas.appendChild(el("span", { class: "rp-bvis" }, [grosVisuel(rg, 56)]));
+          bas.appendChild(el("span", { class: "rp-btxt" }, [el("small", { texte: "Prochaine grosse récompense" }), el("b", { texte: rg.nom }),
+            el("small", { texte: "Palier " + pg.rang + (sv.statut === "en_cours" ? " · encore " + nb(Math.max(0, pg.seuil - sv.points)) + " pts" : "") })]));
+        }
+        if (prets.length) {
+          var b = el("button", { class: "rp-bouton rp-tout", type: "button", texte: "Récupérer (" + prets.length + ")" });
+          b.onclick = function () { prets[0].scrollIntoView({ behavior: CALME ? "auto" : "smooth", block: "center" }); };
+          bas.appendChild(b);
+        }
+      }
+      boite.appendChild(bas);
+      function placer() {
+        if (!rangs.length || !moi.parentNode) return;
+        var centre = function (i) { return rangs[i].offsetTop + rangs[i].offsetHeight / 2; }, y;
+        if (prochain === 0) y = centre(0) - rangs[0].offsetHeight * .5 * (1 - Math.min(1, sv.points / Math.max(1, paliers[0].seuil)));
+        else if (prochain < 0) y = centre(rangs.length - 1);
+        else { var a = paliers[prochain - 1].seuil, b = paliers[prochain].seuil; y = centre(prochain - 1) + (centre(prochain) - centre(prochain - 1)) * Math.max(0, Math.min(1, (sv.points - a) / Math.max(1, b - a))); }
+        moi.style.top = y + "px"; moi.setAttribute("data-pts", nb(sv.points) + " pts"); fil.style.height = Math.max(0, y) + "px";
+      }
+      function recuperer(s, pl, r, bt) {
+        var rc = bt.getBoundingClientRect(), coul = getComputedStyle(bt.closest(".rp-rang")).getPropertyValue("--r") || "#f5c04a";
+        coul = getComputedStyle(document.documentElement).getPropertyValue("--r-" + r.rarete).trim() || "#f5c04a";
+        eclats(rc.left + rc.width / 2, rc.top + rc.height / 2, coul);
+        var l = recuperes(s); if (l.indexOf(pl.rang) < 0) l.push(pl.rang); lsSet(recupKey(s), l.join(","));
+        var d = bt.closest(".rp-rang"); d.classList.remove("pret"); d.classList.add("recup");
+        bt.parentNode.innerHTML = '<span class="rp-ok">' + ICO_OK + '</span>';
+        majBas();
+        if (window.TH_FX && window.TH_FX.reveler) {
+          var v = r.type === "jeton" ? jetonIco(104) : r.type === "avatar" ? avatar(r, 112) : r.type === "banniere" ? apercuBanniere(r.style, 96)
+            : r.type === "badge" ? badge(r, 104) : r.type === "ornement" ? cadre(null, 96, eleve.prenom || "?", r.style)
+            : el("span", { class: "fx-plaque" }, [el("b", { texte: eleve.prenom || "Toi" }), el("small", { texte: r.nom })]);
+          setTimeout(function () { window.TH_FX.reveler([{ nom: r.nom, rarete: r.rarete === "commun" && r.type === "jeton" ? null : r.rarete, type: r.type, typeNom: TYPES_P[r.type], visuel: v, sous: "Palier " + pl.rang + " · " + (s.nom || "").split("·")[0].trim() }], {}); }, CALME ? 0 : 250);
+        }
+      }
+      majBas();
+      requestAnimationFrame(function () {
+        placer();
+        if (moiMeme && moi.parentNode) setTimeout(function () { var r = moi.getBoundingClientRect(); if (r.top > innerHeight * .75 || r.top < 0) moi.scrollIntoView({ behavior: CALME ? "auto" : "smooth", block: "center" }); }, 500);
+      });
+      window.addEventListener("resize", placer);
+      boite.appendChild(el("p", { class: "aide pa-jour", texte: "Entraînement et jeux aujourd'hui : " + nb(p.entrainement_jour) + " / " + nb(p.plafond_jour) + " pts." }));
+      return boite;
     }
 
     /* ----- Onglet Badges ----- */
