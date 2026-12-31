@@ -856,18 +856,27 @@
 
     function vuePass(corps, p) {
       if (!vueSaison) vueSaison = p.courante || (p.saisons[0] || {}).id;
-      var bar = el("div", { class: "pa-choix pa-saisons" });
+      var bar = el("div", { class: "pa-choix pa-saisons" }), zoneRp = el("div", { class: "rp-zone" });
+      function montrerSaison() {
+        var sv = p.saisons.filter(function (x) { return x.id === vueSaison; })[0];
+        [].forEach.call(bar.children, function (b) { b.classList.toggle("actif", b.dataset.s === String(vueSaison)); });
+        if (!sv) return;
+        if (moiMeme && sv.id === p.courante) nouveauxPaliers(p, sv, "moi");
+        var ancien = zoneRp.firstChild, h = ancien ? ancien.offsetHeight : 0;
+        if (h) zoneRp.style.minHeight = h + "px";      // pas de saut de page pendant le changement
+        var neuf = passSaison(sv, p);
+        if (ancien) zoneRp.replaceChild(neuf, ancien); else zoneRp.appendChild(neuf);
+        requestAnimationFrame(function () { zoneRp.style.minHeight = ""; });
+      }
       p.saisons.forEach(function (x) {
-        var b = el("button", { type: "button", class: x.id === vueSaison ? "actif" : "",
+        var b = el("button", { type: "button", "data-s": x.id,
           texte: x.nom.split("·")[0].trim() + (x.statut === "en_cours" ? " ●" : x.statut === "a_venir" ? " 🔒" : " ✓") });
-        b.onclick = function () { vueSaison = x.id; dessiner(); };
+        b.onclick = function () { if (vueSaison === x.id) return; vueSaison = x.id; montrerSaison(); };
         bar.appendChild(b);
       });
       corps.appendChild(bar);
-      var sv = p.saisons.filter(function (x) { return x.id === vueSaison; })[0];
-      if (!sv) return;
-      var nouveauxIgnores = moiMeme && sv.id === p.courante ? nouveauxPaliers(p, sv, "moi") : [];
-      corps.appendChild(passSaison(sv, p));
+      corps.appendChild(zoneRp);
+      montrerSaison();
     }
 
     /* ----- Pass de saison façon Clash Royale : une ligne, l'élève descend la piste ----- */
@@ -909,6 +918,8 @@
           { duration: 700 + Math.random() * 400, easing: "cubic-bezier(.2,.8,.3,1)" }).onfinish = function () { this.effect.target.remove(); };
       }
     }
+    var RP_PLACER = null;
+    window.addEventListener("resize", function () { if (RP_PLACER) RP_PLACER(); });
     function passSaison(sv, p) {
       var paliers = sv.paliers || [], cl = eleve.classe, rec0 = moiMeme ? recuperes(sv) : null;
       var boite = el("section", { class: "rp" });
@@ -966,7 +977,7 @@
         return d;
       });
       if (!paliers.length) piste.appendChild(el("p", { class: "aide", texte: "Aucun palier pour cette saison." }));
-      else if (sv.statut !== "a_venir") piste.appendChild(moi);
+      else piste.appendChild(moi);
       boite.appendChild(piste);
       // bas : prochaine grosse récompense
       var bas = el("div", { class: "rp-bas" });
@@ -997,6 +1008,7 @@
         else if (prochain < 0) y = centre(rangs.length - 1);
         else { var a = paliers[prochain - 1].seuil, b = paliers[prochain].seuil; y = centre(prochain - 1) + (centre(prochain) - centre(prochain - 1)) * Math.max(0, Math.min(1, (sv.points - a) / Math.max(1, b - a))); }
         moi.style.top = y + "px"; moi.setAttribute("data-pts", nb(sv.points) + " pts"); fil.style.height = Math.max(0, y) + "px";
+        if (!moi.classList.contains("rp-place")) requestAnimationFrame(function () { moi.classList.add("rp-place"); fil.parentNode.classList.add("rp-place"); });
       }
       function recuperer(s, pl, r, bt) {
         var rc = bt.getBoundingClientRect(), coul = getComputedStyle(bt.closest(".rp-rang")).getPropertyValue("--r") || "#f5c04a";
@@ -1018,7 +1030,7 @@
         placer();
         if (moiMeme && moi.parentNode) setTimeout(function () { var r = moi.getBoundingClientRect(); if (r.top > innerHeight * .75 || r.top < 0) moi.scrollIntoView({ behavior: CALME ? "auto" : "smooth", block: "center" }); }, 500);
       });
-      window.addEventListener("resize", placer);
+      RP_PLACER = placer;
       boite.appendChild(el("p", { class: "aide pa-jour", texte: "Entraînement et jeux aujourd'hui : " + nb(p.entrainement_jour) + " / " + nb(p.plafond_jour) + " pts." }));
       return boite;
     }

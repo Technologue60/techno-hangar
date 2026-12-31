@@ -558,7 +558,7 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
 @media (prefers-reduced-motion: reduce) { .pr-orn-flammes, .pr-orn-holo { animation: none; } }
 
 /* ===== Pass de saison façon Clash Royale (une ligne, l'élève descend la piste) ===== */
-.rp { position: relative; max-width: 620px; margin: 0 auto; border-radius: 18px; overflow: hidden; background: #07070c; border: 1px solid var(--border2, #26262e); }
+.rp { position: relative; width: 100%; max-width: 620px; margin: 0 auto; border-radius: 18px; overflow: hidden; background: #07070c; border: 1px solid var(--border2, #26262e); }
 .rp-affiche { position: relative; height: 170px; overflow: hidden;
   background: radial-gradient(120% 90% at 85% 15%, color-mix(in srgb, var(--accent) 55%, #141a3a) 0%, #141a3a 45%, #0a0b16 100%); }
 .rp-affiche::before { content: ""; position: absolute; inset: 0; background-image: linear-gradient(#ffffff0d 1px, transparent 1px), linear-gradient(90deg, #ffffff0d 1px, transparent 1px); background-size: 22px 22px; -webkit-mask-image: linear-gradient(90deg, transparent, #000 60%); mask-image: linear-gradient(90deg, transparent, #000 60%); }
@@ -581,7 +581,8 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
 .rp-reserve { flex: none; font-family: var(--mono); font-size: .74rem; color: var(--warn, #f5b74a); border: 1px solid currentColor; border-radius: 999px; padding: 2px 8px; }
 .rp-piste { position: relative; padding: 16px 0 10px; }
 .rp-fil { position: absolute; left: 46px; top: 0; bottom: 0; width: 4px; margin-left: -2px; background: repeating-linear-gradient(180deg, #2d3150 0 6px, transparent 6px 14px); }
-.rp-fil i { position: absolute; left: 0; right: 0; top: 0; height: 0; background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--accent) 50%, #fff) 0 6px, transparent 6px 14px); transition: height .9s cubic-bezier(.2,.8,.2,1); }
+.rp-fil i { position: absolute; left: 0; right: 0; top: 0; height: 0; background: repeating-linear-gradient(180deg, color-mix(in srgb, var(--accent) 50%, #fff) 0 6px, transparent 6px 14px); }
+.rp-fil.rp-place i { transition: height .9s cubic-bezier(.2,.8,.2,1); }
 .rp-rang { position: relative; display: flex; align-items: center; min-height: 124px; padding: 6px 12px 6px 84px; }
 .rp-clic { cursor: pointer; }
 .rp-num { position: absolute; left: 46px; top: 50%; transform: translate(-50%, -50%); width: 38px; height: 42px; display: grid; place-items: center; font-family: var(--titre); font-weight: 700; z-index: 2;
@@ -617,7 +618,8 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
 .rp-ok svg, .rp-cad svg { width: 18px; height: 18px; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .rp-ok svg { stroke: var(--r-rare); } .rp-cad svg { stroke: #6c7090; }
 .rp-moi { position: absolute; left: 46px; top: 0; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 12px; z-index: 4; border: 2px solid #fff; background: #1b1d33 center/cover no-repeat;
-  box-shadow: 0 0 0 3px var(--accent), 0 6px 14px #000a; transition: top .9s cubic-bezier(.2,.8,.2,1); display: grid; place-items: center; }
+  box-shadow: 0 0 0 3px var(--accent), 0 6px 14px #000a; display: grid; place-items: center; }
+.rp-moi.rp-place { transition: top .9s cubic-bezier(.2,.8,.2,1); }
 .rp-moi::after { content: attr(data-pts); position: absolute; left: 52px; top: 10px; white-space: nowrap; font-family: var(--mono); font-size: .7rem; font-weight: 700; background: var(--accent); color: #fff; padding: 3px 7px; border-radius: 8px; }
 .rp-bas { position: sticky; bottom: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 14px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(180deg, transparent, #07070c 30%); }
 .rp-bvis { width: 58px; height: 58px; flex: none; border-radius: 12px; display: grid; place-items: center; overflow: hidden;
@@ -644,3 +646,6 @@ button.bg-carte:hover { transform: translateY(-3px); box-shadow: 0 10px 24px rgb
   .rp-bas { padding-left: 10px; padding-right: 10px; gap: 8px; } .rp-bvis { width: 48px; height: 48px; } .rp-bvis .rp-img { width: 46px; height: 46px; }
 }
 @media (prefers-reduced-motion: reduce) { .rp-rang.pret .rp-objet > :first-child, .rp-rang.ici .rp-num { animation: none; } .rp-moi, .rp-fil i { transition: none; } }
+
+.rp-zone { width: 100%; }
+.rp-zone .rp { contain: layout paint; }
